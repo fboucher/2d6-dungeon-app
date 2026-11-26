@@ -1,0 +1,14 @@
+# Mobile — History
+
+## Core Context
+
+- **Role:** MAUI Mobile Engineer
+- **Joined:** 2026-11-26
+
+## Learnings
+
+<!-- Append new learnings below -->
+
+- 2026-11-26: Wrote docs/ios-setup-guide.md (uncommitted). Facts as of that date, pending independent verification: .NET SDK 10.0.404 / iOS workload 27.2.10000 needs Xcode 27.2, macOS 26.6+, Apple silicon. App Store uploads need Xcode 27 / iOS 27 SDK, min target iOS 15, from April 2027. Xcode 27 builds require UIScene (MAUI 10.0.110+, SceneDelegate + Info.plist manifest) for #284. GitHub: use the xcode-27 image and select 27.2 (macos-26 tops out at Xcode 26.6). Hot Restart unsupported in VS 2026. DR Games distribution permission for app content is unconfirmed.
+
+- 2026-11-26 (correction after fact-check, supersedes parts of the note above): iOS guide updated. VS automatic provisioning needs a Team API key with Admin role. A cloud Mac likely cannot meet #284's "network disabled" Simulator criterion (Simulator networking assumption unverified). Repo root has no global.json, so root builds take the newest SDK; #286 must pin it. CI APK artifacts on this public repo are downloadable by signed-in users, so DR Games permission comes first. xcode-27 runner image was announced as public preview (actions/runner-images #14404); GA not confirmed; Xcode path /Applications/Xcode_27.2.app confirmed. Signing file types other than *.pfx are not yet in .gitignore.
