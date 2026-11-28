@@ -72,13 +72,14 @@
       "state": "revision-assigned",
       "lockedAuthors": [
         "ui",
-        "mobile"
+        "mobile",
+        "core"
       ],
       "reviewer": "lead",
-      "reason": "Web regression: from the second documentation tree click, duplicate history entries are pushed so Back is broken. Clears when each tree click pushes one entry as on base, Back and Forward verified in a browser, with a regression test, and the scroll fix still works.",
+      "reason": "Web regressions under the interactive router: (1) Play, TheAdventure and AdventureInit show stale state when only route parameters change; (2) Dungeon theme stays applied after leaving Settings. Clears when both match base 2c872ae, with regression tests and browser verification.",
       "overrides": [],
-      "updatedAt": "2026-11-28T19:40:38.070Z",
-      "successor": "core"
+      "updatedAt": "2026-11-28T20:50:08.624Z",
+      "successor": "tester"
     }
   ]
 }

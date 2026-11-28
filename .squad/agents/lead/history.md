@@ -18,3 +18,7 @@
 
 - Scroll fix accepted; found that documentation tree clicks push duplicate history entries (present since 97040d2, missed in the first review). When routing or rendering changes, compare multi-step Back/Forward chains and history.length against base, not a single back.
 - Without Docker, a small Node mock of the DAB REST endpoints is enough to compare navigation behaviour between two published web hosts.
+
+### 2026-11-28: #283 third review (70c7696..3d72345): REJECT
+
+- Tree history fix accepted. A full sweep found stale page state on history jumps between URLs of one page (Play, TheAdventure) and the persisting Dungeon theme class (which Lead had wrongly listed as advisory in round one). On the first review of a routing change, sweep every page with history.go jumps, not only single Back steps, and judge each difference against the acceptance criterion at once.
