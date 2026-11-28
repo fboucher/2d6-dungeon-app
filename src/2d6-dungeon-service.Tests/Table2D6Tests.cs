@@ -8,7 +8,7 @@ namespace _2d6_dungeon_service.Tests;
 /// <summary>
 /// Tests for SimpleTable2D6Row numeric roll sort key parsing and ordering,
 /// covering single numbers (1..12), 2D6 combination rolls (1-1..6-6),
-/// reverse sorting, and all CSV table files in the data directory.
+/// reverse sorting, and all CSV tables embedded in Core.
 /// </summary>
 public class Table2D6Tests
 {
@@ -96,18 +96,16 @@ public class Table2D6Tests
         // Arrange
         using var httpClient = new HttpClient();
         var service = new D6Service(httpClient, NullLogger<D6Service>.Instance);
-        var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
-        var csvFiles = Directory.GetFiles(dataDirectory, "*.csv");
+        var tableCodes = GameTables.GetTableCodes();
 
-        Assert.NotEmpty(csvFiles);
+        Assert.Equal(52, tableCodes.Count);
 
         SimpleTable2D6? plainNumberTable = null;
         SimpleTable2D6? combinationRollTable = null;
 
         // Act & Assert
-        foreach (var csvFile in csvFiles)
+        foreach (var tableCode in tableCodes)
         {
-            var tableCode = Path.GetFileNameWithoutExtension(csvFile);
             var table = await service.GetTableData(tableCode);
 
             Assert.NotNull(table);
@@ -140,5 +138,31 @@ public class Table2D6Tests
         Assert.Equal("1-6", iautAscending[5]);
         Assert.Equal("2-1", iautAscending[6]);
         Assert.Equal("6-6", iautAscending.Last());
+    }
+
+    [Theory]
+    [InlineData("does-not-exist")]
+    [InlineData("BST1")] // codes are case-sensitive
+    [InlineData("../bst1")]
+    public async Task GameTables_WithAnUnknownCode_ReturnsNull(string tableCode)
+    {
+        Assert.Null(await GameTables.ReadAsync(tableCode));
+    }
+
+    [Fact]
+    public async Task GameTables_ReadFromAStream_KeepsTheTwoColumnParsing()
+    {
+        // BOM, CRLF, quotes around the description, and a third column that is ignored
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes("Roll | Description\r\n1|\"Quoted\"|extra\r\n"))
+            .ToArray();
+
+        var table = await GameTables.ReadAsync("sample", new MemoryStream(bytes));
+
+        Assert.NotNull(table);
+        Assert.Equal(new[] { "Roll", "Description" }, table.Headers);
+        var row = Assert.Single(table.Rows);
+        Assert.Equal("1", row.Roll);
+        Assert.Equal("Quoted", row.Description);
     }
 }
