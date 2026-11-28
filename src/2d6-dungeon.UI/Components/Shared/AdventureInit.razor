@@ -1,6 +1,7 @@
 @using c5m._2d6Dungeon;
 @using c5m._2d6Dungeon.UI.Domain;
-@inject IJSRuntime JSRuntime
+@implements IDisposable
+@inject IJSRuntime BrowserScripts
 @inject ID6Service D6Service;
 @inject NavigationManager Navigation;
 
@@ -79,6 +80,12 @@
     private string actionLabel = "Roll 2D6 to determine the Entrance of the dungeon";
     private MappedRoom? entryRoom;
     private int? autoSelectAdventurerId;
+
+    // The map canvas of the next page has the same ID, so this one stops drawing once it is gone.
+    private DetachableJSRuntime JSRuntime => scripts ??= new DetachableJSRuntime(BrowserScripts);
+    private DetachableJSRuntime? scripts;
+
+    public void Dispose() => JSRuntime.Detach();
 
     protected override void OnInitialized()
     {

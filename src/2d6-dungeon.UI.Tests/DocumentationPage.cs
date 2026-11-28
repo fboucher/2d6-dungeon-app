@@ -1,14 +1,15 @@
-using System.Runtime.ExceptionServices;
 using c5m._2d6Dungeon.UI.Components.Pages;
 using c5m._2d6Dungeon.UI.Domain;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace c5m._2d6Dungeon.UI.Tests;
+
+// The renderer of the tests and the frames it renders are meant for the framework.
+#pragma warning disable BL0006
 
 /// <summary>
 /// The documentation page, kept alive across navigations as an interactive router keeps it, with
@@ -106,7 +107,7 @@ internal sealed class DocumentationPage : IAsyncDisposable
     // As in a browser, a new element or a changed attribute sets the selection; otherwise it stays.
     private List<TreeItem> ShowRenderedSelection()
     {
-        var items = renderer.ArticleItems(componentId!.Value).ToList();
+        var items = ArticleItems(componentId!.Value).ToList();
 
         foreach (var item in items)
         {
@@ -121,75 +122,41 @@ internal sealed class DocumentationPage : IAsyncDisposable
 
     private sealed record TreeItem(int ComponentId, string Id, bool SelectedAttribute, ulong SelectedChangeHandler);
 
-    // The base renderer is meant for the framework; a test-only subclass avoids a testing package.
-#pragma warning disable BL0006
-    /// <summary>Runs the component life cycle, including OnAfterRender, without a browser.</summary>
-    private sealed class TestRenderer(IServiceProvider services)
-        : Microsoft.AspNetCore.Components.RenderTree.Renderer(services, NullLoggerFactory.Instance)
+    /// <summary>The rendered tree items that stand for an article, not for a section.</summary>
+    private IEnumerable<TreeItem> ArticleItems(int componentId)
     {
-        public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
+        var frames = renderer.Frames(componentId);
 
-        public int Attach(Type component) => AssignRootComponentId(InstantiateComponent(component));
-
-        public Task Render(int componentId, ParameterView parameters) =>
-            RenderRootComponentAsync(componentId, parameters);
-
-        /// <summary>The rendered tree items that stand for an article, not for a section.</summary>
-        public IEnumerable<TreeItem> ArticleItems(int componentId)
+        for (var index = 0; index < frames.Length; index++)
         {
-            var range = GetCurrentRenderTreeFrames(componentId);
-            var frames = range.Array.Take(range.Count).ToArray();
+            var frame = frames[index];
 
-            for (var index = 0; index < frames.Length; index++)
+            if (frame.FrameType == RenderTreeFrameType.Component)
             {
-                var frame = frames[index];
-
-                if (frame.FrameType == RenderTreeFrameType.Component)
+                foreach (var item in ArticleItems(frame.ComponentId))
                 {
-                    foreach (var item in ArticleItems(frame.ComponentId))
-                    {
-                        yield return item;
-                    }
+                    yield return item;
                 }
-                else if (frame.FrameType == RenderTreeFrameType.Element && frame.ElementName == "fluent-tree-item")
+            }
+            else if (frame.FrameType == RenderTreeFrameType.Element && frame.ElementName == "fluent-tree-item")
+            {
+                var attributes = frames.Skip(index + 1)
+                    .TakeWhile(next => next.FrameType == RenderTreeFrameType.Attribute)
+                    .ToDictionary(next => next.AttributeName);
+
+                var id = (string)attributes["id"].AttributeValue;
+
+                if (Anchors.Contains(id))
                 {
-                    var attributes = frames.Skip(index + 1)
-                        .TakeWhile(next => next.FrameType == RenderTreeFrameType.Attribute)
-                        .ToDictionary(next => next.AttributeName);
-
-                    var id = (string)attributes["id"].AttributeValue;
-
-                    if (Anchors.Contains(id))
-                    {
-                        yield return new TreeItem(
-                            componentId,
-                            id,
-                            attributes.TryGetValue("selected", out var selected) && selected.AttributeValue is not false,
-                            attributes["onselectedchange"].AttributeEventHandlerId);
-                    }
+                    yield return new TreeItem(
+                        componentId,
+                        id,
+                        attributes.TryGetValue("selected", out var selected) && selected.AttributeValue is not false,
+                        attributes["onselectedchange"].AttributeEventHandlerId);
                 }
             }
         }
-
-        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) => Task.CompletedTask;
-
-        protected override void HandleException(Exception exception) =>
-            ExceptionDispatchInfo.Capture(exception).Throw();
     }
-
-#pragma warning restore BL0006
-
-    private sealed class FakeNavigationManager : NavigationManager
-    {
-        public FakeNavigationManager() => Initialize("http://localhost/", "http://localhost/");
-
-        public List<string> Requests { get; } = [];
-
-        public void MoveTo(string path) => Uri = BaseUri + path;
-
-        protected override void NavigateToCore(string uri, bool forceLoad) => Requests.Add(uri.TrimStart('/'));
-    }
-
     private sealed class FakeJSRuntime : IJSRuntime, IJSObjectReference
     {
         public List<string> Calls { get; } = [];

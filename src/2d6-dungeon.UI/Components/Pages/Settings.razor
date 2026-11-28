@@ -5,6 +5,7 @@
 @inject ILogger<Settings> Logger
 @inject IJSRuntime JSRuntime
 @inject NavigationManager Navigation
+@implements IAsyncDisposable
 
 
 
@@ -61,6 +62,8 @@
         new CustomThemeOption("Dungeon", "#4A3728")
     };
 
+    private bool reachedBrowser;
+    private bool isDisposed;
     private CustomThemeOption? _selectedCustomTheme;
     public CustomThemeOption? SelectedCustomTheme
     {
@@ -89,6 +92,7 @@
     {
         if (firstRender)
         {
+            reachedBrowser = true;
             if (!string.IsNullOrEmpty(CustomColor))
             {
                 // Sync the dropdown with the restored CustomColor from storage
@@ -111,6 +115,8 @@
 
     private async Task ApplyThemeClassAsync()
     {
+        if (isDisposed) return;
+
         try
         {
             var isDungeon = _selectedCustomTheme?.Name == "Dungeon";
@@ -122,6 +128,24 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to apply theme class");
+        }
+    }
+
+    // An interactive router keeps the body when the page changes, so the class has to be taken off.
+    public async ValueTask DisposeAsync()
+    {
+        isDisposed = true;
+
+        // A prerendered page is disposed on the server, where there is no browser to call.
+        if (!reachedBrowser) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", "document.body.classList.remove('dungeon-theme')");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        {
+            // The user left the app: there is no page to restore.
         }
     }
 

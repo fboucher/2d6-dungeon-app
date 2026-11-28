@@ -2,6 +2,7 @@
 @using c5m._2d6Dungeon;
 
 
+@implements IDisposable
 @inject IDialogService DialogService
 
 <h3>Combat Screen</h3>
@@ -126,6 +127,7 @@ else{
     private bool combatEnded = false;
     private bool shouldShowFirstFighterDialog = false;
     private bool dialogShowing = false;
+    private bool isDisposed;
 
     private AdventurerCard? adventurerCardRef;
     private CreatureCard? creatureCardRef;
@@ -325,6 +327,9 @@ else{
         
         await OnJournalLog.InvokeAsync($"Adventurer {CombatState.Player.Name} has fallen in battle.");
 
+        // The page may have changed during the save; the result of this fight is not for it.
+        if (isDisposed) return;
+
         await DialogService.ShowErrorAsync(
             message: $"Your adventurer has fallen in battle. Game Over!",
             title: "Defeat"
@@ -343,6 +348,8 @@ else{
         
         await OnJournalLog.InvokeAsync($"Defeated {CombatState.Creature?.name} in combat after {CombatState.TurnCounter} turns.");
 
+        if (isDisposed) return;
+
         await DialogService.ShowSuccessAsync(
             message: $"Victory! You've defeated the {CombatState.Creature?.name}!\n\nIt's time to check for loot and XP rewards.",
             title: "Victory!"
@@ -350,6 +357,8 @@ else{
         
         StateHasChanged();
     }
+
+    public void Dispose() => isDisposed = true;
 
     private async Task StartNewFight()
     {

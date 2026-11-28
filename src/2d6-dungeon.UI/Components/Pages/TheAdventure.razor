@@ -4,13 +4,15 @@
 
 <PageTitle>Adventure</PageTitle>
 
+@* An interactive router keeps this page when only the URL's parameters change, and the components
+   below read theirs once: each URL gets its own. *@
 @if (State == "new")
 {
-    <AdventureInit @bind-ParentAdventure="theAdventure" AutoSelectAdventurerId="@autoSelectAdventurerId"></AdventureInit>
+    <AdventureInit @key="(State, AdventurerId)" @bind-ParentAdventure="theAdventure" AutoSelectAdventurerId="@autoSelectAdventurerId"></AdventureInit>
 }
 else
 {
-    <AdventurePicker @bind-ParentAdventure="theAdventure"></AdventurePicker>
+    <AdventurePicker @key="State" @bind-ParentAdventure="theAdventure"></AdventurePicker>
 }
 
 @code{
@@ -21,7 +23,7 @@ else
     public Adventure? theAdventure;
     private int? autoSelectAdventurerId;
 
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
         autoSelectAdventurerId = AdventurerId is not null ? int.Parse(AdventurerId) : null;
     }

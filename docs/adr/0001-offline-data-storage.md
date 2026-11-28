@@ -301,7 +301,7 @@ One bad nested object fails the whole blob. This includes `CombatState.Creature`
 | `experience`, `shift_points` | integer or null |
 | `treasure`, `interrupt1`, `interrupt2`, `manoeuvre1`, `manoeuvre2`, `description`, `prime_attack_rolls`, `mishap_attack_rolls` | string or null |
 
-`CombatState` is written today but **discarded on load** (the `Adventure(AdventureDTO)` constructor does not copy it; `Play.razor` creates a new one). Keep that behaviour. `GameTurn` is not serialized. `MappedRoom.HasDimensions` and `DisplayName` are ignored.
+`CombatState` is written today but **discarded on load** (the `Adventure(AdventureDTO)` constructor does not copy it; `PlayBoard.razor` creates a new one). Keep that behaviour. `GameTurn` is not serialized. `MappedRoom.HasDimensions` and `DisplayName` are ignored.
 
 **The embedded adventurer is the live character sheet.** No UI code calls `SaveAdventurer`; progress is saved inside each adventure. The `adventurers` row is the character as created. Two adventures started from one adventurer progress independently. Preserve this.
 
