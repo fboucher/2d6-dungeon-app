@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Offline provider for the mobile app and tests: game content parsed from the embedded 2-data.sql and
+    player saves in SQLite. The web build must not reference this project: the web image is built with src/
+    as its context, so database/ is not there (docs/adr/0001-offline-data-storage.md).
+    No MAUI dependency: the host passes the database path. Saves use reflection-based System.Text.Json in
+    Core: do not set IsTrimmable, IsAotCompatible, TrimMode=full or
+    JsonSerializerIsReflectionEnabledByDefault=false.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>c5m._2d6Dungeon</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 10.0.15 brings SQLitePCLRaw 2.1.13; 2.1.11 and earlier carry GHSA-2m69-gcr7-jv3q. Do not pin lower. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one source of the game content, unmodified: MySQL loads the same file -->
+    <EmbeddedResource Include="..\..\database\scripts\2-data.sql" LogicalName="GameData/2-data.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="2d6-dungeon-service.Tests" />
+  </ItemGroup>
+
+</Project>

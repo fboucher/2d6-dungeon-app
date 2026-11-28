@@ -18,11 +18,14 @@
   <ItemGroup>
     <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
     <ProjectReference Include="..\2d6-dungeon.Storage.Http\2d6-dungeon.Storage.Http.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Storage.Sql\2d6-dungeon.Storage.Sql.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Version 1 save blobs written by the web app; every build must keep loading them -->
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Content IDs stored in saves; see ContentIdSnapshotTests -->
+    <None Include="Snapshots\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
