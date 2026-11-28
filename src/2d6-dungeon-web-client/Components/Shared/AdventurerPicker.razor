@@ -72,9 +72,13 @@ else
     }
     private async Task SelectPlayer(int playerId)
     {
+        errorMessage = string.Empty;
         try{
             ParentPlayer = await D6Service.GetAdventurer(playerId);
             await ParentPlayerChanged.InvokeAsync(ParentPlayer);
+        }
+        catch(UnsupportedSaveVersionException ex){
+            errorMessage = ex.Message;
         }
         catch(Exception ex){
             Console.WriteLine("Oops! --> " + ex.Message);

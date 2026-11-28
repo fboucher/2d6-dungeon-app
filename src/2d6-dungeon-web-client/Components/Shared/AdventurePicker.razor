@@ -116,7 +116,17 @@
             var resultData = result.Data as EditAdventureNameDialogData;
             if (resultData != null && !string.IsNullOrWhiteSpace(resultData.Name))
             {
-                var adventure = await D6Service.GetAdventure(id);
+                Adventure adventure;
+                try
+                {
+                    adventure = await D6Service.GetAdventure(id);
+                }
+                catch (UnsupportedSaveVersionException ex)
+                {
+                    await DialogService.ShowErrorAsync(ex.Message);
+                    return;
+                }
+
                 if (adventure != null)
                 {
                     adventure.Name = resultData.Name;
