@@ -381,3 +381,122 @@ C. The build-dotnet workflow does not run unit tests for epic pull requests; par
 D. The #282 body is unedited (still asks for seeding and lists GetRoom); the scope comment covers it.
 
 Not verified: Aspire, Azure, arm64, full web stack run, iOS, Android, trimmed or AOT builds.
+
+### 2026-11-28: #283: implementation choices for 2d6-dungeon.UI (solution filter, UI tests, DocumentationContent).
+**Status:** Final state of #283 is APPROVED at f4f66e3 (see the "#283 fourth review of f4f66e3: APPROVE" entry below). "Pending independent review" is superseded. In item 5, leaving the Dungeon body class applied after in-app navigation is superseded: the third review required base behaviour, and the fix was approved at f4f66e3.
+**By:** ui
+**What:** #283: implementation choices for 2d6-dungeon.UI (solution filter, UI tests, DocumentationContent). Pending independent review.
+**References:** #283, #278, #284, #286, #302, docs/adr/0002-shared-ui-library.md, core, lead
+**Why:** Status: implemented on feature/283-ui-library (commits fb30676, 5bc9ace, 07223d7), pending independent review. Not pushed.
+
+1. ADR 0002 sections 1-4 and 6 applied. Documentation loading moved from the page into UI Domain/DocumentationContent (same code path for every host, no interface) so it can be tested.
+2. New test project src/2d6-dungeon.UI.Tests enforces what ADR 0002 says nothing enforced: no render mode or ExcludeFromInteractiveRouting in the library, no server/storage references, asset references exist, embedded documentation, AppVersion.From.
+3. build-dotnet.yml now restores, builds and tests src/2d6-dungeon-web.slnf (every current project). New web-side projects must be added to both the .sln and the .slnf.
+4. Deferred: .dockerignore exclusion of 2d6-dungeon.Mobile (#284); a macOS/Windows job for Mobile (#286). CI triggers unchanged (main only).
+5. Web differences observed after the render mode change, left as they are: the "Dungeon" body class now stays after in-app navigation until Settings is reopened or the page is reloaded (before, the first navigation dropped it); FocusOnNavigate now focuses the article h1 on in-app navigation to Documentation (no visible outline in headless Edge); /about is a full page load; the /Error page is fully static.
+
+### 2026-11-28: #283 review of 2c872ae..97040d2: REJECT (one required change: documentation articles no longer open at the top after in-app navigation)
+**Status:** Superseded. Final state of #283 is APPROVED at f4f66e3 (see the "#283 fourth review of f4f66e3: APPROVE" entry below).
+**By:** lead
+**What:** #283 review of 2c872ae..97040d2: REJECT (one required change: documentation articles no longer open at the top after in-app navigation)
+**References:** #283, #307, #278, #284, #302, docs/adr/0002-shared-ui-library.md, ui
+**Why:** Verdict: REJECT feature/283-ui-library at 97040d2 (draft PR #307; author UI, reviewer Lead, 2026-11-28).
+
+Required change (web must remain functional and working; #283 "continues to work identically"; ADR 0002 #283 check of in-app navigation to /documentation/{page}):
+1. In-app navigation between documentation articles keeps the old scroll position. The scroll container is .body-content, which the now interactive router does not reset. Reproduced on the Production images, base against head, headless Edge: on /documentation/home scrolled to the bottom, the "Creating Your Adventurer" link in the Documentation Index opens the next article at scrollTop 1745 (1600x1000) / 1729 (1280x800) with its heading about 1600 px above the screen; the base opens it at 0. A tree item click at 1280x800 keeps scrollTop 187. Required: an article reached by link or tree item starts at the top, as on the base, without breaking the library's host-agnostic rules; verify in a browser at both sizes.
+
+Advisories (not asked by #283 or a decision):
+- /Error: the menu expander is inert only on a direct visit; on a real 500 the base error page was static too (identical). Links and the narrow-screen menu work.
+- Dungeon theme now persists across in-app navigation until Settings is reopened or a reload (follows the accepted interactive layout). On Home it shows white menu buttons and a low-contrast logo; worth a follow-up.
+- FocusOnNavigate now focuses the article h1, so Tab starts in the article, not the tree; no visible ring in the screenshot.
+- Old root asset URLs return 404 (ADR "moved, not copied").
+- app.css keeps a root-relative @import of Fluent reboot.css (unchanged, not a UI asset); #284 should check it.
+- #302 flake fails Linux runs on base and head (about 7 percent of runs here); DiceResultTests.Roll2Dice_DoubleSix_ShouldClassifyCorrectly also failed once.
+
+Linux test failure: pre-existing #302, not caused by this change. Failed runs: head git archive 2/30 and 3/15 (second path), Windows working-tree copy 1/30 and 1/15 (timestamps preserved), base 1/30 and 2/15. The two source copies differ in line endings only; the change touches no service test, Core or Storage file. The author's 2/2 against 6/6 split was not reproduced or explained.
+
+Verified: solution build 0 errors; 440/440 on Windows; slnf restore/build/test 440/440 in a Linux SDK container, no skipped projects; slnf matches sln (9 projects); web image builds without "Skipping project"; UI tests fail on 5 deliberate violations; moved files identical or changed only as shown in the diff; 13 articles produce the same article HTML as the base; static assets 200 in the published image and a local Development run; /about opens no circuit; game flows, locked door, potion and error dialogs in headless Edge.
+Not verified: Aspire AppHost run, Azure, arm64, GitHub Actions, other browsers, MAUI/Android/iOS, src/docker-compose.yml as written, combat turns, the remaining dialogs, the author's ObjectDisposedException note.
+
+Revision: reviewer protocol locks UI out of the next revision; Lead suggests Mobile unless Frank overrides. A GitHub comment with this verdict is still to be posted (coordinator).
+
+### 2026-11-28: #283 revision: the Documentation page resets the layout's scroll position through a collocated JS module.
+**Status:** Revision for the first rejection; the later re-review accepted the scroll fix. Final state of #283 is APPROVED at f4f66e3. "Pending independent review" is superseded.
+**By:** mobile
+**What:** #283 revision: the Documentation page resets the layout's scroll position through a collocated JS module. Pending independent review.
+**References:** #283, #307, #284, docs/adr/0002-shared-ui-library.md
+**Why:** Status: committed locally on feature/283-ui-library, pending independent review. Not pushed.
+
+The interactive router does not reset the .body-content scroll position. Documentation.razor imports ./_content/2d6-dungeon.UI/Components/Pages/Documentation.razor.js after a render that follows a URI change, and sets .body-content to the top; URLs with a fragment are left alone. No host file changes, no render mode or server dependency in the library, so the same code is expected to work in BlazorWebView (not tried; check on #284). Scope is the documentation page only.
+
+### 2026-11-28: #283 re-review of 70c7696: REJECT (scroll fix accepted; documentation tree navigation adds duplicate history entries, so Back is broken)
+**Status:** Superseded. Final state of #283 is APPROVED at f4f66e3 (see the "#283 fourth review of f4f66e3: APPROVE" entry below).
+**By:** lead
+**What:** #283 re-review of 70c7696: REJECT (scroll fix accepted; documentation tree navigation adds duplicate history entries, so Back is broken)
+**References:** #283, #307, #278, docs/adr/0002-shared-ui-library.md, mobile, ui
+**Why:** Verdict: REJECT feature/283-ui-library at 70c7696 (diff 97040d2..70c7696, revision author Mobile, reviewer Lead, 2026-11-28).
+
+Earlier required change (articles open at the top after in-app navigation): MET at 1600x1000 and 1280x800. 072886a is accepted as it stands.
+
+Required change:
+1. Documentation tree navigation adds duplicate history entries, so the browser Back button is broken (regression against base 2c872ae; #283 "continues to work identically"; Frank's 2026-11-28 web-must-keep-working decision).
+ Reproduce: open /documentation/home, click tree items Running Combat Turns (combat-turns), New Room Wizard (new-room-wizard), Picking a Door (picking-a-door), then press Back repeatedly.
+ Base: one pushState per click; Back goes new-room-wizard, combat-turns, home.
+ Head: from the second click on, history.pushState is called for the previous article and then the new one; Back goes new-room-wizard, new-room-wizard, combat-turns, combat-turns, and four presses do not reach home.
+ Deterministic in headless Edge at both viewports, on local Production publishes and on Docker images with MySQL and DAB. Present at 97040d2 too: it comes from the original #283 work, not from Mobile's revision. Lead missed it in the first review.
+ Likely cause (not proven by a fix): OnTreeItemSelected in src/2d6-dungeon.UI/Components/Pages/Documentation.razor navigates on every OnSelectedChange, including the one for the item losing selection, now that the component and tree persist across navigations. Suggested: act only on the item being selected. Needs a regression test and a browser check of Back and Forward.
+
+Advisories (neither #283, ADR 0002 nor a decision asks):
+A. If the Documentation.razor.js request fails, the uncaught JSException ends the circuit with the error banner (reproduced by blocking the request). Catching JSException would keep a scroll nicety from ending the session.
+B. In-app navigation to a fragment URL on another article does not reach the anchor on head (scrollTop 391 of 3365 at 1600x1000; base 0). Only reachable with an injected link: the articles have no fragment links. Direct load of a fragment URL and same-article fragments match base.
+C. DocumentationScrollTests.cs line 117 still emits BL0006.
+
+Accepted: back/forward opens at the top on both base and head (Mobile's report confirmed); module import and disposal showed no new errors on circuit disconnect, quick navigation away, page close, delayed module load, or prerender; UI library stays host-agnostic; script is in published output and in the Docker image.
+
+Verified: solution build 0 errors; 446/446 tests on Windows; Release publish of base, 97040d2 and head; Docker web images of base and head built and run with MySQL 8.0 and DAB latest, 23 navigation scenarios per viewport identical between base and head (history chains differ as above). Lead containers, volume, network, both built images and server processes removed.
+Not verified: Aspire AppHost, MAUI/Android, Linux test run, GitHub Actions, Azure, arm64; scroll reset under high latency; disconnect and blocked-script probes at 1280x800 on head (run at 1600x1000); dialogs, dice and canvas (not touched by this diff).
+
+Revision: Mobile and UI are both authors of rejected versions; another agent should revise (Lead suggests Tester or Core) unless Frank overrides. Coordinator: update the lockout and post the verdict on #283 / PR #307.
+
+### 2026-11-28: #283 third review of 3d72345: REJECT (tree history fix accepted; stale page state on history jumps, and the Dungeon theme now stays applied outside Settings)
+**Status:** Superseded. Final state of #283 is APPROVED at f4f66e3 (see the "#283 fourth review of f4f66e3: APPROVE" entry below).
+**By:** lead
+**What:** #283 third review of 3d72345: REJECT (tree history fix accepted; stale page state on history jumps, and the Dungeon theme now stays applied outside Settings)
+**References:** #283, #307, #278, #284, docs/adr/0002-shared-ui-library.md, core, tester
+**Why:** Verdict: REJECT feature/283-ui-library at 3d72345 (diff 70c7696..3d72345, revision author Core, reviewer Lead, 2026-11-28). Whole change 2c872ae..3d72345 swept for state, lifecycle, disposal, JS, history, focus, scroll, dialog and form regressions; base and head compared in headless Edge against Docker web images with MySQL 8.0 and DAB latest, at 1600x1000 and 1280x800.
+
+Previous required change (one history entry per documentation tree click): MET. Core's deliberate differences accepted: no push for the shown article, highlight of the shown article, toggle-off on a second click; collapsed sections re-expand as on base; tree keyboard focus after Enter matches base.
+
+Required changes:
+1. Pages kept across navigations do not re-initialise when only route parameters change. Reproduced: open an adventure (/play/1), go Home, load another (/play/2), then jump back to the first entry (browser Back long-press list; history.go(-3)). URL is /play/1 but adventure 2 stays on screen (its notes and tab); base reloads adventure 1. Cause: Play.razor loads only in OnInitializedAsync. Same class in TheAdventure.razor / AdventureInit.razor: create an adventurer (/theadventure/new/{id}), history.go(-2) to /theadventure/new: head keeps the new adventurer selected, base shows a fresh picker; the reverse direction does not apply AutoSelectAdventurerId (reproduced with a programmatic navigation to /theadventure/new/1). Pages must show the state for the current URL, as on base, with regression tests and a browser check.
+2. The Dungeon theme body class now stays after in-app navigation away from Settings. With Light mode plus Dungeon, base Home is light and readable; head Home, and other pages, are dark brown with a nearly unreadable logo and header title; opening Settings again resets the choice to None. Not "identical" web behaviour (#283, Frank's web-must-keep-working decision) and not an accepted ADR 0002 behaviour change. Restore base behaviour on leaving Settings (verify in a browser), unless Frank explicitly accepts the new behaviour. Lead wrongly listed this as an advisory in the first review.
+
+Advisories (neither #283, ADR 0002 nor a decision asks): Documentation.razor.js load failure ends the circuit (previous review, not rerun); in-app cross-article #fragment navigation (previous review, injected links only); BL0006 warnings in DocumentationPage.cs; app.css keeps a root-relative @import of Fluent reboot.css (#284 to check); PR #307 text still says 18 UI tests (28 now).
+
+Judged not gaps: FocusOnNavigate now focuses the article h1 on documentation load and menu navigation (declared in Routes on base; Shift+Tab reaches the tree); re-clicking Settings while on Settings keeps the theme class (base removes it while the dropdown still says Dungeon); /about full page load (ADR 0002).
+
+Verified: build 0 errors; 450/450 tests on Windows; web images of base and head build; assets 200; all 13 articles load with no broken images; no server exceptions.
+Not verified: Aspire AppHost, Azure, arm64, GitHub Actions, Linux tests, MAUI/Android/iOS, other browsers, touch, locked-door dialog, combat turns.
+
+Revision: UI, Mobile and Core are authors of rejected versions; another agent should revise (Lead suggests Tester) unless Frank overrides. Coordinator: update the lockout and post the verdict on #283 / PR #307.
+
+### 2026-11-28: #283 fourth review of f4f66e3: APPROVE (stale route-parameter state and persisting Dungeon theme both fixed; no regression found)
+**Status:** APPROVED. Current and final verdict for #283; supersedes the three earlier REJECTs (97040d2, 70c7696, 3d72345).
+**By:** lead
+**What:** #283 fourth review of f4f66e3: APPROVE (stale route-parameter state and persisting Dungeon theme both fixed; no regression found)
+**References:** #283, #307, #278, #284, docs/adr/0002-shared-ui-library.md, tester
+**Why:** Verdict: APPROVE feature/283-ui-library at f4f66e3 (diff 3d72345..f4f66e3, revision author Tester, reviewer Lead, 2026-11-28). Supersedes the earlier #283 REJECTs. No required changes. The issue-283 lockout can clear. PR #307 stays draft until the coordinator and Frank act; nothing was pushed or posted by Lead.
+
+Required change 1 (state of the current URL on Play, TheAdventure, AdventureInit): MET. PlayBoard.razor equals the old Play body apart from the intended changes (no @page, using for Combat, IDisposable, detachable scripts, disposed checks in PickADoor); TheAdventure keys its children. Base and head matched in browser history scenarios.
+Required change 2 (Dungeon theme after leaving Settings): MET. Base and head match on leave, Back, Forward, reload and rapid switching.
+
+Accepted: a replaced board saving its own adventure (Back with the locked door dialog open saves on base and head alike, same stored data). Map viewport offset persisting across navigations is the same on base.
+
+Canvas hash difference seen by Tester: not a defect of the change. Repeating the scenario, differences were 1 to 2 pixels with channel delta 1, on base and head. One base run of 15 at 1600x1000 read back a blank white canvas; head had none in 45 runs.
+
+ADR 0001 and test comment edits are file name updates only.
+
+Advisories: none new. Earlier advisories stay as recorded.
+
+Verified: build 0 errors; 465/465 tests on Windows; five mutations of the fix each fail UI tests; Docker web images of 2c872ae and f4f66e3 with MySQL 8.0 and DAB latest, headless Edge at 1600x1000 and 1280x800; no browser or server errors. Containers, volume, network and both built images removed.
+Not verified: Aspire AppHost, Azure, arm64, build workflow on GitHub (only Content parity reports on the PR), Linux tests, MAUI/Android/iOS, other browsers, touch, combat turns and combat dialogs in a browser, documentation pages not rerun this round (unchanged code).

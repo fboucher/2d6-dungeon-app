@@ -22,3 +22,8 @@
 ### 2026-11-28: #283 third review (70c7696..3d72345): REJECT
 
 - Tree history fix accepted. A full sweep found stale page state on history jumps between URLs of one page (Play, TheAdventure) and the persisting Dungeon theme class (which Lead had wrongly listed as advisory in round one). On the first review of a routing change, sweep every page with history.go jumps, not only single Back steps, and judge each difference against the acceptance criterion at once.
+
+### 2026-11-28: #283 fourth review (3d72345..f4f66e3): APPROVE
+
+- Canvas hash comparisons are noisy in headless Edge (1 to 2 pixels, delta 1, on base too). Compare pixels over repeated runs before treating a hash difference as a defect.
+- For a body moved to a new component, diff the old file against the new one directly; the review then covers only the intended changes.

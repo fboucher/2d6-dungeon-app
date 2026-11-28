@@ -69,7 +69,7 @@
         "src/2d6-dungeon.UI.Tests/**",
         "src/2d6-dungeon.Web/**"
       ],
-      "state": "revision-assigned",
+      "state": "cleared",
       "lockedAuthors": [
         "ui",
         "mobile",
@@ -78,7 +78,7 @@
       "reviewer": "lead",
       "reason": "Web regressions under the interactive router: (1) Play, TheAdventure and AdventureInit show stale state when only route parameters change; (2) Dungeon theme stays applied after leaving Settings. Clears when both match base 2c872ae, with regression tests and browser verification.",
       "overrides": [],
-      "updatedAt": "2026-11-28T20:50:08.624Z",
+      "updatedAt": "2026-11-28T23:46:35.055Z",
       "successor": "tester"
     }
   ]
