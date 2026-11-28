@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "2d6-dungeon.Storage.Sql", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "2d6-dungeon.UI", "2d6-dungeon.UI\2d6-dungeon.UI.csproj", "{57E385A1-544E-48B2-9B57-69383BFA9FE7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "2d6-dungeon.UI.Tests", "2d6-dungeon.UI.Tests\2d6-dungeon.UI.Tests.csproj", "{EA77D679-67FF-44A1-A3FA-1F03916642ED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -125,6 +127,18 @@ Global
 		{57E385A1-544E-48B2-9B57-69383BFA9FE7}.Release|x64.Build.0 = Release|Any CPU
 		{57E385A1-544E-48B2-9B57-69383BFA9FE7}.Release|x86.ActiveCfg = Release|Any CPU
 		{57E385A1-544E-48B2-9B57-69383BFA9FE7}.Release|x86.Build.0 = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|x64.Build.0 = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Debug|x86.Build.0 = Debug|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|x64.ActiveCfg = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|x64.Build.0 = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|x86.ActiveCfg = Release|Any CPU
+		{EA77D679-67FF-44A1-A3FA-1F03916642ED}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
