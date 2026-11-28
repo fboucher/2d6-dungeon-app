@@ -1,6 +1,5 @@
 namespace c5m._2d6Dungeon;
 using c5m._2d6Dungeon.Game;
-using System.Text.Json;
 
 public class Adventure
 {
@@ -31,10 +30,11 @@ public class Adventure
             // todo: what should happens
         }
         else{
-            Adventure aComplete = DatabaseDecode(preview.serialiazedObj);
+            Adventure aComplete = SaveCodec.DecodeAdventure(preview.serialiazedObj);
             Id = aComplete.Id;
             Name = aComplete.Name;
-            Adventurer = aComplete.Adventurer;
+            // The live character sheet; a save can hold an explicit null, and there is nothing to repair then.
+            Adventurer = aComplete.Adventurer is { } sheet ? AdventurerLoadRules.ApplyEmbedded(sheet) : null!;
             Dungeon = aComplete.Dungeon;
             GameTurn = aComplete.GameTurn;
             Notes = aComplete.Notes;
@@ -44,7 +44,7 @@ public class Adventure
 
     public void AppendJournal(string logText)
     {
-        var timestamp = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        var timestamp = SaveTimestamp.Now();
         if (string.IsNullOrWhiteSpace(Journal))
         {
             Journal = $"[{timestamp}] {logText}";
@@ -65,10 +65,4 @@ public class Adventure
         AppendJournal(FormatRoomEntryJournal(room));
     }
 
-    private static Adventure DatabaseDecode(string base64EncodedData) 
-    {
-        var base64EncodedBytes = System.Convert.FromBase64String(base64EncodedData);
-        var jsonAdventure = System.Text.Encoding.UTF8.GetString(base64EncodedBytes);
-        return JsonSerializer.Deserialize<Adventure>(jsonAdventure)!;
-    }
 }

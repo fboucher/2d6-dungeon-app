@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using c5m._2d6Dungeon;
@@ -27,12 +28,13 @@ public class D6Service : ID6Service
     public async Task<int> GetSaveGameCount()
     {
         var games = await GetAdventurePreviews();
-        return games?.value?.Count() ?? 0;
+        return games!.value.Count;
     }
 
     public async Task<AdventureDTOList?> GetAdventurePreviews()
     {
-        return await httpClient.GetFromJsonAsync<AdventureDTOList?>("api/adventure?$select=id,name,adventurer_id,level,last_saved_datetime");
+        var rows = await GetAllPages<AdventureDTO>("api/adventure", "$select=id,name,adventurer_id,level,last_saved_datetime");
+        return new AdventureDTOList { value = rows };
     }
 
     public async Task<Adventure> GetAdventure(int id)
@@ -44,6 +46,8 @@ public class D6Service : ID6Service
         if(loadedGame.Id == 0)
             loadedGame.Id = id;
 
+        await RestoreLostMembers(loadedGame.Adventurer, adventurePrev.adventurer_id);
+
         return loadedGame;
     }
 
@@ -52,7 +56,7 @@ public class D6Service : ID6Service
         AdventureDTO draftSavedGame = new AdventureDTO();
         draftSavedGame.name = game.Name;
         draftSavedGame.adventurer_id = game.Adventurer.Id;
-        draftSavedGame.last_saved_datetime = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        draftSavedGame.last_saved_datetime = SaveTimestamp.Now();
 
         var response = await httpClient.PostAsJsonAsync<AdventureDTO>($"api/adventure", draftSavedGame);
         var status = response.EnsureSuccessStatusCode();
@@ -71,7 +75,7 @@ public class D6Service : ID6Service
         }
 
         var serializedGame = new AdventureDTO(game);
-        serializedGame.last_saved_datetime = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        serializedGame.last_saved_datetime = SaveTimestamp.Now();
 
         var response = await httpClient.PutAsJsonAsync<AdventureDTO>($"api/adventure/id/{game.Id.ToString()}", serializedGame);
         var status = response.EnsureSuccessStatusCode();
@@ -84,12 +88,10 @@ public class D6Service : ID6Service
     
     public async Task<bool> AdventureDelete(int id)
     {
-        var response = await httpClient.DeleteAsync($"api/adventure/id/{id.ToString()}");
-        var status = response.EnsureSuccessStatusCode();
+        if (id <= 0)
+            return false;
 
-        if (status.IsSuccessStatusCode)
-            return true;
-        return false;
+        return await Delete($"api/adventure/id/{id.ToString()}");
     }
 
     #endregion
@@ -102,12 +104,13 @@ public class D6Service : ID6Service
         var result = await httpClient.GetFromJsonAsync<AdventurerDTOList>($"api/adventurer/id/{id.ToString()}");
         var adventurerPrev = result!.value.First<AdventurerDTO>();
 
-        return new Adventurer(adventurerPrev);
+        return Adventurer.FromDto(adventurerPrev);
     }
 
     public async Task<AdventurerDTOList?> GetAdventurerPreviews()
     {
-        return await httpClient.GetFromJsonAsync<AdventurerDTOList?>("api/adventurer?$select=id,name,xp,level");
+        var rows = await GetAllPages<AdventurerDTO>("api/adventurer", "$select=id,name,xp,level");
+        return new AdventurerDTOList { value = rows };
     }
 
     public async Task<bool> SaveAdventurer(Adventurer player)
@@ -115,11 +118,11 @@ public class D6Service : ID6Service
         var dbPlayer = new AdventurerDTO(player);
 
         var response = await httpClient.PutAsJsonAsync<AdventurerDTO>($"api/adventurer/id/{player.Id.ToString()}", dbPlayer);
-        var status = response.EnsureSuccessStatusCode();
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return false;
 
-        if (status.IsSuccessStatusCode)
-            return true;
-        return false;
+        response.EnsureSuccessStatusCode();
+        return true;
     }
 
     public async Task<int> AdventurerCreate(Adventurer player)
@@ -142,45 +145,66 @@ public class D6Service : ID6Service
     
     public async Task<bool> AdventurerDelete(int id)
     {
-        // First, get the adventurer to validate it exists and get its name
-        var adventurer = await GetAdventurer(id);
+        // First, check the adventurer exists and get its name
+        var adventurer = await FindAdventurerRow(id);
         if (adventurer == null)
         {
             logger.LogWarning($"Adventurer with ID {id} not found");
             return false;
         }
 
-        // Check if this adventurer is used in any adventures
+        // Check if this adventurer is used in any adventures (every page of them)
         var adventures = await GetAdventurePreviews();
-        if (adventures?.value != null)
-        {
-            // Check by adventurer id in adventures
-            var adventuresUsingThisAdventurer = adventures.value
-                .Where(a => a.adventurer_id == id)
-                .ToList();
+        var adventuresUsingThisAdventurer = adventures!.value.Count(a => a.adventurer_id == id);
 
-            if (adventuresUsingThisAdventurer.Any())
-            {
-                logger.LogWarning($"Cannot delete adventurer '{adventurer.Name}' (ID: {id}) - it is used in {adventuresUsingThisAdventurer.Count} adventure(s)");
-                return false;
-            }
+        if (adventuresUsingThisAdventurer > 0)
+        {
+            logger.LogWarning($"Cannot delete adventurer '{adventurer.name}' (ID: {id}) - it is used in {adventuresUsingThisAdventurer} adventure(s)");
+            return false;
         }
 
         // If no adventures reference this adventurer, proceed with deletion
-        var response = await httpClient.DeleteAsync($"api/adventurer/id/{id.ToString()}");
-        var status = response.EnsureSuccessStatusCode();
-
-        if (status.IsSuccessStatusCode)
+        if (!await Delete($"api/adventurer/id/{id.ToString()}"))
         {
-            logger.LogInformation($"Adventurer '{adventurer.Name}' (ID: {id}) has been successfully deleted");
-            return true;
+            logger.LogWarning($"Adventurer with ID {id} not found");
+            return false;
         }
-        
-        logger.LogError($"Failed to delete adventurer '{adventurer.Name}' (ID: {id}) - HTTP status: {status.StatusCode}");
-        return false;
+
+        logger.LogInformation($"Adventurer '{adventurer.name}' (ID: {id}) has been successfully deleted");
+        return true;
     }
-    
-    
+
+    /// <summary>The stored row, or null when there is none with that ID.</summary>
+    private async Task<AdventurerDTO?> FindAdventurerRow(int id)
+    {
+        using var response = await httpClient.GetAsync($"api/adventurer/id/{id.ToString()}");
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<AdventurerDTOList>();
+        return result?.value.FirstOrDefault();
+    }
+
+    private async Task RestoreLostMembers(Adventurer? player, int adventurerId)
+    {
+        if (player is null || adventurerId <= 0 || !AdventurerLoadRules.MayHaveLostMembers(player))
+            return;
+
+        var row = await FindAdventurerRow(adventurerId);
+        if (row is null || string.IsNullOrEmpty(row.serialiazedObj))
+            return;
+
+        try
+        {
+            AdventurerLoadRules.RestoreLostMembers(player, SaveCodec.DecodeAdventurer(row.serialiazedObj));
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException or UnsupportedSaveVersionException)
+        {
+            // The adventure itself loaded; an unreadable adventurer row only means nothing is restored.
+            logger.LogWarning(ex, "Adventurer {AdventurerId} could not be read; the adventure is loaded without repair", adventurerId);
+        }
+    }
 
     #endregion
 
@@ -340,6 +364,63 @@ public class D6Service : ID6Service
             logger.LogError(ex, $"Error reading table {tableCode}");
             return null;
         }
+    }
+
+    #endregion
+
+
+
+    #region == Data API Builder =====
+
+    /// <summary>One page of a Data API Builder list response.</summary>
+    private sealed class Page<T>
+    {
+        public List<T> value { get; set; } = new List<T>();
+        public string? nextLink { get; set; }
+    }
+
+    /// <summary>Reads every row of a list: Data API Builder returns at most 100 per response by default.</summary>
+    private async Task<List<T>> GetAllPages<T>(string path, string query)
+    {
+        var rows = new List<T>();
+        string? request = $"{path}?{query}";
+
+        while (request is not null)
+        {
+            var page = await httpClient.GetFromJsonAsync<Page<T>>(request)
+                       ?? throw new InvalidOperationException($"Empty response from {path}.");
+            rows.AddRange(page.value);
+            request = NextPageRequest(path, page.nextLink);
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// Keeps only the query of the next-page link, so every page goes through the configured base address
+    /// (service discovery) whatever host name Data API Builder puts in the link.
+    /// </summary>
+    private static string? NextPageRequest(string path, string? nextLink)
+    {
+        if (string.IsNullOrEmpty(nextLink))
+            return null;
+
+        var queryStart = nextLink.IndexOf('?');
+        if (queryStart < 0)
+            throw new InvalidOperationException($"Unexpected next page link from {path}: {nextLink}");
+
+        return path + nextLink[queryStart..];
+    }
+
+    /// <summary>Deletes a row. False when there is no such row; throws on any other failure.</summary>
+    private async Task<bool> Delete(string request)
+    {
+        using var response = await httpClient.DeleteAsync(request);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return false;
+
+        response.EnsureSuccessStatusCode();
+        return true;
     }
 
     #endregion

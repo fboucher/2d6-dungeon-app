@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace c5m._2d6Dungeon.Game;
 
@@ -104,74 +103,18 @@ public class Adventurer
         Rations = 3;
     }
 
-    public Adventurer(AdventurerDTO preview){
-        if(string.IsNullOrEmpty(preview.serialiazedObj)){
-            
-            Id = preview.id;
-            Name =  preview.name;
-            XP = preview.xp;
-            Level = preview.level;
-            WeaponManoeuvres = new List<WeaponManoeuvre>();
-            ArmourPieces = new List<ArmourPiece>();
-            MagicScrolls = new List<MagicScroll>();
-            MagicPotions = new List<MagicPotion>();
-            LegendStatusLevelTracker = 0;
-            Fever = false;
-            Pneumonia = false;
-            Coins = new Coins();
-            Treasures = string.Empty;
-            SideQuests = string.Empty;
-            LiberatedPrisoners = 0;
-            LargeAndHeavyItems = new List<string>();
-            SmallItems = string.Empty;
-            AdditionalNotes = string.Empty;
-            LootLockup = string.Empty;
-            NarrativeMoments = new Dictionary<string, string>();
-            FavorOfTheGods = new FavorOfTheGods();
-
-            //Values from Core Rules
-            Shift = 2;
-            Discipline = 1;
-            Precision = 0;
-            MaxHealthPoints = DefaultMaxHealthPoints;
-            HealthPoints = MaxHealthPoints;
-            Rations = 3;
-        }
-        else
+    /// <summary>
+    /// Loads an adventurer from its own row: every saved member is kept, then
+    /// <see cref="AdventurerLoadRules.ApplyStandalone"/> is applied. A row without a save blob is built from its columns.
+    /// </summary>
+    public static Adventurer FromDto(AdventurerDTO row)
+    {
+        if (string.IsNullOrEmpty(row.serialiazedObj))
         {
-            Adventurer aComplete = DatabaseDecode(preview.serialiazedObj);
-            Id = aComplete.Id;
-            Name = aComplete.Name;
-            Level = aComplete.Level;
-            XP = aComplete.XP;
-            Discipline = aComplete.Discipline;
-            WeaponManoeuvres = aComplete.WeaponManoeuvres;
-            // Older saves can hold null armour entries (#246); drop them so the sheet can render
-            ArmourPieces = aComplete.ArmourPieces?.Where(a => a is not null).ToList() ?? new List<ArmourPiece>();
-            MagicScrolls = aComplete.MagicScrolls;
-            MagicPotions = aComplete.MagicPotions;
-            LegendStatusLevelTracker = aComplete.LegendStatusLevelTracker;
-            Fever = aComplete.Fever;
-            Pneumonia = aComplete.Pneumonia;
-            Coins = aComplete.Coins;
-            Treasures = aComplete.Treasures;
-            SideQuests = aComplete.SideQuests;
-            LiberatedPrisoners = aComplete.LiberatedPrisoners;
-            LargeAndHeavyItems = aComplete.LargeAndHeavyItems ?? new List<string>();
-            SmallItems = aComplete.SmallItems;
-            AdditionalNotes = aComplete.AdditionalNotes;
-            LootLockup = aComplete.LootLockup;
-            NarrativeMoments = aComplete.NarrativeMoments ?? new Dictionary<string, string>();
-            FavorOfTheGods = aComplete.FavorOfTheGods;
-
-            Shift = aComplete.Shift;
-            Discipline = aComplete.Discipline;
-            Precision = aComplete.Precision;
-            HealthPoints = aComplete.HealthPoints;
-            // Saves from before MaxHealthPoints existed get the default max, raised if their HP is already higher
-            MaxHealthPoints = Math.Max(aComplete.MaxHealthPoints, aComplete.HealthPoints);
-            Rations = aComplete.Rations <= 0 ? 3 : aComplete.Rations;
+            return new Adventurer { Id = row.id, Name = row.name, XP = row.xp, Level = row.level };
         }
+
+        return AdventurerLoadRules.ApplyStandalone(SaveCodec.DecodeAdventurer(row.serialiazedObj));
     }
 
     /// <summary>
@@ -220,10 +163,4 @@ public class Adventurer
         return errors;
     }
 
-    private static Adventurer DatabaseDecode(string base64EncodedData) 
-    {
-        var base64EncodedBytes = System.Convert.FromBase64String(base64EncodedData);
-        string jsonPlayer = System.Text.Encoding.UTF8.GetString(base64EncodedBytes)!;
-        return JsonSerializer.Deserialize<Adventurer>(jsonPlayer)!;
-    }
 }

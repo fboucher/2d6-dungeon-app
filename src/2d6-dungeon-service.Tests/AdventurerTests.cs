@@ -13,7 +13,7 @@ namespace _2d6_dungeon_service.Tests;
 /// Verifies that:
 /// - Default constructor initializes all properties with appropriate defaults
 /// - Named constructor preserves name while using default values for other properties
-/// - AdventurerDTO constructors properly serialize/deserialize adventurer state
+/// - Adventurer.FromDto loads the state saved by AdventurerDTO
 /// - Full serialization roundtrips maintain all character data (stats, inventory, etc.)
 /// </summary>
 public class AdventurerTests
@@ -62,7 +62,7 @@ public class AdventurerTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyPreviewDTO_ShouldInitializeDefaultValues()
+    public void FromDto_WithEmptyBlob_ShouldInitializeDefaultValues()
     {
         // Arrange
         var preview = new AdventurerDTO
@@ -75,7 +75,7 @@ public class AdventurerTests
         };
 
         // Act
-        var adventurer = new Adventurer(preview);
+        var adventurer = Adventurer.FromDto(preview);
 
         // Assert
         Assert.Equal(42, adventurer.Id);
@@ -88,7 +88,7 @@ public class AdventurerTests
     }
 
     [Fact]
-    public void Constructor_WithSerializedPreviewDTO_ShouldDecodeAndInitializeCorrectly()
+    public void FromDto_WithSavedBlob_ShouldDecodeAndInitializeCorrectly()
     {
         // Arrange
         var original = new Adventurer("Legendary Warrior")
@@ -107,7 +107,7 @@ public class AdventurerTests
         var preview = new AdventurerDTO(original);
 
         // Act
-        var adventurer = new Adventurer(preview);
+        var adventurer = Adventurer.FromDto(preview);
 
         // Assert
         Assert.Equal(99, adventurer.Id);
@@ -133,11 +133,11 @@ public class AdventurerTests
     }
 
     [Fact]
-    public void Constructor_WithSerializedPreviewDTO_ShouldPreserveMaxHealthPoints()
+    public void FromDto_WithSavedBlob_ShouldPreserveMaxHealthPoints()
     {
         var original = new Adventurer("Tough One") { MaxHealthPoints = 18, HealthPoints = 7 };
 
-        var adventurer = new Adventurer(new AdventurerDTO(original));
+        var adventurer = Adventurer.FromDto(new AdventurerDTO(original));
 
         Assert.Equal(18, adventurer.MaxHealthPoints);
         Assert.Equal(7, adventurer.HealthPoints);
@@ -146,7 +146,7 @@ public class AdventurerTests
     [Theory]
     [InlineData(8, 10)]
     [InlineData(14, 14)]
-    public void Constructor_WithLegacySerializedDTO_ShouldDefaultMaxHealthPoints(int healthPoints, int expectedMax)
+    public void FromDto_WithLegacyBlob_ShouldDefaultMaxHealthPoints(int healthPoints, int expectedMax)
     {
         // Adventurers saved before MaxHealthPoints existed have no such field in their JSON
         var json = JsonSerializer.Serialize(new { Name = "Old Save", HealthPoints = healthPoints });
@@ -155,7 +155,7 @@ public class AdventurerTests
             serialiazedObj = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
         };
 
-        var adventurer = new Adventurer(preview);
+        var adventurer = Adventurer.FromDto(preview);
 
         Assert.Equal(expectedMax, adventurer.MaxHealthPoints);
         Assert.Equal(healthPoints, adventurer.HealthPoints);
