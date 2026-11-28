@@ -9,7 +9,14 @@ public class UnsupportedSaveVersionException : Exception
     public int SupportedVersion { get; }
 
     public UnsupportedSaveVersionException(int saveVersion, int supportedVersion)
-        : base($"This save uses format version {saveVersion}, but this version of the app reads up to version {supportedVersion}. Update the app to open it. The save has not been changed.")
+        : this(saveVersion, supportedVersion,
+            $"This save uses format version {saveVersion}, but this version of the app reads up to version {supportedVersion}. Update the app to open it. The save has not been changed.")
+    {
+    }
+
+    /// <summary>For another newer-version refusal that the UI should report the same way.</summary>
+    protected UnsupportedSaveVersionException(int saveVersion, int supportedVersion, string message)
+        : base(message)
     {
         SaveVersion = saveVersion;
         SupportedVersion = supportedVersion;
