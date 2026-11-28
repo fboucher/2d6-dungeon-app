@@ -8,20 +8,21 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 
 ## 1. Summary
 
+- As of 2026-11-28 you own neither a Mac nor an iOS device; you have an Android device.
 - Nothing iOS-related blocks current work. #279 to #283 need no Mac, no Apple account and no iPad.
-- The first hard need is a **Mac running Xcode** to meet the iOS Simulator acceptance criterion of [#284](https://github.com/fboucher/2d6-dungeon-app/issues/284). Because that criterion says "network disabled", plan on a **local Mac** (yours or borrowed) or amend the criterion; a rented cloud Mac likely cannot meet it ([section 6](#6-testing-simulator-and-device)).
+- The first hard need is a **Mac running Xcode** to meet the iOS Simulator acceptance criterion of [#284](https://github.com/fboucher/2d6-dungeon-app/issues/284). Because that criterion says "network disabled", plan on a **local Mac** (borrowed or bought) or amend the criterion; a rented cloud Mac likely cannot meet it ([section 6](#6-testing-simulator-and-device)).
 - The **paid Apple Developer Program (USD 99/year)** is not required by any issue in the epic. You need it before TestFlight or the App Store.
 - The item with the most uncertain lead time is probably not technical: **written permission from DR Games** to ship the game content in an app.
 
 ### Do now (free)
 
 - [ ] Email DR Games (toby@drgames.co.uk) about distribution permission ([section 9](#9-app-store-considerations-for-this-app)).
-- [ ] Check whether you have a usable Mac: Apple menu > About This Mac. It needs an Apple silicon chip (M1 or later) and macOS 26.6 or later.
-- [ ] Check whether you have an iPad (iPadOS 17 or later to debug on it with Xcode 27).
+- [ ] Find a Mac you can use for #284, for example a borrowed one. Check Apple menu > About This Mac: it needs an Apple silicon chip (M1 or later) and macOS 26.6 or later (or an update to it).
+- [ ] Find out whether you can borrow an iPad (iPadOS 17 or later to debug on it with Xcode 27).
 
 ### Before closing #284
 
-- [ ] Get a local or borrowed Mac ([section 4](#4-get-access-to-a-mac)), or amend the "network disabled" Simulator criterion.
+- [ ] Get a local or borrowed Mac ([section 4](#4-get-access-to-a-mac)), or amend the "network disabled" Simulator criterion. Amending it does not remove the need for some Mac: the iOS web view (WKWebView) check moved from #280 runs on an iPad simulator.
 - [ ] Choose the bundle ID and device families ([section 2](#2-decisions)).
 
 ### Before the first TestFlight build (after the current issues)
@@ -35,10 +36,10 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 | Issue | Needs anything Apple from you? | Notes |
 |---|---|---|
 | #279 data spike | No | AOT/trimming conclusions for iOS can only be confirmed on a real device build later. |
-| #280 UI spike | No | Behaviour inside the iOS web view (WKWebView) gets confirmed during #284. |
+| #280 UI spike | No | The check of behaviour inside the iOS web view (WKWebView) moved to #284; it is unverified. |
 | #281, #282, #283 | No | Plain .NET and Blazor work. |
-| #284 scaffold app | **Mac with Xcode** (local or borrowed, unless the criterion is amended) | Android and Windows parts proceed without it. Choose the bundle ID here. |
-| #285 touch UX | No hard need | An iPad is strongly recommended to judge drag and pinch. |
+| #284 scaffold app | **Mac with Xcode** (local or borrowed for the "network disabled" criterion, unless amended) | Also carries the WKWebView check from #280, which needs a Mac either way. Android and Windows parts proceed without it. Choose the bundle ID here. |
+| #285 touch UX | No hard need | An iPad is strongly recommended to judge drag and pinch; you own none. Your Android device covers Android only. |
 | #286 export/import and CI | No | A public repo gets free macOS runners, and an unsigned simulator build needs no Apple account. **Get DR Games permission before CI uploads an APK**: on this public repo, a workflow artifact [can be downloaded by anyone with read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts), meaning any signed-in GitHub user. The same applies to release attachments. Without permission, compile without uploading, which means changing #286's "producing an `.apk` artifact" criterion. |
 | TestFlight / App Store (no issue yet) | Paid account, signing, permission | Consider opening an issue for it. |
 
@@ -52,9 +53,9 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 
 | # | Decision | Recommended default | Cost | Needed by |
 |---|---|---|---|---|
-| 1 | Mac | Own Apple silicon Mac if you have one. Otherwise borrow one for #284. Use GitHub Actions to compile. A cloud Mac can build and run the Simulator but likely cannot meet #284's "network disabled" check unless you amend it. Buy a Mac mini only if you commit to shipping and maintaining iOS. | Own: 0. CI: 0 (public repo). Rental: varies. Mac mini M6: from [USD 899](https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/). | #284 |
+| 1 | Mac | You own none. Borrow one for #284. Use GitHub Actions to compile. A cloud Mac can build and run the Simulator but likely cannot meet #284's "network disabled" check unless you amend it. Buy a Mac mini only if you commit to shipping and maintaining iOS. | Own: 0. CI: 0 (public repo). Rental: varies. Mac mini M6: from [USD 899](https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/). | #284 |
 | 2 | Bundle ID (permanent once uploaded) | `com.<a-domain-or-name-you-control>.dungeon2d6`. Avoid a segment starting with a digit, so the same ID works on Android. | 0 | #284 |
-| 3 | Devices | iPad only (the epic puts phone layouts out of scope). Minimum iOS 15.0. | 0 | #284 |
+| 3 | Devices | iPad only (the epic puts phone layouts out of scope). Minimum iOS 16.4, the floor for .NET 10 MAUI Blazor apps ([section 3](#3-versions-required-net-10)). | 0 | #284 |
 | 4 | Apple membership | Individual, enrolled once the app works in the simulator. Your personal legal name is [shown as the seller](https://developer.apple.com/programs/enroll/). | USD 99/year, local pricing varies | Before TestFlight |
 | 5 | Physical iPad | Borrow one for #285. Get one before any public release. | Not priced here | Recommended for #285 |
 | 6 | Distribution | TestFlight first, App Store later if you want a public listing. | Included in membership | Before release |
@@ -72,6 +73,7 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 | macOS | 26.6 or later | same, and [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/) |
 | Mac hardware | Apple silicon only; Xcode 27 does not run on Intel | [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes) |
 | Visual Studio (Windows) | VS 2026, latest update (18.11 or later) | [user report](https://github.com/dotnet/docs-maui/issues/3593) **(unverified)** |
+| Minimum iOS / iPadOS the app can target | 16.4 | [Supported platforms for .NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/supported-platforms?view=net-maui-10.0), .NET MAUI Blazor requirements |
 
 Your Windows PC already reports SDK 10.0.404, the `ios` workload 27.2.10000 and Visual Studio 18.11.12402.416 (checked with `dotnet --version` and `dotnet workload list`). Nothing to install there today.
 
@@ -82,6 +84,8 @@ Rules to remember:
 3. Apple's upload rules ([upcoming requirements](https://developer.apple.com/news/upcoming-requirements/), [submitting](https://developer.apple.com/app-store/submitting/)):
    - Now: Xcode 26 / iOS 26 SDK or later, targeting iOS 13 or later.
    - **From April 2027:** iOS 27 SDK (Xcode 27) or later, targeting iOS 15 or later. Start on Xcode 27.
+
+   The iOS versions in these two rules are Apple's store-wide floors, not this app's minimum. A .NET 10 MAUI Blazor app needs [iOS 16.4 or later](https://learn.microsoft.com/en-us/dotnet/maui/supported-platforms?view=net-maui-10.0), which already satisfies both. In #284, set the iOS `SupportedOSPlatformVersion` to 16.4 or higher.
 4. **For whoever does #284:** apps built with Xcode 27 must use the UIKit scene lifecycle or they crash at launch on iOS 27. Use .NET MAUI 10.0.110 or later and confirm `Platforms/iOS` has `SceneDelegate.cs` and `UIApplicationSceneManifest` in `Info.plist` ([migration guide](https://learn.microsoft.com/en-us/dotnet/maui/ios/uikit-scene-lifecycle?view=net-maui-10.0)).
 
 ---
@@ -156,7 +160,7 @@ It can build and run the Simulator. It likely **cannot** meet #284's "network di
 1. Pick a provider, for example [AWS EC2 Mac](https://aws.amazon.com/ec2/dedicated-hosts/pricing/) (24-hour minimum billing), [MacStadium](https://macstadium.com/), [Scaleway](https://www.scaleway.com/) or [MacinCloud](https://www.macincloud.com/). Check current prices on their sites; third-party comparisons suggest very roughly USD 25 to 170 per month for monthly plans and about USD 1.23/hour on AWS **(unverified)**.
 2. Require: Apple silicon, macOS 26.6+, Xcode 27.2, administrator access, screen sharing and SSH.
 3. Follow Option A, or Pair to Mac using its IP address over a VPN. Pairing across the internet is **(unverified)**. Do not leave SSH open to the world.
-4. You cannot plug your iPad into it. Getting builds onto the iPad through TestFlight needs the paid program, signing and DR Games permission.
+4. You cannot plug an iPad into it. Getting builds onto the iPad through TestFlight needs the paid program, signing and DR Games permission.
 
 ---
 
@@ -198,7 +202,7 @@ Enrolling as an organization additionally needs a legal entity, a D-U-N-S number
 
 Steps:
 
-1. **Now, only if you already have an iPad:** try touch behaviour for #285 by opening the web app in iPad Safari. The Aspire launch profiles bind to `localhost`, so run it with docker compose (web app on port 8080, `http://<PC-IP>:8080`) or change the binding to your LAN. Both are **untested** from an iPad; Windows Firewall may need to allow the port. It is a preview, not a test of the native app.
+1. **Now, only if you can borrow an iPad (you own none):** try touch behaviour for #285 by opening the web app in iPad Safari. The Aspire launch profiles bind to `localhost`, so run it with docker compose (web app on port 8080, `http://<PC-IP>:8080`) or change the binding to your LAN. Both are **untested** from an iPad; Windows Firewall may need to allow the port. It is a preview, not a test of the native app.
 2. **#284:** run on an iPad simulator. The Simulator has no airplane mode of its own and uses the Mac's network **(unverified)**, so the "network disabled" check means disconnecting the Mac. That needs a local or borrowed Mac. An iPad in airplane mode is a good extra test but does not satisfy a Simulator criterion unless you amend it.
 3. **First device run:** connect the iPad to the Mac and start pairing (the [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) switch appears only after that). Then Settings > Privacy & Security > Developer Mode > on > **Restart**. After the restart, swipe up, tap **Enable** and enter your passcode.
 4. **Before release:** test a Release build on a real iPad. Apple [expects on-device testing](https://developer.apple.com/app-store/review/guidelines/) (guideline 2.1).

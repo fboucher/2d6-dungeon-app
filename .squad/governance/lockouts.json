@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "subjects": [
+    {
+      "subject": "adr-0001",
+      "paths": [
+        "docs/adr/0001-offline-data-storage.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "lead",
+      "reason": "Seven required changes from Lead's review of #279: load-fix rules, JSON contract, provider contract, import path, content drift, mandatory parity check, library footprint. Clears when Lead approves a revision.",
+      "overrides": [],
+      "updatedAt": "2026-11-26T14:08:12.287Z",
+      "successor": "mobile"
+    },
+    {
+      "subject": "adr-0002",
+      "paths": [
+        "docs/adr/0002-shared-ui-library.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui",
+        "mobile"
+      ],
+      "reviewer": "lead",
+      "reason": "Journal tab overflow claim at 768 wide is not supported by evidence (Shell paragraph, FluentTabs rows). Separately, iOS WKWebView verification needs Frank's decision (ADR Q4). Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T12:58:52.518Z",
+      "successor": "tester"
+    }
+  ]
+}
