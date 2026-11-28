@@ -2,6 +2,7 @@
 @page "/documentation/{*Slug:nonfile}"
 @using c5m._2d6Dungeon.UI.Domain
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Documentation@(currentDocument is not null ? $" - {currentDocument.Title}" : string.Empty)</PageTitle>
 
@@ -48,6 +49,8 @@
     private readonly List<DocumentationSection> sections = [];
     private string? selectedAnchor;
     private DocumentationArticle? currentDocument;
+    private string? shownUri;
+    private bool scrollToTop;
 
     // Maps a documentation article's anchor to the navigation section it belongs to.
     // Anchors that are not listed here are grouped under a fallback "More" section.
@@ -82,6 +85,35 @@
         currentDocument = anchor is not null && documentsByAnchor.TryGetValue(anchor, out var document)
             ? document
             : null;
+
+        // The router keeps the layout's scroll position, so a newly reached article has to be
+        // scrolled back to its top. A URL with a fragment names its own position.
+        if (Navigation.Uri != shownUri)
+        {
+            shownUri = Navigation.Uri;
+            scrollToTop = !shownUri.Contains('#');
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!scrollToTop)
+        {
+            return;
+        }
+
+        scrollToTop = false;
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/2d6-dungeon.UI/Components/Pages/Documentation.razor.js");
+            await module.InvokeVoidAsync("scrollContentToTop");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The user left the app while the page was rendering: nothing to scroll.
+        }
     }
 
     private void BuildSections()
