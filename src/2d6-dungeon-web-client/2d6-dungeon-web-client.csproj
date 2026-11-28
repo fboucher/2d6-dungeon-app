@@ -17,15 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\2d6-dungeon-service\2d6-dungeon-service.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Storage.Http\2d6-dungeon.Storage.Http.csproj" />
     <ProjectReference Include="..\ServiceDefaults\ServiceDefaults.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="..\2d6-dungeon-service\data\**">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <LinkBase>data</LinkBase>
-    </Content>
   </ItemGroup>
 
 </Project>

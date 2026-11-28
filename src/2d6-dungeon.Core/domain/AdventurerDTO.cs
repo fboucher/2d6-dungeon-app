@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using c5m._2d6Dungeon.Game;
 
 namespace c5m._2d6Dungeon;
@@ -22,15 +21,9 @@ public class AdventurerDTO
         name = a.Name;
         level = a.Level;
         xp = a.XP;
-        serialiazedObj = DatabaseEncode(a);
+        serialiazedObj = SaveCodec.Encode(a);
     }
 
-    private static string DatabaseEncode(Adventurer player)
-    {
-        var jsonPlayer = JsonSerializer.Serialize<Adventurer>(player);
-        var plainTextBytes = System.Text.Encoding.UTF8.GetBytes(jsonPlayer);
-        return System.Convert.ToBase64String(plainTextBytes);
-    }
 }
 
 

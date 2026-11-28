@@ -1,7 +1,7 @@
 @using c5m._2d6Dungeon;
 @using System.Text.Json;
 @using c5m._2d6Dungeon.web.Components.Dialogues;
-@inject D6Service D6Service;
+@inject ID6Service D6Service;
 @inject NavigationManager Navigation;
 @inject IDialogService DialogService;
 
@@ -116,7 +116,17 @@
             var resultData = result.Data as EditAdventureNameDialogData;
             if (resultData != null && !string.IsNullOrWhiteSpace(resultData.Name))
             {
-                var adventure = await D6Service.GetAdventure(id);
+                Adventure adventure;
+                try
+                {
+                    adventure = await D6Service.GetAdventure(id);
+                }
+                catch (UnsupportedSaveVersionException ex)
+                {
+                    await DialogService.ShowErrorAsync(ex.Message);
+                    return;
+                }
+
                 if (adventure != null)
                 {
                     adventure.Name = resultData.Name;

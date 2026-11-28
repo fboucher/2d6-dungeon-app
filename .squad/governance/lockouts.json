@@ -46,6 +46,21 @@
       "overrides": [],
       "updatedAt": "2026-11-28T13:38:16.442Z",
       "successor": "tester"
+    },
+    {
+      "subject": "issue-281",
+      "paths": [
+        "src/2d6-dungeon-web-client/Components/**"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "lead",
+      "reason": "ADR 0001 versioning: the user must see the newer-save rejection message in Play, AdventurePicker and AdventurerPicker, with no unhandled circuit exception, verified in a browser. Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T14:38:16.318Z",
+      "successor": "ui"
     }
   ]
 }

@@ -217,3 +217,74 @@ Still outside this change set (advisory from the previous review, not checked in
 - All meaningful changes require team consensus
 - Document architectural decisions here
 - Keep history focused on work, decisions focused on direction
+
+## Active Decisions (continued)
+
+### 2026-11-28: Flag #279 and #280 as blocked (not closed) while seeking sponsorship; start #281; GitHub is the only source of truth.
+**By:** Frank
+**What:** Flag #279 and #280 as blocked (not closed) while seeking sponsorship; start #281; GitHub is the only source of truth.
+**References:** #279, #280, #281, #278
+**Why:** Frank, 2026-11-28, answering "Close the two research issues?" and "Start building #281?": "1. flag them as blocked. Let's try to get sponsorship ;) 2. yes, don't forget to keep github updated as it is the only source of truth". Coordinator's reading, reported to Frank: #279 and #280 stay open and are flagged blocked, pending sponsorship for the outstanding iOS verification; their accepted ADRs still stand, so they do not hold up #281, #282 or #283. Work on #281 starts. Standing rule: keep GitHub up to date with status and decisions; it is the only source of truth.
+
+### 2026-11-28: #281: keep Bogus in Core for now; load rules via Adventurer.FromDto; #297 ID rules left untouched.
+**Status:** Recorded as pending independent review; the branch holding these commits was later approved at 7617e87 (see the "#281 re-review of 7617e87: APPROVE" entry below).
+**By:** core
+**What:** #281: keep Bogus in Core for now; load rules via Adventurer.FromDto; #297 ID rules left untouched.
+**References:** #281, #297, #282, #284, docs/adr/0001-offline-data-storage.md
+**Why:** Implementation choices made on feature/281-core-package (commits 05cf0ab, 769ac2a); pending independent review.
+
+1. Bogus (ADR 0001 follow-up): assessed, kept in Core. One use: Adventure() calls CreationTools.GetAdventurerName(). The name is overwritten when a saved adventure is loaded and in AdventureInit. Bogus.dll is 2.3 MB and produces IL2104 under TrimMode=full (not the supported configuration, which is partial). Removing it changes the default name of new Adventure() objects and is not needed for #281. Suggested follow-up before or during #284 size work: drop the call from the constructor or replace Bogus with a small name list.
+2. The public Adventurer(AdventurerDTO) constructor is replaced by the factory Adventurer.FromDto, so members cannot be dropped by a hand-written copy.
+3. Save codec, version check, load rules, lost-member repair and date format live in Core (SaveCodec, UnsupportedSaveVersionException, AdventurerLoadRules, SaveTimestamp) for Storage.Sql to reuse.
+4. Storage.Http repair: reads the linked adventurer row only when Weapon is null or AppliedRunes is 0; a missing or unreadable row means no repair; a transport failure fails the load.
+5. Not changed, belongs to #297: row ID authoritative on load, setting Adventurer.Id from adventurer_id, never writing blobs with Id 0, re-linking existing data. Until #297, web-created adventures keep adventurer_id 0, so the repair does not reach them.
+6. Test project keeps its name, 2d6-dungeon-service.Tests.
+
+### 2026-11-28: #281 review of 05cf0ab and 769ac2a: REJECT (one required change: the web app shows no message when it rejects a newer-version save)
+**Status:** Superseded by the later Lead re-review of 7617e87 (APPROVE, 2026-11-28 14:37:56) below.
+**By:** lead
+**What:** #281 review of 05cf0ab and 769ac2a: REJECT (one required change: the web app shows no message when it rejects a newer-version save)
+**References:** #281, #278, #297, docs/adr/0001-offline-data-storage.md, core, ui
+**Why:** Verdict: REJECT feature/281-core-package at 769ac2a (author Core, reviewer Lead, 2026-11-28).
+
+Required change (ADR 0001, "Versioning and upgrades": readers "reject a higher version with a clear message, leaving the data untouched"):
+1. The web app rejects a SchemaVersion 2 save and leaves it untouched, but the user never sees the message; it only reaches the server console/log. Show UnsupportedSaveVersionException's message to the user, with no unhandled circuit exception, in:
+   - Components/Pages/Play.razor (load, catch at about line 386): stays on "Loading adventure..." (reproduced in a browser);
+   - Components/Shared/AdventurePicker.razor AdventureEdit (rename, line 119): unhandled exception, circuit dies with "An unhandled error has occurred" (reproduced);
+   - Components/Shared/AdventurerPicker.razor SelectPlayer (line 76): console only (code reading).
+   Verify in a browser.
+
+Advisories (not required by #281, the ADRs or decisions):
+- Play.razor Save button with no loaded adventure throws NullReferenceException in AdventureSave and kills the circuit (pre-existing; data untouched; reproduced). Worth fixing in the same pass.
+- AdventurePicker does not refresh when AdventureDelete returns false; the stale row stays (before: circuit error).
+- Pre-existing test flake: DiceResultTests and GameTurnTests mutate the static DiceResult.RollDie in parallel. Linux: 3 of 40 runs failed on 769ac2a, 1 of 40 on the base branch. Unchanged test files; can turn CI red. Needs its own issue.
+- The second adventurer request in GetAdventure matches the ADR repair rule; no change asked.
+
+Checked and met: everything else in #281's acceptance criteria and statements and in the ADR 0001/0002 #281 follow-ups; #297 is not made worse.
+
+Verified: build 0 errors; 251/251 tests on Windows; web image built; compose stack (project lead281review, removed afterwards) with MySQL 8.0 and DAB latest: unknown-ID 404/empty-list behaviour, paging past 100 rows, provider operations through the built Storage.Http, headless Edge pass (home, play, adventurer and tables tabs, repair, list, rename, delete, new adventure page); 52 tables embedded in the published Core DLL.
+Not verified: Aspire AppHost run, Azure, arm64, GitHub Actions, combat and locked-door dialog, adventurer creation through the UI, upgrade of a real MySQL volume.
+
+Revision: reviewer protocol locks Core out of the next revision; Lead suggests UI (the fix is in Razor components) unless Frank overrides. A GitHub comment on #281 with this verdict is still to be posted (coordinator).
+
+### 2026-11-28: #281 re-review of 7617e87: APPROVE (newer-save message now shown; Save button crash on the rejected Play page stays a non-blocking follow-up)
+**Status:** Current verdict for #281; supersedes the earlier REJECT of 05cf0ab and 769ac2a.
+**By:** lead
+**What:** #281 re-review of 7617e87: APPROVE (newer-save message now shown; Save button crash on the rejected Play page stays a non-blocking follow-up)
+**References:** #281, #278, docs/adr/0001-offline-data-storage.md, ui, core
+**Why:** Verdict: APPROVE feature/281-core-package at 7617e87 (revision author UI, reviewer Lead, 2026-11-28). Supersedes the REJECT of 05cf0ab/769ac2a. The issue-281 lockout can clear. No required changes.
+
+Scope: 769ac2a..7617e87 changes only Play.razor, Shared/AdventurePicker.razor and Shared/AdventurerPicker.razor (25 insertions, 2 deletions). Uncommitted changes in the working tree are .squad files only.
+
+Required change, verified in headless Edge: the UnsupportedSaveVersionException message is shown, with no unhandled circuit exception, on Play (direct load and list row click; in-app navigation still works), on rename (error dialog; closes; a later rename on the same page works) and on adventurer selection (click and auto-select; a later valid selection clears it). The version 2 rows were byte-identical (MD5) afterwards.
+
+Save button on the rejected Play page: ACCEPTABLE for #281, follow-up needed. Clicking it throws NullReferenceException at D6Service.AdventureSave line 73 and terminates that circuit (error bar with Reload; reproduced).
+- ADR 0001 (reject a higher version with a clear message, data untouched): met. The exception happens before any HTTP request; no PUT or POST for the rejected save; database unchanged.
+- Web keeps working: not a regression. On main the button is also rendered with no adventure loaded and AdventureSave dereferences the null argument the same way (code reading); on this branch an unknown adventure ID does the same on a permanent loading screen (reproduced). The failure is limited to one circuit, a reload recovers, and the app keeps serving.
+- Same standard: the first review listed this as a non-required advisory. The required change covered the rejection paths, which no longer end the circuit.
+Follow-up (not done on GitHub): hide or disable Save in Play.razor while currentAdventure is null; file an issue or fix before or after merge.
+
+Other advisories still open: AdventurePicker does not refresh when AdventureDelete returns false; DiceResultTests/GameTurnTests static RollDie flake (needs its own issue).
+
+Checks: solution build 0 errors; 251/251 tests on Windows; web image built from the branch; compose project lead281rereview (MySQL 8.0, DAB latest), removed with its volume, network and image. Also passed: open and save a current adventure, rename it, create a new adventure end to end.
+Not verified: Aspire AppHost, Azure, arm64, GitHub Actions, combat and locked-door dialog, adventurer creation through the UI.

@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace c5m._2d6Dungeon;
 
@@ -22,13 +21,7 @@ public class AdventureDTO
         name = a.Name;
         adventurer_id = a.Adventurer.Id;
         level = a.Dungeon.FloorLevel;
-        serialiazedObj = DatabaseEncode(a);
+        serialiazedObj = SaveCodec.Encode(a);
     }
 
-    private static string DatabaseEncode(Adventure adventure)
-    {
-        var jsonAdventure = JsonSerializer.Serialize<Adventure>(adventure);
-        var plainTextBytes = System.Text.Encoding.UTF8.GetBytes(jsonAdventure);
-        return System.Convert.ToBase64String(plainTextBytes);
-    }
 }

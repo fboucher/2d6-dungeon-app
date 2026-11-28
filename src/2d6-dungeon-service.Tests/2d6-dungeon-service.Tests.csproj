@@ -16,7 +16,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\2d6-dungeon-service\2d6-dungeon-service.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Storage.Http\2d6-dungeon.Storage.Http.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Version 1 save blobs written by the web app; every build must keep loading them -->
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
