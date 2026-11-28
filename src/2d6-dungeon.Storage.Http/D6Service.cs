@@ -43,8 +43,6 @@ public class D6Service : ID6Service
         var adventurePrev = result!.value.First<AdventureDTO>();
 
         Adventure loadedGame = new Adventure(adventurePrev);
-        if(loadedGame.Id == 0)
-            loadedGame.Id = id;
 
         await RestoreLostMembers(loadedGame.Adventurer, adventurePrev.adventurer_id);
 
@@ -131,16 +129,46 @@ public class D6Service : ID6Service
         if (errors.Count > 0)
             throw new ArgumentException("Adventurer is not valid: " + string.Join(" ", errors), nameof(player));
 
-        var dbPlayer = new AdventurerDTO(player);
+        // The blob holds the row ID, which only the insert assigns: insert without a blob, then write it.
+        var draft = new AdventurerDTO { name = player.Name, level = player.Level, xp = player.XP };
 
-        var response = await httpClient.PostAsJsonAsync<AdventurerDTO>($"api/adventurer", dbPlayer);
-        var status = response.EnsureSuccessStatusCode();
+        var response = await httpClient.PostAsJsonAsync<AdventurerDTO>($"api/adventurer", draft);
+        response.EnsureSuccessStatusCode();
 
-        if (!status.IsSuccessStatusCode)
-            return 0;
-        
         var returnedList = await response.Content.ReadFromJsonAsync<AdventurerDTOList>();
-        return returnedList!.value.First<AdventurerDTO>().id;
+        var newId = returnedList!.value.First<AdventurerDTO>().id;
+
+        var previousId = player.Id;
+        player.Id = newId;
+        try
+        {
+            if (!await SaveAdventurer(player))
+                throw new InvalidOperationException($"Adventurer {newId} disappeared before it could be saved.");
+        }
+        catch
+        {
+            player.Id = previousId;
+            await RemoveIncompleteAdventurer(newId);
+            throw;
+        }
+
+        return newId;
+    }
+
+    /// <summary>
+    /// Data API Builder has no transaction across requests, so a row whose blob could not be written is deleted.
+    /// A failure here is only logged: the caller gets the original error.
+    /// </summary>
+    private async Task RemoveIncompleteAdventurer(int id)
+    {
+        try
+        {
+            await Delete($"api/adventurer/id/{id.ToString()}");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Adventurer {AdventurerId} was created without its save data and could not be removed", id);
+        }
     }
     
     public async Task<bool> AdventurerDelete(int id)

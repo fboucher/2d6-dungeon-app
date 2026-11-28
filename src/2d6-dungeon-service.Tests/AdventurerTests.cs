@@ -93,7 +93,7 @@ public class AdventurerTests
         // Arrange
         var original = new Adventurer("Legendary Warrior")
         {
-            Id = 99,
+            Id = 0, // as stored before #297: the row ID was not known yet
             Level = 5,
             XP = 1200,
             Shift = 4,
@@ -104,7 +104,7 @@ public class AdventurerTests
             Coins = new Coins { GoldCoins = 10, SilverCoins = 5 }
         };
 
-        var preview = new AdventurerDTO(original);
+        var preview = new AdventurerDTO(original) { id = 99 };
 
         // Act
         var adventurer = Adventurer.FromDto(preview);

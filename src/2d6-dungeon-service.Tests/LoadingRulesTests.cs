@@ -11,7 +11,7 @@ namespace _2d6_dungeon_service.Tests;
 /// </summary>
 public class LoadingRulesTests
 {
-    private static Adventurer LoadStandalone(Adventurer player) => Adventurer.FromDto(new AdventurerDTO(player));
+    private static Adventurer LoadStandalone(Adventurer player) => Adventurer.FromDto(new AdventurerDTO(player) { id = player.Id });
 
     private static Adventurer LoadEmbedded(Adventurer player)
     {
