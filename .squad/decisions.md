@@ -288,3 +288,45 @@ Other advisories still open: AdventurePicker does not refresh when AdventureDele
 
 Checks: solution build 0 errors; 251/251 tests on Windows; web image built from the branch; compose project lead281rereview (MySQL 8.0, DAB latest), removed with its volume, network and image. Also passed: open and save a current adventure, rename it, create a new adventure end to end.
 Not verified: Aspire AppHost, Azure, arm64, GitHub Actions, combat and locked-door dialog, adventurer creation through the UI.
+
+### 2026-11-28: Open the #281 pull request into the epic branch (Frank merges), fix #297 next, and file the five follow-up issues.
+**By:** Frank
+**What:** Open the #281 pull request into the epic branch (Frank merges), fix #297 next, and file the five follow-up issues.
+**References:** #281, #297, #278
+**Why:** Frank, 2026-11-28: "yes do all 3.", answering: open a pull request from feature/281-core-package into the epic branch (Frank merges, then #281 closes); fix #297 next; create issues for the five follow-ups. The same message asked whether this #297 legacy rule is acceptable: do not match by name, leave adventures with a lost adventurer link unlinked, and let them keep working as they do now (so they do not block deleting an adventurer). Frank did not address the rule separately; the coordinator reads the "yes" as covering it, and told Frank so.
+
+### 2026-11-28: #297: row ID is authoritative on load; unlinked web adventures (adventurer_id 0) are never matched and do not block deletion. Pending independent review.
+**Status:** Recorded as pending independent review; the branch holding this work was later approved at 8d97782 (see the "#297 review of 415935c and 8d97782: APPROVE" entry below).
+**By:** core
+**What:** #297: row ID is authoritative on load; unlinked web adventures (adventurer_id 0) are never matched and do not block deletion. Pending independent review.
+**References:** #297, #282, #278, docs/adr/0001-offline-data-storage.md
+**Why:** Status: implemented on feature/297-adventurer-id, pending independent review.
+
+1. Adventurer.FromDto and Adventure(AdventureDTO) take Id from the row, whatever the blob says; a column adventurer_id > 0 sets the embedded Adventurer.Id. Both live in Core, so Storage.Sql (#282) gets them by using these load paths.
+2. Storage.Http AdventurerCreate: POST columns with an empty blob, then PUT the blob holding the new ID. If the PUT fails, delete the row, restore player.Id and throw. Not atomic (DAB has no transaction): a crash or failed delete can leave a row without a blob.
+3. Legacy rule (coordinator proposal, read by the coordinator as accepted by Frank's "yes do all 3"): adventures with adventurer_id 0 are not re-linked by name or content, keep working, and do not block adventurer deletion. No deterministic link exists in the data: the column was always written from the embedded Adventurer.Id. Documented in ADR 0001 "Embedded IDs".
+4. #282 must still do its own create transaction and delete check.
+
+### 2026-11-28: #297 review of 415935c and 8d97782: APPROVE (all acceptance criteria met; non-atomic web adventurer create accepted; advisories only)
+**Status:** Current verdict for #297.
+**By:** lead
+**What:** #297 review of 415935c and 8d97782: APPROVE (all acceptance criteria met; non-atomic web adventurer create accepted; advisories only)
+**References:** #297, #282, #281, #278, docs/adr/0001-offline-data-storage.md, core
+**Why:** Verdict: APPROVE feature/297-adventurer-id at 8d97782 (diff against feature/281-core-package; author Core, reviewer Lead, 2026-11-28). No required changes.
+
+Met: every acceptance criterion of #297 and its comments; ADR 0001 "Embedded IDs" rules 1-4 (rule 3 within what Data API Builder allows), the Id rows of "Loading rules", AdventurerDelete in "Provider behaviour"; legacy rule (no matching; unlinked adventures keep working and do not block deletion); web app keeps working. The ADR amendment is faithful to the code and the recorded rule.
+
+Non-atomic web create (POST empty blob, PUT blob, delete on failure): ACCEPTED. DAB has no transaction across requests; the order never writes a blob with Id 0; it matches the pattern ADR 0001 gives for Storage.Http import. Checked on real DAB with MySQL triggers: PUT failure removes the row; PUT and DELETE failure leaves a columns-only row that can be picked, played and is protected from deletion once used.
+
+Advisories (nothing in #297, ADR 0001 or decisions asks for them):
+1. AdventurerCreate.razor catches only ArgumentException: a failed write ends the circuit with the generic Blazor error banner after the HTTP retries (a failed POST did the same before; there is now a second request that can fail).
+2. AdventureCreate (unchanged) is also POST then PUT, with no clean-up: a leftover row has an empty blob and, now, a real adventurer_id, so it blocks that adventurer's delete until the adventure is deleted. The ADR note mentions only AdventurerCreate (code reading).
+3. The standard resilience handler also retries POST, so a lost response could create a second row (pre-existing, code reading).
+4. Start on the new-adventure page can throw if no adventurer is selected after a failed selection (AdventureInit.razor, unchanged; seen with a stale picker row).
+5. GameTurnTests static dice flake appeared once in a mutation run (pre-existing).
+
+#282 must implement its own create transaction and delete check.
+
+Verified: solution build 0 errors; 267/267 tests on Windows; five mutations of the fix each fail tests; compose project lead297review (MySQL 8.0, DAB latest, web images from base and head), headless Edge: legacy data written by the base web app (bug reproduced), then on head: legacy and new adventurers store correct IDs and cannot be deleted once used; unlinked adventures open, save, stay 0 and do not block deletion; a hand-set link survives saves and rename; unused adventurer deletes; failure paths above. Containers, volume, network and both built images removed.
+Not verified: Aspire AppHost, Azure, arm64, GitHub Actions, combat and locked-door dialog, a real user database, Linux test run.
+GitHub: a #297 comment with this verdict is still to be posted (coordinator).
