@@ -12,7 +12,9 @@
 {
     <div class="documentation-shell">
         <nav class="documentation-nav" aria-label="Documentation sections">
-            <FluentTreeView OnSelectedChange="OnTreeItemSelected">
+            @* A new tree for every URL: a tree that outlives a navigation keeps the earlier selection
+               in the browser, because Selected is not rendered; only InitiallySelected is. *@
+            <FluentTreeView @key="shownUri" OnSelectedChange="OnTreeItemSelected">
                 @foreach (var section in sections)
                 {
                     <FluentTreeItem Text="@section.Title"
@@ -23,6 +25,7 @@
                             <FluentTreeItem Id="@document.Anchor"
                                             Text="@document.Title"
                                             Selected="@(document.Anchor == selectedAnchor)"
+                                            InitiallySelected="@(document.Anchor == selectedAnchor)"
                                             IconStart="@(new Icons.Regular.Size16.Document())" />
                         }
                     </FluentTreeItem>
@@ -153,7 +156,8 @@
 
     private void OnTreeItemSelected(FluentTreeItem item)
     {
-        if (item.Id is null || !documentsByAnchor.ContainsKey(item.Id))
+        // The tree also reports the item that loses the selection; only a newly selected one is a click.
+        if (!item.Selected || item.Id is null || !documentsByAnchor.ContainsKey(item.Id))
         {
             return;
         }
