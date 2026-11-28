@@ -13,3 +13,8 @@
 
 - Documentation navigation lost its scroll reset: `.body-content` is the scroll container, and the interactive router does not reset it. When a change alters rendering or routing, compare base and head in a browser, including scroll position and focus, not only that pages load.
 - GameTurnTests unique-room failure is the #302 static dice flake (seen on base and head in Linux loops); compare failure rates over many runs, not 2 against 6.
+
+### 2026-11-28: #283 re-review (97040d2..70c7696): REJECT
+
+- Scroll fix accepted; found that documentation tree clicks push duplicate history entries (present since 97040d2, missed in the first review). When routing or rendering changes, compare multi-step Back/Forward chains and history.length against base, not a single back.
+- Without Docker, a small Node mock of the DAB REST endpoints is enough to compare navigation behaviour between two published web hosts.

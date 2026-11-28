@@ -71,13 +71,14 @@
       ],
       "state": "revision-assigned",
       "lockedAuthors": [
-        "ui"
+        "ui",
+        "mobile"
       ],
       "reviewer": "lead",
-      "reason": "Web regression: documentation articles no longer open at the top after in-app navigation (link or tree item). Clears when they do, at 1600x1000 and 1280x800, with the UI library still host-agnostic, verified in a browser.",
+      "reason": "Web regression: from the second documentation tree click, duplicate history entries are pushed so Back is broken. Clears when each tree click pushes one entry as on base, Back and Forward verified in a browser, with a regression test, and the scroll fix still works.",
       "overrides": [],
-      "updatedAt": "2026-11-28T18:34:25.941Z",
-      "successor": "mobile"
+      "updatedAt": "2026-11-28T19:40:38.070Z",
+      "successor": "core"
     }
   ]
 }
