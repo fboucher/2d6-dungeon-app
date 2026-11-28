@@ -8,24 +8,27 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 
 ## 1. Summary
 
-- As of 2026-11-28 you own neither a Mac nor an iOS device; you have an Android device.
+- As of 2026-11-28 you own neither a Mac nor an iOS device; you have an Android tablet (Android 12).
+- As of 2026-11-28 there is **no budget or sponsor for the USD 99/year Apple Developer Program**. Frank, 2026-11-28: "no. Today I don't have the budget or sponsor to afford 99/year. Maybe with a sponsor we could consider it." Coordinator's reading of the suggestion put to Frank ("If not, I suggest finishing Android first"), not Frank's wording: Android comes first; iOS distribution and the iOS verification on [#284](https://github.com/fboucher/2d6-dungeon-app/issues/284) are **deferred and unverified, not dropped**. Revisit if a sponsor appears. Use the iOS steps below when that work resumes.
 - Nothing iOS-related blocks current work. #279 to #283 need no Mac, no Apple account and no iPad.
-- The first hard need is a **Mac running Xcode** to meet the iOS Simulator acceptance criterion of [#284](https://github.com/fboucher/2d6-dungeon-app/issues/284). Because that criterion says "network disabled", plan on a **local Mac** (borrowed or bought) or amend the criterion; a rented cloud Mac likely cannot meet it ([section 6](#6-testing-simulator-and-device)).
+- When iOS work resumes, the first hard need is a **Mac running Xcode** to meet the iOS Simulator acceptance criterion of [#284](https://github.com/fboucher/2d6-dungeon-app/issues/284). Because that criterion says "network disabled", plan on a **local Mac** (borrowed or bought) or amend the criterion; a rented cloud Mac likely cannot meet it ([section 6](#6-testing-simulator-and-device)).
 - The **paid Apple Developer Program (USD 99/year)** is not required by any issue in the epic. You need it before TestFlight or the App Store.
 - The item with the most uncertain lead time is probably not technical: **written permission from DR Games** to ship the game content in an app.
 
 ### Do now (free)
 
 - [ ] Email DR Games (toby@drgames.co.uk) about distribution permission ([section 9](#9-app-store-considerations-for-this-app)).
-- [ ] Find a Mac you can use for #284, for example a borrowed one. Check Apple menu > About This Mac: it needs an Apple silicon chip (M1 or later) and macOS 26.6 or later (or an update to it).
-- [ ] Find out whether you can borrow an iPad (iPadOS 17 or later to debug on it with Xcode 27).
+- [ ] (Deferred with iOS) Find a Mac you can use for #284, for example a borrowed one. Check Apple menu > About This Mac: it needs an Apple silicon chip (M1 or later) and macOS 26.6 or later (or an update to it).
+- [ ] (Deferred with iOS) Find out whether you can borrow an iPad (iPadOS 17 or later to debug on it with Xcode 27).
 
 ### Before closing #284
 
-- [ ] Get a local or borrowed Mac ([section 4](#4-get-access-to-a-mac)), or amend the "network disabled" Simulator criterion. Amending it does not remove the need for some Mac: the iOS web view (WKWebView) check moved from #280 runs on an iPad simulator.
+The Mac items are deferred with iOS. Whether #284 can close without them (by moving them to a follow-up issue) is undecided: Frank has not chosen.
+
+- [ ] (Deferred with iOS) Get a local or borrowed Mac ([section 4](#4-get-access-to-a-mac)), or amend the "network disabled" Simulator criterion. Amending it does not remove the need for some Mac: the iOS web view (WKWebView) check moved from #280 runs on an iPad simulator.
 - [ ] Choose the bundle ID and device families ([section 2](#2-decisions)).
 
-### Before the first TestFlight build (after the current issues)
+### Before the first TestFlight build (deferred: needs budget or a sponsor)
 
 - [ ] Have DR Games' written permission.
 - [ ] Enrol in the Apple Developer Program ([section 5](#5-apple-account)).
@@ -38,14 +41,14 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 | #279 data spike | No | AOT/trimming conclusions for iOS can only be confirmed on a real device build later. |
 | #280 UI spike | No | The check of behaviour inside the iOS web view (WKWebView) moved to #284; it is unverified. |
 | #281, #282, #283 | No | Plain .NET and Blazor work. |
-| #284 scaffold app | **Mac with Xcode** (local or borrowed for the "network disabled" criterion, unless amended) | Also carries the WKWebView check from #280, which needs a Mac either way. Android and Windows parts proceed without it. Choose the bundle ID here. |
-| #285 touch UX | No hard need | An iPad is strongly recommended to judge drag and pinch; you own none. Your Android device covers Android only. |
+| #284 scaffold app | **Mac with Xcode** for the iOS part, deferred (local or borrowed for the "network disabled" criterion, unless amended) | Also carries the WKWebView check from #280, which needs a Mac either way. Android and Windows parts proceed without it. Choose the bundle ID here. |
+| #285 touch UX | No hard need | An iPad is strongly recommended to judge drag and pinch on iOS; you own none. Your Android tablet covers Android only. |
 | #286 export/import and CI | No | A public repo gets free macOS runners, and an unsigned simulator build needs no Apple account. **Get DR Games permission before CI uploads an APK**: on this public repo, a workflow artifact [can be downloaded by anyone with read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts), meaning any signed-in GitHub user. The same applies to release attachments. Without permission, compile without uploading, which means changing #286's "producing an `.apk` artifact" criterion. |
-| TestFlight / App Store (no issue yet) | Paid account, signing, permission | Consider opening an issue for it. |
+| TestFlight / App Store (no issue yet) | Paid account, signing, permission | Deferred: no budget or sponsor for the paid account. Consider opening an issue for it. |
 
 **Proceeds meanwhile:** Android emulator work and Windows MAUI debugging (`net10.0-windows10.0.19041.0`, listed as optional in #284). The Windows build uses a different web view, so it will not catch iOS-only layout or touch bugs.
 
-**If you have no local Mac when #284 is otherwise done:** merge the Android/Windows work and move the iOS Simulator criterion to a follow-up issue, or amend it (for example, run the Simulator on a cloud Mac with the network on, and verify offline use elsewhere).
+**If you have no local Mac when #284 is otherwise done (undecided, your choice):** one option is to merge the Android/Windows work and move the iOS Simulator criterion and the WKWebView check to a follow-up issue; another is to amend the criterion (for example, run the Simulator on a cloud Mac with the network on, and verify offline use elsewhere).
 
 ---
 
@@ -53,12 +56,12 @@ What you (Frank) need to do to build, run and ship the offline app ([Epic #278](
 
 | # | Decision | Recommended default | Cost | Needed by |
 |---|---|---|---|---|
-| 1 | Mac | You own none. Borrow one for #284. Use GitHub Actions to compile. A cloud Mac can build and run the Simulator but likely cannot meet #284's "network disabled" check unless you amend it. Buy a Mac mini only if you commit to shipping and maintaining iOS. | Own: 0. CI: 0 (public repo). Rental: varies. Mac mini M6: from [USD 899](https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/). | #284 |
+| 1 | Mac | You own none. Borrow one for #284 when iOS work resumes. Use GitHub Actions to compile. A cloud Mac can build and run the Simulator but likely cannot meet #284's "network disabled" check unless you amend it. Buy a Mac mini only if you commit to shipping and maintaining iOS. | Own: 0. CI: 0 (public repo). Rental: varies. Mac mini M6: from [USD 899](https://www.apple.com/newsroom/2026/09/the-new-mac-mini-and-mac-studio-are-available-today/). | #284 |
 | 2 | Bundle ID (permanent once uploaded) | `com.<a-domain-or-name-you-control>.dungeon2d6`. Avoid a segment starting with a digit, so the same ID works on Android. | 0 | #284 |
 | 3 | Devices | iPad only (the epic puts phone layouts out of scope). Minimum iOS 16.4, the floor for .NET 10 MAUI Blazor apps ([section 3](#3-versions-required-net-10)). | 0 | #284 |
-| 4 | Apple membership | Individual, enrolled once the app works in the simulator. Your personal legal name is [shown as the seller](https://developer.apple.com/programs/enroll/). | USD 99/year, local pricing varies | Before TestFlight |
-| 5 | Physical iPad | Borrow one for #285. Get one before any public release. | Not priced here | Recommended for #285 |
-| 6 | Distribution | TestFlight first, App Store later if you want a public listing. | Included in membership | Before release |
+| 4 | Apple membership | Deferred: no budget or sponsor (2026-11-28). If funded: individual, enrolled once the app works in the simulator. Your personal legal name is [shown as the seller](https://developer.apple.com/programs/enroll/). | USD 99/year, local pricing varies | Before TestFlight |
+| 5 | Physical iPad | Deferred with iOS. Then borrow one to check touch (#285), and get one before any public iOS release. | Not priced here | When iOS work resumes |
+| 6 | Distribution | Android first; iOS distribution deferred (coordinator's reading of the suggestion put to Frank to finish Android first; see [section 1](#1-summary)). If funded: TestFlight first, App Store later if you want a public listing. | Included in membership | Before iOS release |
 | 7 | App name, icon, content | Do not publish under "2D6 Dungeon" until DR Games agrees in writing. | Unknown (their terms) | Before any distribution |
 
 ---
@@ -202,7 +205,7 @@ Enrolling as an organization additionally needs a legal entity, a D-U-N-S number
 
 Steps:
 
-1. **Now, only if you can borrow an iPad (you own none):** try touch behaviour for #285 by opening the web app in iPad Safari. The Aspire launch profiles bind to `localhost`, so run it with docker compose (web app on port 8080, `http://<PC-IP>:8080`) or change the binding to your LAN. Both are **untested** from an iPad; Windows Firewall may need to allow the port. It is a preview, not a test of the native app.
+1. **(Deferred with iOS) Only if you can borrow an iPad (you own none):** try touch behaviour for #285 by opening the web app in iPad Safari. The Aspire launch profiles bind to `localhost`, so run it with docker compose (web app on port 8080, `http://<PC-IP>:8080`) or change the binding to your LAN. Both are **untested** from an iPad; Windows Firewall may need to allow the port. It is a preview, not a test of the native app.
 2. **#284:** run on an iPad simulator. The Simulator has no airplane mode of its own and uses the Mac's network **(unverified)**, so the "network disabled" check means disconnecting the Mac. That needs a local or borrowed Mac. An iPad in airplane mode is a good extra test but does not satisfy a Simulator criterion unless you amend it.
 3. **First device run:** connect the iPad to the Mac and start pairing (the [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) switch appears only after that). Then Settings > Privacy & Security > Developer Mode > on > **Restart**. After the restart, swipe up, tap **Enable** and enter your passcode.
 4. **Before release:** test a Release build on a real iPad. Apple [expects on-device testing](https://developer.apple.com/app-store/review/guidelines/) (guideline 2.1).
@@ -237,7 +240,7 @@ Before creating any key or certificate, add these to `.gitignore` and commit tha
 
 Still keep the files in a folder outside the repository.
 
-### Development on your iPad (automatic)
+### Development on an iPad (automatic)
 
 Source: [automatic provisioning](https://learn.microsoft.com/en-us/dotnet/maui/ios/device-provisioning/automatic-provisioning?view=net-maui-10.0).
 
@@ -278,6 +281,8 @@ $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
 If the macOS import later rejects the password, re-run the last command with `-legacy`.
 
 ### Which distribution method
+
+Deferred: every method in this table needs the paid program, so for now you cannot share an installable iOS package through any of them.
 
 | Method | Who can install | Limits | Review | Use it for |
 |---|---|---|---|---|

@@ -1,10 +1,10 @@
 # ADR 0001: Offline data storage for the mobile app
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-28)
 - **Date:** 2026-11-26
 - **Author:** Core. Revised by Mobile after Lead's review.
 - **Reviewer:** Lead
-- **Issues:** #279 (spike), #278 (epic). Consumers: #281, #282, #286. Related: #297.
+- **Issues:** #279 (spike), #278 (epic). Consumers: #281, #282, #286. Related: #297, #298.
 - **Code references:** commit `e88ae41`, branch `epic/278-offline-mobile-app`.
 
 ## Context
@@ -410,7 +410,7 @@ Constraints for #281, #282 and #284:
 2. Do not set `IsTrimmable` or `IsAotCompatible` on assemblies containing serialized types.
 3. Do not set `JsonSerializerIsReflectionEnabledByDefault` to false.
 4. Do not switch to source generation without also changing the two `Dungeon` fields (for example to `internal`, with the context in the same assembly, keeping the JSON names) and proving old saves still load. That route was not prototyped.
-5. #284 must verify save round trip and content loading in a **Release build on a physical iPad** and a Release Android build.
+5. #284 must verify save round trip and content loading in a **Release build on a physical iPad** and a Release Android build. As of 2026-11-28, Android comes first; the iPad check is deferred and unverified, not dropped ([ADR 0002](0002-shared-ui-library.md), section 5).
 
 ## Compatibility with web saves (#286)
 
@@ -509,15 +509,21 @@ Both sides need Core versions that understand the file's versions. Test import i
 
 - Implement the envelope and `ISaveImporter` in both providers.
 
-**Not covered by an issue yet** (for Lead to triage): the MySQL content refresh (script, database `Dockerfile` copy, user documentation, release note), which must ship no later than the first release that changes content; CSV rows with more than two columns (`rune1.csv`) are truncated today; the stray quote and tab in the `got1.csv` header; the web preview lists are limited to DAB's default page of 100 items until `Storage.Http` follows next-page links.
+**#298 (MySQL content refresh)**
 
-## Open questions
+- Script, database `Dockerfile` copy, user documentation and release note. It must ship no later than the first release that changes content.
 
-1. Project name: this ADR uses `2d6-dungeon.Storage.Sql` from the epic diagram. Confirm before #282.
-2. Should Android cloud backup of saves stay enabled (default) or be limited? Recommended: keep it.
-3. Does the team accept the append-only rule for content rows?
-4. For Frank: is a manual MySQL refresh acceptable? The alternatives are to automate it (a one-shot Compose service that runs the same three files at each start, which also discards manual content edits without asking) or to accept drift on existing installs. Recommended: manual for now. The procedure above applies unless automated.
-5. For Frank: should a standalone adventurer with 0 rations keep being refilled to 3? This ADR keeps the existing behaviour.
+**Not covered by an issue yet** (for Lead to triage): CSV rows with more than two columns (`rune1.csv`) are truncated today; the stray quote and tab in the `got1.csv` header; the web preview lists are limited to DAB's default page of 100 items until `Storage.Http` follows next-page links.
+
+## Answered questions
+
+Answered by Frank on 2026-11-28. For questions 1, 2, 4 and 5 he said: "for 279 default looks good but I don't understand the impact of the \"content rows are append-only\" so I would like explanation in simple words." For question 3, after the explanation, he answered "Do you accept this rule?" with "sure, work with me" (read by the coordinator as "works for me", and reported to Frank).
+
+1. **Project name:** `2d6-dungeon.Storage.Sql`.
+2. **Android cloud backup of saves:** stays enabled.
+3. **Append-only content rows: accepted.** New content is appended at the end of each table; rows are never inserted in the middle, reordered or deleted; text may be corrected in place.
+4. **MySQL refresh: manual**, using the procedure above. Not chosen: automating it (a one-shot Compose service that runs the same three files at each start, which also discards manual content edits without asking) or accepting drift on existing installs. Tracked in [#298](https://github.com/fboucher/2d6-dungeon-app/issues/298).
+5. **A standalone adventurer with 0 rations** keeps being refilled to 3 (existing behaviour).
 
 ## Verification
 

@@ -1,7 +1,7 @@
 # ADR 0002: Shared Razor class library for the web and MAUI hosts
 
-- **Status:** Proposed
-- **Date:** 2026-11-26 (revised the same day after Lead's reviews; iOS verification status updated 2026-11-28)
+- **Status:** Accepted (2026-11-28)
+- **Date:** 2026-11-26 (revised the same day after Lead's reviews; updated 2026-11-28 for iOS verification status and Frank's answers)
 - **Spike:** [#280](https://github.com/fboucher/2d6-dungeon-app/issues/280), Epic [#278](https://github.com/fboucher/2d6-dungeon-app/issues/278)
 - **Affects:** #281, #283, #284, #285
 - **Related:** [ADR 0001](0001-offline-data-storage.md) (offline data storage, written in parallel)
@@ -12,7 +12,7 @@ Claims tagged **[unverified]** were not confirmed by official documentation, sou
 
 `src/2d6-dungeon-web-client` is a Blazor Web App using interactive server rendering. Render modes are set inside individual components, 16 components inject the concrete HTTP client `D6Service`, and some code and asset paths assume an ASP.NET Core host. A .NET MAUI Blazor Hybrid app must run the same UI offline.
 
-Team decisions already taken: the web app stays; `2d6-dungeon.Core` and `2d6-dungeon.Storage.Http` are new projects; `ID6Service` is kept for now; the tablet reuses the web `MainLayout`, landscape first, portrait usable.
+Team decisions already taken: the web app stays; `2d6-dungeon.Core` and `2d6-dungeon.Storage.Http` are new projects; `ID6Service` is kept for now; the tablet reuses the web `MainLayout`; the tablet app is landscape only. On 2026-11-28 Frank said "drop it." about keeping "portrait usable", which supersedes the 2026-11-26 decision "landscape first, portrait usable". This is not a decision to change the web app's behaviour.
 
 ## Decision summary
 
@@ -180,7 +180,7 @@ Injections to change or delete: **16** (13 become `ID6Service`, 3 are unused).
 
 **Version display.** `AppVersion` reads `typeof(AppVersion).Assembly`; after the move that is the UI assembly, not the versioned web project. The UI exposes `AppVersion.From(Assembly)` (same formatting) and a record `HostInfo(string Version)`; each host registers `HostInfo` from its own assembly and the layouts inject it. Do not call the record `AppInfo`: in a MAUI project that is ambiguous with `Microsoft.Maui.ApplicationModel.AppInfo` (observed, build error CS0104). MAUI needs its own `Version` / `InformationalVersion`. **[unverified]**: `AppVersion.From` and `HostInfo` were never built; the prototype still uses `AppInfo`.
 
-**Shell.** The tablet uses `MainLayout` and `NavMenu` unchanged (team decision). The only CSS breakpoint affecting the shell is `max-width: 600px`, so tablets get the desktop shell in both orientations. The team decision is **landscape first, portrait usable**, so portrait is a requirement, checked under #285 (for example at 768x1024). Observed with sample data: the shell, Home and Documentation render in portrait; at 768 wide the sixth Play tab ("Game Journal") moves into a "+1" overflow menu; on the real Play page it was selected from that menu in Browser and Windows (labels in section 5), **[unverified]** on Android; the Play map tab scrolls horizontally (section 5).
+**Shell.** The tablet uses `MainLayout` and `NavMenu` unchanged (team decision). The only CSS breakpoint affecting the shell is `max-width: 600px`, so tablets get the desktop shell in both orientations. The tablet app is **landscape only**: portrait is not a requirement. Landscape widths still matter: the Play map tab scrolls horizontally at 1024x768 (section 5). Observed with sample data, portrait included (before it was dropped): the shell, Home and Documentation render in portrait; at 768 wide the sixth Play tab ("Game Journal") moves into a "+1" overflow menu; on the real Play page it was selected from that menu in Browser and Windows (labels in section 5), **[unverified]** on Android.
 
 ## 4. Static assets
 
@@ -253,11 +253,13 @@ Other observations:
 - Setup: `AddFluentUIComponents()` plus the providers already in `MainLayout` was enough. No `initializersLoader.webview.js` was added (the 4.14.2 package README calls it a .NET 8 workaround) and no default `HttpClient` was registered in MAUI; the components exercised worked without either.
 - Other fixed sizes in code: `MagicPotions` 600x560, `ArmourPieces` 450.
 
-### iOS WKWebView: unverified, moved to #284
+### iOS WKWebView: unverified, moved to #284 and deferred
 
-#280 asks for iOS `WKWebView` behaviour (analysis point 3). It cannot be run from this Windows PC: it needs a Mac with the Xcode version the iOS workload requires ([iOS setup guide](../ios-setup-guide.md)). On 2026-11-28 Frank said: "I don't own a Mac or an iOS device. I only have an Android device." The recorded consequence (the coordinator's reading, reported to Frank) is that the verification cannot be run now, so **it moves from #280 to #284**. **iOS stays [unverified]**: this is not a pass and does not drop iOS from the epic. How a Mac or an iOS device will be obtained is undecided. Item for #284:
+#280 asks for iOS `WKWebView` behaviour (analysis point 3). It cannot be run from this Windows PC: it needs a Mac with the Xcode version the iOS workload requires ([iOS setup guide](../ios-setup-guide.md)). On 2026-11-28 Frank said: "I don't own a Mac or an iOS device. I only have an Android device." The recorded consequence (the coordinator's reading, reported to Frank) is that the verification cannot be run now, so **it moves from #280 to #284**. **iOS stays [unverified]**: this is not a pass and does not drop iOS from the epic. How a Mac or an iOS device will be obtained is undecided.
 
-> - [ ] On an iPad simulator (and a physical iPad when available), in landscape and portrait, verify in WKWebView: `IDialogService` modals (including the 800px dialogs), `IToastService`, `FluentTabs` with its overflow menu, `FluentAccordion`, wizard, select/combobox, tree view, nav menu, theme persistence, static assets and documentation, `/about`, safe areas, the on-screen keyboard over Notes and Journal, and a Release build. (Carried over from #280, analysis point 3.)
+Also on 2026-11-28, about the USD 99/year Apple Developer Program, Frank said: "no. Today I don't have the budget or sponsor to afford 99/year. Maybe with a sponsor we could consider it." The coordinator's reading of the suggestion put to him (finish Android first): **Android is delivered first; iOS distribution and the iOS verification on #284 are deferred and unverified, not dropped.** Revisit if a sponsor appears. Item for #284 (deferred):
+
+> - [ ] On an iPad simulator (and a physical iPad when available), in landscape, verify in WKWebView: `IDialogService` modals (including the 800px dialogs), `IToastService`, `FluentTabs` with its overflow menu, `FluentAccordion`, wizard, select/combobox, tree view, nav menu, theme persistence, static assets and documentation, `/about`, safe areas, the on-screen keyboard over Notes and Journal, and a Release build. (Carried over from #280, analysis point 3.)
 
 ### MAUI host requirements
 
@@ -331,16 +333,17 @@ Two throwaway copies, both git-ignored, SDK 10.0.404.
 ### #284 MAUI app
 
 - Follow "MAUI host requirements". `index.html` links the UI CSS, `{MobileAssembly}.styles.css`, `_framework/blazor.webview.js`, `loading-theme.js` and both UI scripts.
-- Resolve every **[unverified]** item in section 5 on Android and iOS, in Release builds too (**[unverified]** trimming/AOT effects on Fluent UI and JSON serialization).
-- iOS: the item in section 5, moved from #280. It needs a Mac, and Frank owns neither a Mac nor an iOS device.
-- Android: decide what happens on an outdated WebView (document the requirement, or detect it and show a message instead of an endless "Loading..."). The installed API 30 tablet AVD cannot run the app with its stock WebView 83; test on a newer image or update its WebView. Frank has an Android device for real-device checks; nothing has been run on it, and its type, Android version and WebView version are not recorded here.
+- Resolve every **[unverified]** item in section 5 on Android (iOS is deferred), in Release builds too (**[unverified]** trimming/AOT effects on Fluent UI and JSON serialization).
+- Android comes first. iOS (deferred, unverified, not dropped): the item in section 5, moved from #280. It needs a Mac, and Frank owns neither a Mac nor an iOS device.
+- Orientation: the tablet app is landscape only. How the app enforces this is not decided here.
+- Android: an up-to-date System WebView is required (accepted, open question 5). Decide what happens on an outdated one (document the requirement, or detect it and show a message instead of an endless "Loading..."). The installed API 30 tablet AVD cannot run the app with its stock WebView 83; test on a newer image or update its WebView. Frank has an Android 12 tablet for real-device checks; nothing has been run on it, and its WebView version is not recorded here.
 - Investigate the stuck full reload (section 5).
 - `About.razor` says "This hosted version is a beta demo" and uses a layout without `NavMenu`; decide the mobile wording.
 - Text in Notes and Journal is persisted only on a save action; consider saving when the app is suspended.
 
 ### #285 Touch and responsive layout
 
-- **Add to the acceptance criteria: portrait usability, for example 768x1024** (team decision: landscape first, portrait usable). The issue names only 1024x768 and 1280x800. At least: the Play map tab usable without horizontal scrolling, every tab reachable, dialogs and their buttons on screen.
+- **The earlier proposal to add portrait usability (for example 768x1024) to the acceptance criteria is withdrawn** (the tablet app is landscape only, Frank, 2026-11-28). The issue's 1024x768 and 1280x800 stand; the Play map tab does not fit at 1024x768 (section 5).
 - `viewportPanned` is dispatched by `canvasTools.js` but **nothing listens**: arrow keys move the offset without redrawing. Redraw in JS or call back into .NET; touch pan needs the same path.
 - `resizeCanvas()` writes the measured pixel size into `canvas.style.width/height`, so after the first call CSS can no longer resize the canvas. Remove that.
 - The window `resize` handler repaints only the background, so rooms disappear on resize or rotation until .NET redraws.
@@ -353,8 +356,10 @@ Two throwaway copies, both git-ignored, SDK 10.0.404.
 
 ## Open questions
 
-1. Is it acceptable that the web layout and router become interactive (section 1)? The alternative keeps per-page modes through a host-provided static setting.
-2. Should the unused `CombatTurnConsole.razor` and the placeholder `/adventurer/{State}` text move as they are (assumed yes: #283 is a move, not a cleanup)?
-3. Minimum iOS version: accept 16.4?
-4. How will a Mac (and, for physical checks, an iOS device) be obtained for the iOS WKWebView verification now on #284 (section 5)? This replaces the earlier question of whether it may move from #280.
-5. Android: is it acceptable to require an up-to-date System WebView, even though API 24 devices are nominally supported?
+Frank answered questions 1, 2, 3 and 5 on 2026-11-28: "For 280 yes default are accepted". Question 4 is still open and deferred with the iOS work.
+
+1. Is it acceptable that the web layout and router become interactive (section 1)? The alternative keeps per-page modes through a host-provided static setting. **Answer: accepted, they become interactive.**
+2. Should the unused `CombatTurnConsole.razor` and the placeholder `/adventurer/{State}` text move as they are (assumed yes: #283 is a move, not a cleanup)? **Answer: yes, move them as they are.**
+3. Minimum iOS version: accept 16.4? **Answer: yes.**
+4. How will a Mac (and, for physical checks, an iOS device) be obtained for the iOS WKWebView verification now on #284 (section 5)? This replaces the earlier question of whether it may move from #280. **Open, deferred:** how to get a Mac or an iOS device is undecided, and there is no budget for the Apple Developer Program (section 5).
+5. Android: is it acceptable to require an up-to-date System WebView, even though API 24 devices are nominally supported? **Answer: yes.**

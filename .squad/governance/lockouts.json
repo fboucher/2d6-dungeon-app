@@ -31,6 +31,21 @@
       "overrides": [],
       "updatedAt": "2026-11-28T12:58:52.518Z",
       "successor": "tester"
+    },
+    {
+      "subject": "ios-setup-guide",
+      "paths": [
+        "docs/ios-setup-guide.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile"
+      ],
+      "reviewer": "lead",
+      "reason": "Label Android-first as the coordinator's reading (lines 12, 62); mark the borrow-an-iPad step at line 206 deferred and remove 'Now'. Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T13:38:16.442Z",
+      "successor": "tester"
     }
   ]
 }

@@ -3,6 +3,7 @@
 ## Active Decisions
 
 ### 2026-11-26: Epic #278: mobile is added alongside the web app; defaults accepted for pre-Phase 1 questions
+**Status:** Item 4 "landscape first, portrait usable" is superseded for the tablet app by the 2026-11-28 portrait drop (tablet app is landscape only). The rest of this entry is unaffected by that change.
 **By:** Frank
 **What:** Epic #278: mobile is added alongside the web app; defaults accepted for pre-Phase 1 questions
 **References:** #278, #279, #280, #281, #284, #285
@@ -125,24 +126,91 @@ Open for Frank (ADR open questions, none blocks the verdict): interactive web la
 **Why:** Stated by Frank on 2026-11-28: "You should be able to commit and push, but stay in the epic or feature branches."
 
 ### 2026-11-28: ADR 0001 (#279) open questions: defaults accepted for Q1, Q2, Q4, Q5; Q3 (append-only content rows) pending an explanation.
-**Status:** Q1, Q2, Q4, Q5 accepted. Q3 (append-only content rows) is NOT yet confirmed.
+**Status:** Q1, Q2, Q4, Q5 accepted. The pending status of Q3 (append-only content rows) is superseded by its acceptance in the later 2026-11-28 entry "Content rows are append-only (ADR 0001 Q3 accepted)" below.
 **By:** Frank
 **What:** ADR 0001 (#279) open questions: defaults accepted for Q1, Q2, Q4, Q5; Q3 (append-only content rows) pending an explanation.
 **References:** #279, docs/adr/0001-offline-data-storage.md
 **Why:** Frank, 2026-11-28: "for 279 default looks good but I don't understand the impact of the \"content rows are append-only\" so I would like explanation in simple words." Accepted: project name 2d6-dungeon.Storage.Sql; Android cloud backup of saves stays enabled; manual MySQL content refresh; standalone adventurer with 0 rations keeps being refilled to 3. NOT yet confirmed: append-only content rows (explanation given, awaiting Frank).
 
 ### 2026-11-28: ADR 0002 (#280) defaults accepted; assume a friend will try the iOS app, shared as an installable package without a public App Store release.
-**Status:** Defaults accepted. The friend tester is a planning assumption, not confirmed.
+**Status:** Defaults accepted. The friend-tester planning assumption is superseded by the later 2026-11-28 no-budget decision below (no USD 99/year Apple Developer Program).
 **By:** Frank
 **What:** ADR 0002 (#280) defaults accepted; assume a friend will try the iOS app, shared as an installable package without a public App Store release.
 **References:** #280, #284, #286, docs/adr/0002-shared-ui-library.md
 **Why:** Frank, 2026-11-28: "For 280 yes default are accepted, and let's assumed I will found a friend willng to try the app (assuming I can share a installeble package with them without going to the apple store)." Accepted: web layout and router become interactive; CombatTurnConsole.razor and placeholder text move as they are; minimum iOS 16.4; up-to-date Android System WebView required. Planning assumption, not confirmed: a friend with an Apple device will test iOS. The friend is not yet found; the condition is that a package can be shared without the public App Store. Feasibility and cost of that route must be confirmed with Frank (#284, #286).
 
 ### 2026-11-28: Test hardware: Frank's Android device runs Android 12; Visual Studio and emulators on his PC can be used. Expected play orientation is landscape on a tablet.
+**Status:** The statements that "landscape first, portrait usable" is unchanged and that the device type was not stated are superseded by the later 2026-11-28 portrait drop below (tablet app is landscape only; the Android 12 device is a tablet).
 **By:** Frank
 **What:** Test hardware: Frank's Android device runs Android 12; Visual Studio and emulators on his PC can be used. Expected play orientation is landscape on a tablet.
 **References:** #284, #285
 **Why:** Frank, 2026-11-28: "I assume people will play horizontaly on a tablet. Mine is running Android 12. I also have Visual Studio install on this computer and could run some stuff in emulator." The existing decision "landscape first, portrait usable" is unchanged unless Frank says portrait can be dropped. Whether Frank's device is a tablet or phone was not stated explicitly.
+
+### 2026-11-28: Content rows are append-only (ADR 0001 Q3 accepted); all ADR 0001 open questions are now answered.
+**By:** Frank
+**What:** Content rows are append-only (ADR 0001 Q3 accepted); all ADR 0001 open questions are now answered.
+**References:** #279, docs/adr/0001-offline-data-storage.md
+**Why:** Frank, 2026-11-28, answering "Do you accept this rule?": "sure, work with me" (read by the coordinator as "works for me", and reported to Frank). New game content is appended at the end of each table; rows are never inserted in the middle, reordered or deleted; text may be corrected in place. With the earlier accepted defaults, ADR 0001 can be marked Accepted.
+
+### 2026-11-28: Create a GitHub issue for the MySQL content refresh.
+**By:** Frank
+**What:** Create a GitHub issue for the MySQL content refresh.
+**References:** #279, #278
+**Why:** Frank, 2026-11-28: "yes", to creating the issue for the manual MySQL content refresh script and instructions (ADR 0001).
+
+### 2026-11-28: No budget for the USD 99/year Apple Developer Program: Android comes first, iPad distribution waits for budget or a sponsor.
+**Status:** Supersedes the friend-tester planning assumption. "Android comes first" and the iOS deferral are the coordinator's reading (see Why), not Frank's wording.
+**By:** Frank
+**What:** No budget for the USD 99/year Apple Developer Program: Android comes first, iPad distribution waits for budget or a sponsor.
+**References:** #278, #284, #286
+**Why:** Frank, 2026-11-28: "no. Today I don't have the budget or sponsor to afford 99/year. Maybe with a sponsor we could consider it." Consequence (coordinator's reading of the suggestion put to Frank, "If not, I suggest finishing Android first"): deliver Android first; iOS distribution and the iOS verification on #284 are deferred and unverified, not dropped. Supersedes the planning assumption that a friend would try the iOS app, since its condition (sharing a package) needs the paid program. Revisit if a sponsor appears.
+
+### 2026-11-28: Tablet app is landscape only: portrait support is dropped. Frank's Android 12 test device is a tablet.
+**Status:** Supersedes "landscape first, portrait usable" for the tablet app.
+**By:** Frank
+**What:** Tablet app is landscape only: portrait support is dropped. Frank's Android 12 test device is a tablet.
+**References:** #284, #285, docs/adr/0002-shared-ui-library.md
+**Why:** Frank, 2026-11-28: his Android device is a "tablet"; on keeping "portrait usable": "drop it." Supersedes the 2026-11-26 decision "landscape first, portrait usable". The 768x1024 portrait acceptance addition for #285 is withdrawn. This concerns the tablet app; it is not a decision to change the web app's behaviour.
+
+### 2026-11-28: Review of Mobile's 2026-11-28 edits to ADR 0001, ADR 0002 and the iOS setup guide: REJECT (two fixes in docs/ios-setup-guide.md)
+**Status:** Superseded by the later Lead re-review of Tester's revision (APPROVE, 2026-11-28 13:38:03) below.
+**By:** lead
+**What:** Review of Mobile's 2026-11-28 edits to ADR 0001, ADR 0002 and the iOS setup guide: REJECT (two fixes in docs/ios-setup-guide.md)
+**References:** #279, #280, #278, #284, #285, #298, docs/adr/0001-offline-data-storage.md, docs/adr/0002-shared-ui-library.md, docs/ios-setup-guide.md, mobile
+**Why:** Verdict: REJECT the uncommitted change set by Mobile (docs/adr/0001-offline-data-storage.md, docs/adr/0002-shared-ui-library.md, docs/ios-setup-guide.md; reviewer Lead, 2026-11-28). Both required changes are in docs/ios-setup-guide.md.
+
+Required changes:
+1. Android-first is stated as settled fact with no attribution. Section 1 (second bullet, line 12) and the section 2 table (row 6, line 62) say "Android comes first" / "Android first", and nowhere does the guide say this is the coordinator's reading. Label it at line 12 as the coordinator's reading of the suggestion put to Frank (finish Android first), keeping Frank's budget statement separate (or quote it and link ADR 0002 section 5). Keep "deferred and unverified, not dropped".
+2. Section 6 step 1 (line 206) still says "Now, only if you can borrow an iPad (you own none): try touch behaviour for #285 by opening the web app in iPad Safari". This contradicts the deferral (line 12: use the iOS steps when that work resumes; line 22: finding out whether an iPad can be borrowed is deferred). Mark it deferred with iOS and remove "Now".
+
+Accepted, not disputed:
+- Verbatim quotes in both ADRs match the recorded decisions.
+- Marking ADR 0001 and ADR 0002 Accepted (2026-11-28) is justified. ADR 0001: all five questions answered, including append-only rows, which was the earlier condition. ADR 0002: Lead had approved it, Frank accepted the defaults, and the one open question (4, Mac or iOS device) is disclosed as open and deferred.
+- iOS is kept deferred, unverified, not dropped. Portrait drop is applied to the tablet app only, with an explicit note that it is not a web behaviour change. #285 viewports 1024x768 and 1280x800 match the issue. #298 exists, is open and matches the ADR 0001 follow-up. Nothing weakens the requirement that the web app keeps working.
+
+Advisories (optional, fix in the same pass): ADR 0002 #284 bullet "Resolve every [unverified] item in section 5 on Android and iOS" could say iOS is deferred; the ADR 0002 Shell paragraph states the Play map horizontal scroll twice; the guide heading "Before closing #284" holds deferred Mac items while line 49 offers moving them to a follow-up, a choice Frank has not made.
+
+Outside this change set (GitHub, for the coordinator): comments on #284 and #285 still carry portrait ("landscape and portrait", add portrait to #285 acceptance) and the friend-tester assumption; per Frank's rule, add comments recording that portrait is dropped and that iOS is deferred for lack of budget.
+
+Lockout: Mobile authored the rejected revision; another agent should make the fixes (reviewer protocol), unless Frank overrides.
+
+### 2026-11-28: Re-review of Tester's revision (iOS setup guide, ADR 0002 optional edits, ADR 0001 unchanged): APPROVE
+**Status:** Current verdict for this change set; supersedes the 13:36 REJECT.
+**By:** lead
+**What:** Re-review of Tester's revision (iOS setup guide, ADR 0002 optional edits, ADR 0001 unchanged): APPROVE
+**References:** #279, #280, #278, #284, #285, docs/ios-setup-guide.md, docs/adr/0002-shared-ui-library.md, docs/adr/0001-offline-data-storage.md, tester
+**Why:** Verdict: APPROVE the uncommitted change set as revised by Tester (docs/ios-setup-guide.md, docs/adr/0002-shared-ui-library.md, docs/adr/0001-offline-data-storage.md; reviewer Lead, 2026-11-28). Supersedes the 13:36 REJECT. No required changes. The ios-setup-guide lockout can clear.
+
+1. Android-first attribution: met. Guide section 1 keeps Frank's budget statement as a verbatim quote and labels "Android comes first / deferred" as the coordinator's reading of the suggestion put to Frank, "not Frank's wording", keeping "deferred and unverified, not dropped" and the sponsor revisit. Section 2 row 6 carries the same label and links section 1.
+2. Section 6 step 1: met. Marked "(Deferred with iOS)", "Now" removed; the conditional and the untested caveats remain.
+
+Optional edits accepted: ADR 0002 #284 bullet says iOS is deferred; the Play map horizontal scroll is stated once in the Shell paragraph with the Game Journal evidence labels unchanged; the guide says closing #284 without the Mac items is undecided and Frank's choice, and moves the WKWebView check together with the Simulator criterion if a follow-up is chosen; "your iPad" heading is now "an iPad" (no in-repo links to the old anchor).
+
+ADR 0001: as last reviewed. File modification time (08:34:57 local) precedes the previous Lead verdict (08:36:28), and the diff holds the accepted content (Accepted status, answered questions, #298, deferred iPad check).
+
+The web-must-keep-working requirement is not weakened.
+
+Still outside this change set (advisory from the previous review, not checked in this one): GitHub comments on #284 and #285 should record that portrait is dropped and iOS is deferred for lack of budget.
 
 ## Governance
 
