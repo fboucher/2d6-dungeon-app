@@ -1,0 +1,123 @@
+﻿@using c5m._2d6Dungeon;
+@using c5m._2d6Dungeon.domain;
+@inject ID6Service D6Service;
+
+
+<h3>Table Viewer</h3>
+
+<FluentStack Orientation="Orientation.Vertical">
+    <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Bottom">
+        <div>
+            <FluentCombobox Items=@metatablesQueryable 
+                Label="Select Table" 
+                Multiple="false"
+                OptionText="@(t => string.Concat(t!.Code, " - ", t!.Name))"
+                Autocomplete="ComboboxAutocomplete.Both"
+                SelectedOptionChanged="@((MetaTables? t) => TableSelected(t))"
+                Placeholder="Select a Table" />
+        </div>
+
+        <div>
+            <FluentButton OnClick="@(() => RollDice(1))" Appearance="Appearance.Accent">Roll 1D6</FluentButton>
+            <FluentButton OnClick="@(() => RollDice(2))" Appearance="Appearance.Accent">Roll 2D6</FluentButton>
+        </div>
+
+        <div style="padding-left:20px;">
+            @if (showDice && diceResult is not null)
+            {
+                <Dice face="@diceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
+                <Dice face="@diceResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
+            }
+        </div>
+    </FluentStack>
+    <div>
+        <h3>@selectedTableName</h3>
+
+        <FluentDataGrid Items="@selectedTableDataRows" 
+                        ShowHover="true"  
+                        ResizableColumns=true 
+                        GridTemplateColumns="1fr 4fr"
+                        MultiLine="true">
+            <ChildContent>
+                <PropertyColumn Property="@(t => t.Roll)" Sortable="true" SortBy="@rollSort" />
+                <PropertyColumn Title="@secondColTitle" Property="@(t => t.Description)" Sortable="true" />
+            </ChildContent>
+            <EmptyContent>
+                <FluentIcon Value="@(new Icons.Filled.Size24.Crown())" Color="@Color.Accent" />&nbsp; Select a table first
+            </EmptyContent>
+        </FluentDataGrid>
+    </div>
+</FluentStack>
+
+
+
+@code {
+    private MetaTables? selectedTable;
+    IQueryable<MetaTables>? metatablesQueryable;
+    private DiceResult? diceResult = null;
+    private SimpleTable2D6? selectedTableData = null;
+    private IQueryable<SimpleTable2D6Row>? selectedTableDataRows = null;
+    private readonly GridSort<SimpleTable2D6Row> rollSort = GridSort<SimpleTable2D6Row>.ByAscending(t => t.RollSortKey);
+    private string secondColTitle = string.Empty;
+    private string selectedTableName = string.Empty;
+
+    private bool showDice = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTableData();
+    }
+
+    private async Task LoadTableData()
+    {
+        try
+        {
+            var metatables = await D6Service.GetMetaTables();
+            metatablesQueryable = metatables!.Value.AsQueryable();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Oops! --> " + ex.Message);
+        }
+    }
+
+    private void RollDice(int numberOfDice)
+    {
+        showDice = true;
+        if (numberOfDice == 1)
+        {
+            diceResult = DiceResult.Roll1Dice();
+        }
+        else
+        {
+            diceResult = DiceResult.Roll2Dice();
+        }
+    }
+
+    private async Task TableSelected(MetaTables? table)
+    {
+        showDice = false;
+        diceResult = null;
+        selectedTableData = null;
+        selectedTableName = table?.Name ?? string.Empty;
+
+        if (table is null) return;
+
+        try
+        {
+            selectedTable = metatablesQueryable?.FirstOrDefault(t => t.Code == table.Code);
+
+            var response = await D6Service.GetTableData(table.Code);
+            if (response != null)
+            {
+                selectedTableData = response;
+                selectedTableDataRows = response.Rows.AsQueryable();
+                secondColTitle = selectedTableData.Headers[1]?? "Description";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Oops! --> " + ex.Message);
+        }
+    }
+}
