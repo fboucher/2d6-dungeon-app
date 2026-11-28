@@ -61,6 +61,23 @@
       "overrides": [],
       "updatedAt": "2026-11-28T14:38:16.318Z",
       "successor": "ui"
+    },
+    {
+      "subject": "issue-283",
+      "paths": [
+        "src/2d6-dungeon.UI/**",
+        "src/2d6-dungeon.UI.Tests/**",
+        "src/2d6-dungeon.Web/**"
+      ],
+      "state": "revision-assigned",
+      "lockedAuthors": [
+        "ui"
+      ],
+      "reviewer": "lead",
+      "reason": "Web regression: documentation articles no longer open at the top after in-app navigation (link or tree item). Clears when they do, at 1600x1000 and 1280x800, with the UI library still host-agnostic, verified in a browser.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T18:34:25.941Z",
+      "successor": "mobile"
     }
   ]
 }
