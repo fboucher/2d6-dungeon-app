@@ -59,7 +59,30 @@ public class PlayMapTests
         // Without a height the older web views understand, the canvas would grow with its own drawing.
         Assert.Contains("height: clamp(240px, calc(100vh - 102px), 800px);", rule);
         Assert.Contains("touch-action: none;", rule);
-        Assert.Contains("flex: 0 1 800px;", Rule(StyleSheet(), ".map-view"));
+    }
+
+    [Fact]
+    public void The_map_keeps_a_usable_width_and_the_menu_wraps_below_it()
+    {
+        var board = File.ReadAllText(Path.Combine(UiSources.Library, "Components", "Shared", "PlayBoard.razor"));
+
+        Assert.Matches(@"<FluentStack [^>]*Wrap=""true"">\s*<div class=""map-view"">", board);
+        var view = Rule(StyleSheet(), ".map-view");
+        Assert.Contains("flex: 1 1 320px;", view);
+        Assert.Contains("max-width: 800px;", view);
+        Assert.Contains("min-width: min(320px, 100%);", view);
+    }
+
+    // A finger on the map does not scroll the page: a map as wide as the page must not be as tall too.
+    [Fact]
+    public void A_narrow_touch_screen_keeps_part_of_the_page_free_of_the_map()
+    {
+        var css = StyleSheet();
+        var start = css.IndexOf("@media (max-width: 739.98px) and (any-pointer: coarse)", StringComparison.Ordinal);
+        // The rule must come after the full height one to replace it.
+        Assert.True(start > css.IndexOf("canvas.map-canvas {", StringComparison.Ordinal));
+
+        Assert.Contains("height: clamp(240px, 60dvh, 800px);", Rule(css[start..], "canvas.map-canvas"));
     }
 
     [Fact]
@@ -78,6 +101,10 @@ public class PlayMapTests
         // The narrow columns of the steppers grow with their buttons.
         Assert.Contains("min-width: 44px;", Rule(touch, ".shift-buttons"));
         Assert.Contains("min-width: max-content;", Rule(touch, ".map-pad"));
+        var steppers = Rule(touch, ".locked-door-dialog fluent-number-field::part(step-down)");
+        Assert.Contains("width: 44px;", steppers);
+        Assert.Contains("height: 44px;", steppers);
+        Assert.Contains("opacity: 1;", Rule(touch, ".locked-door-dialog fluent-number-field::part(controls)"));
     }
 
     private static string StyleSheet() =>

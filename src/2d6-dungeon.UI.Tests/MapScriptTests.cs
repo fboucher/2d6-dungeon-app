@@ -154,19 +154,20 @@ public class MapScriptTests
 
         Assert.Equal(size, Number(map, "map.map.cubeSize"));
         Assert.EndsWith($",{5 * size},{2 * size}", Text(map, "walls()"));
-        Assert.True(True(map, "Number.isInteger(viewportOffsetX) && Number.isInteger(viewportOffsetY)"));
+        Assert.True(True(map, "Number.isInteger(map.map.offsetX) && Number.isInteger(map.map.offsetY)"));
     }
+
+    private const string Zoom = "pointer('pointerdown', 1, 100, 100); pointer('pointerdown', 2, 200, 100); pointer('pointermove', 2, 400, 100); pointer('pointerup', 2, 400, 100); pointer('pointerup', 1, 100, 100);";
 
     [Fact]
     public void The_zoom_ends_with_a_reset_or_a_new_canvas()
     {
         var map = Map();
-        const string zoom = "pointer('pointerdown', 1, 100, 100); pointer('pointerdown', 2, 200, 100); pointer('pointermove', 2, 400, 100); pointer('pointerup', 2, 400, 100); pointer('pointerup', 1, 100, 100);";
 
-        map.Execute(zoom + "resetViewport(); runFrames();");
+        map.Execute(Zoom + "resetViewport(); runFrames();");
         Assert.Equal(RoomWalls, Text(map, "walls()"));
 
-        map.Execute(zoom + "resetViewport(); showCanvas(300, 300, false); onResize(); DrawRoom(4, 3, 5, 2);");
+        map.Execute(Zoom + "resetViewport(); showCanvas(300, 300, false); onResize(); DrawRoom(4, 3, 5, 2);");
         Assert.Equal(RoomWalls, Text(map, "walls()"));
     }
 
@@ -258,5 +259,135 @@ public class MapScriptTests
         map.Execute("keepRoomInView(40, 3, 5, 2); sizeCanvas(600, 500);");
 
         Assert.Equal("32,-4", Text(map, "viewport()"));
+    }
+
+    // The play map and the preview of a new adventure are both #dotCanvas, one after the other.
+    [Theory]
+    [InlineData("panViewport('right'); panViewport('down'); runFrames();")]
+    [InlineData("pressKey('ArrowRight', 'div');")]
+    [InlineData("pointer('pointerdown', 1, 300, 300); pointer('pointermove', 1, 30, 60); pointer('pointerup', 1, 30, 60);")]
+    [InlineData(Zoom)]
+    [InlineData("centerViewportOn(40, 30); runFrames();")]
+    // The play screen moves a small map to its current room by itself.
+    [InlineData("keepRoomInView(40, 30, 5, 2);")]
+    public void The_next_canvas_starts_at_the_origin_whatever_moved_the_map_before(string moved)
+    {
+        var map = Map();
+        map.Execute(moved);
+
+        // The preview: the entrance room of a new adventure on its own small canvas.
+        map.Execute("showCanvas(300, 300, false); onResize(); DrawRoom(1, 2, 5, 4, true, false);");
+
+        Assert.Equal("30,60,150,120", Text(map, "walls()"));
+    }
+
+    // A door under the room, as MapTools.DrawDoors asks for one of the current room.
+    private static string CurrentRoomAt(int row) =>
+        $"DrawRoom(2, {row}, 5, 4, true, false); DrawDoor(4, {row + 4}, 'H', false, 'archway', false, true, false);";
+
+    /// <summary>A map of 800 by 700 pixels whose current room, 5 by 4 squares at column 2, is on it.</summary>
+    private static Engine FullMapWithCurrentRoomAt(int row)
+    {
+        var map = Map(800, 700);
+        map.Execute("onResize(); " + CurrentRoomAt(row));
+        return map;
+    }
+
+    [Theory]
+    // The window shrinks while the map is on screen, or while another tab is open.
+    [InlineData("sizeCanvas(600, 500);")]
+    [InlineData("sizeCanvas(0, 0); sizeCanvas(600, 500);")]
+    public void A_shrink_keeps_the_current_room_and_its_doors_on_the_map(string shrink)
+    {
+        // Walls from y 510 to 630, the door down to 660.
+        var map = FullMapWithCurrentRoomAt(17);
+
+        map.Execute(shrink);
+
+        // 6 squares up: the door ends at 480, on a map 500 high. Nothing moves sideways.
+        Assert.Equal("60,330,150,120", Text(map, "walls()"));
+    }
+
+    [Fact]
+    public void A_map_drawn_again_while_hidden_keeps_the_current_room_when_shown_smaller()
+    {
+        var map = FullMapWithCurrentRoomAt(17);
+
+        // As after a dialog that ends on another tab.
+        map.Execute("sizeCanvas(0, 0); onResize(); " + CurrentRoomAt(17) + " sizeCanvas(600, 500);");
+
+        Assert.Equal("60,330,150,120", Text(map, "walls()"));
+    }
+
+    [Fact]
+    public void A_door_cut_off_by_a_shrink_moves_the_map_although_the_room_still_fits()
+    {
+        var map = FullMapWithCurrentRoomAt(10);
+
+        // The walls end at 420 and the door at 450.
+        map.Execute("sizeCanvas(800, 430);");
+
+        Assert.Equal("60,270,150,120", Text(map, "walls()"));
+    }
+
+    [Fact]
+    public void Each_further_shrink_keeps_the_room_on_the_map()
+    {
+        var map = FullMapWithCurrentRoomAt(17);
+
+        map.Execute("sizeCanvas(600, 500); sizeCanvas(600, 300);");
+
+        // The door ends 5 squares below the top of the room: on 300 pixels it is at the bottom.
+        Assert.Equal("60,150,150,120", Text(map, "walls()"));
+    }
+
+    [Fact]
+    public void A_shrink_follows_the_room_that_is_current_now()
+    {
+        var map = FullMapWithCurrentRoomAt(3);
+
+        map.Execute("onResize(); DrawRoom(2, 3, 5, 4, false, false); " + CurrentRoomAt(17) + " sizeCanvas(600, 500);");
+
+        Assert.Equal("60,-90,150,120;60,330,150,120", Text(map, "walls()"));
+    }
+
+    [Fact]
+    public void A_zoomed_map_zooms_out_when_the_current_room_no_longer_fits()
+    {
+        var map = FullMapWithCurrentRoomAt(3);
+        // Twice the size, about the top left corner: the room and its door are 300 by 300.
+        map.Execute("pointer('pointerdown', 1, 0, 0); pointer('pointerdown', 2, 100, 0); pointer('pointermove', 2, 200, 0); pointer('pointerup', 2, 200, 0); pointer('pointerup', 1, 0, 0);");
+        Assert.Equal("120,180,300,240", Text(map, "walls()"));
+
+        map.Execute("sizeCanvas(320, 240);");
+
+        // The room and its door are 5 squares high: 48 pixels each on a map 240 high.
+        Assert.Equal(48, Number(map, "map.map.cubeSize"));
+        // Its right side at 336 is off a map 320 wide, so it also moves one square left.
+        Assert.Equal("48,0,240,192", Text(map, "walls()"));
+    }
+
+    [Theory]
+    // Panned until the room is off the map, or only partly on it.
+    [InlineData(10)]
+    [InlineData(2)]
+    public void A_shrink_leaves_a_view_that_was_moved_off_the_room(int presses)
+    {
+        var map = FullMapWithCurrentRoomAt(3);
+        map.Execute($"for (let i = 0; i < {presses}; i++) panViewport('right'); runFrames();");
+
+        map.Execute("sizeCanvas(600, 500); sizeCanvas(320, 240);");
+
+        Assert.Equal($"{2 * presses},0", Text(map, "viewport()"));
+    }
+
+    [Fact]
+    public void A_map_that_grows_or_still_shows_the_room_stays_where_it_is()
+    {
+        var map = FullMapWithCurrentRoomAt(3);
+
+        map.Execute("sizeCanvas(300, 300); sizeCanvas(800, 800);");
+
+        Assert.Equal("0,0", Text(map, "viewport()"));
     }
 }

@@ -136,5 +136,5 @@ function walls() {
 }
 
 function viewport() {
-  return `${viewportOffsetX},${viewportOffsetY}`;
+  return `${map.map.offsetX},${map.map.offsetY}`;
 }
