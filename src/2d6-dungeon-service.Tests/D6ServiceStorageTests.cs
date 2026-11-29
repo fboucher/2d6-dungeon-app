@@ -49,8 +49,10 @@ public class D6ServiceStorageTests
         var saved = await service.AdventureSave(NewAdventure(picked));
         var loaded = await service.GetAdventure(saved.Id);
 
+        var expected = SaveSamples.FullAdventurer();
+        expected.Id = adventurerId;
         Assert.Equal(
-            SaveCodec.Encode(SaveSamples.FullAdventurer()),
+            SaveCodec.Encode(expected),
             SaveCodec.Encode(loaded.Adventurer));
     }
 

@@ -37,6 +37,14 @@ internal class FakeDataApi : HttpMessageHandler
 
     public AdventureDTO Adventure(int id) => tables["adventure"][id].Deserialize<AdventureDTO>()!;
 
+    public AdventurerDTO Adventurer(int id) => tables["adventurer"][id].Deserialize<AdventurerDTO>()!;
+
+    /// <summary>Changes the column only, as a repair made in the database would.</summary>
+    public void SetAdventurerLink(int adventureId, int adventurerId) => tables["adventure"][adventureId]["adventurer_id"] = adventurerId;
+
+    /// <summary>Every non-empty save blob sent by a POST or PUT.</summary>
+    public List<string> WrittenBlobs { get; } = new();
+
     private int Insert(string table, JsonObject row)
     {
         var id = tables[table].Count == 0 ? 1 : tables[table].Keys.Max() + 1;
@@ -57,6 +65,8 @@ internal class FakeDataApi : HttpMessageHandler
         var rows = tables[segments[1]];
         int? id = segments.Length == 4 ? int.Parse(segments[3]) : null;
         var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken))!.AsObject();
+        if (body?["serialiazedObj"]?.GetValue<string>() is { Length: > 0 } written)
+            WrittenBlobs.Add(written);
 
         if (request.Method == HttpMethod.Get && id is null)
         {

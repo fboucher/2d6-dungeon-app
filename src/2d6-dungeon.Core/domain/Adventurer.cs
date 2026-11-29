@@ -105,7 +105,8 @@ public class Adventurer
 
     /// <summary>
     /// Loads an adventurer from its own row: every saved member is kept, then
-    /// <see cref="AdventurerLoadRules.ApplyStandalone"/> is applied. A row without a save blob is built from its columns.
+    /// <see cref="AdventurerLoadRules.ApplyStandalone"/> is applied. <see cref="Id"/> is always the row's id, whatever
+    /// the blob says (blobs written before #297 hold 0). A row without a save blob is built from its columns.
     /// </summary>
     public static Adventurer FromDto(AdventurerDTO row)
     {
@@ -114,7 +115,9 @@ public class Adventurer
             return new Adventurer { Id = row.id, Name = row.name, XP = row.xp, Level = row.level };
         }
 
-        return AdventurerLoadRules.ApplyStandalone(SaveCodec.DecodeAdventurer(row.serialiazedObj));
+        var player = AdventurerLoadRules.ApplyStandalone(SaveCodec.DecodeAdventurer(row.serialiazedObj));
+        player.Id = row.id;
+        return player;
     }
 
     /// <summary>

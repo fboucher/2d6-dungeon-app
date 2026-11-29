@@ -76,7 +76,7 @@ public class AdventurerCreationTests
         // Assert
         Assert.Empty(adventurer.GetCreationErrors());
         Assert.Equal(7, id);
-        Assert.Equal(1, handler.RequestCount);
+        Assert.Equal(2, handler.RequestCount); // insert the row, then write the blob holding its ID
     }
 
     [Fact]

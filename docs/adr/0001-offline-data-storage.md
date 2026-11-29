@@ -315,6 +315,20 @@ One bad nested object fails the whole blob. This includes `CombatState.Creature`
 4. Readers must accept `"Id":0` forever.
 5. Data created offline never has `adventurer_id = 0`; import resolves unlinked adventures (below).
 
+**Implemented by #297.** The text above describes the defect as it was. Rules 1 and 2 are applied in Core (`Adventurer.FromDto` and `Adventure(AdventureDTO)`). For rule 3, `Storage.Http` has no transaction across requests: `AdventurerCreate` inserts the columns with an empty blob, then writes the blob holding the new ID. If that write fails, it deletes the new row and reports the failure; a crash, a lost connection or a failed delete can leave a row without a blob, which loads from its columns.
+
+#### Existing web adventures with `adventurer_id = 0`
+
+They are **not re-linked**:
+
+- No matching is attempted, by name or by content. The original ID was never stored, and names are not unique, so it makes no difference whether no adventurer, one or several would match.
+- They stay unlinked and keep working as before: they open, play and save from their embedded adventurer, and saving keeps `adventurer_id` 0.
+- They do **not** block deleting any adventurer, including the one they were started from.
+- The lost-member repair does not reach them, so a lost `Weapon` stays null.
+- The data holds no other link: the column was always written from the embedded adventurer's `Id`.
+
+An adventure whose column is set to the right ID by hand is linked from then on (rule 2). Existing `adventurers` rows need no rewrite (rules 1 and 4). Import into an offline install handles unlinked adventures separately (below).
+
 ### Provider behaviour
 
 These rules apply to the `ID6Service` implementation in both providers. Where today's web code differs, #281 changes `Storage.Http` to match.
@@ -373,7 +387,7 @@ Adventures started through the defective load hold `Weapon: null` and possibly `
 | `AppliedRunes` | **Repair** from the linked row when the embedded value is 0 | Read-only in the current UI. The creation form does not set it, so this normally changes nothing |
 | `Bloodied`, `Soaked` | **Accept as lost** | Edited with sliders during play; 0 is a real value, and later changes are already in the embedded copy |
 
-A Core function does the repair. Both providers apply it in `GetAdventure`, and import applies it before writing. It needs a link: `adventurer_id` greater than 0 (or a resolved `adventurerRef`) whose row exists and decodes. It never matches by name. Data affected by #297 has `adventurer_id = 0`, so **those adventures are repaired only if #297 re-links them**; otherwise `Weapon` stays null and the sheet shows "None".
+A Core function does the repair. Both providers apply it in `GetAdventure`, and import applies it before writing. It needs a link: `adventurer_id` greater than 0 (or a resolved `adventurerRef`) whose row exists and decodes. It never matches by name. Data affected by #297 has `adventurer_id = 0` and #297 does not re-link it (see "Embedded IDs"), so **those adventures are not repaired** on the web: `Weapon` stays null and the sheet shows "None".
 
 ### Versioning and upgrades
 
