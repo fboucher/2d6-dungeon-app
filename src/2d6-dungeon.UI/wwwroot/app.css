@@ -553,6 +553,102 @@ body.dungeon-theme fluent-button {
     }
 }
 
+/* ============================================
+   DUNGEON MAP AND PLAY SCREEN
+   ============================================ */
+/* The map is 800 by 800 pixels, less where the window cannot hold that. The script follows the
+   size given here: the canvas must not get a size from anywhere else. */
+.map-view {
+    position: relative;
+    flex: 0 1 800px;
+    min-width: 0;
+}
+
+canvas.map-canvas {
+    display: block;
+    width: 100%;
+    /* 86px of header and footer, and the padding of the content. A web view that does not know
+       dvh keeps the first height. */
+    height: clamp(240px, calc(100vh - 102px), 800px);
+    height: clamp(240px, calc(100dvh - 102px), 800px);
+    /* A finger on the map moves the map, not the page. */
+    touch-action: none;
+}
+
+.map-menu {
+    flex-shrink: 0;
+}
+
+/* The locked door dialog grows with its dice rolls: it scrolls before it outgrows the window.
+   240px are the title, the footer and the margins of the dialog. */
+.locked-door-dialog {
+    max-height: calc(100vh - 240px);
+    max-height: calc(100dvh - 240px);
+    overflow-y: auto;
+}
+
+/* Landscape tablets: the two fighters stay side by side, the reference card goes below them. */
+@media (max-width: 1100px) {
+    .combat-cards {
+        flex-wrap: wrap !important;
+    }
+
+        .combat-cards > .combat-adventurer {
+            flex: 1 1 480px;
+            min-width: 0;
+        }
+
+        .combat-cards > .combat-creature {
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
+        .combat-cards > .combat-reference {
+            flex: 1 1 100%;
+            order: 1;
+        }
+}
+
+/* Touch screens: controls of the play screen and of dialogs are at least 44 by 44 pixels. */
+@media (pointer: coarse) {
+    /* No zoom on a double tap; the page still scrolls and pinches. */
+    .play-board,
+    fluent-dialog {
+        touch-action: manipulation;
+    }
+
+    .play-board fluent-button, .play-board button,
+    fluent-dialog fluent-button, fluent-dialog button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .play-board fluent-text-field, .play-board fluent-number-field, .play-board fluent-search,
+    .play-board fluent-select, .play-board fluent-combobox,
+    fluent-dialog fluent-text-field, fluent-dialog fluent-number-field, fluent-dialog fluent-search,
+    fluent-dialog fluent-select, fluent-dialog fluent-combobox {
+        --base-height-multiplier: 11;
+    }
+
+    .play-board fluent-option, .play-board fluent-radio,
+    fluent-dialog fluent-option, fluent-dialog fluent-radio {
+        min-height: 44px;
+        align-items: center;
+    }
+
+    .shift-buttons {
+        min-width: 44px;
+    }
+
+    .map-pad {
+        min-width: max-content;
+    }
+
+    .map-menu {
+        min-width: 300px;
+    }
+}
+
 /* New room wizard: keep the step content inside the wizard and scroll it when it is long,
    so it never spills over the Previous/Next/Finish buttons. */
 fluent-dialog .fluent-wizard.new-room-wizard[position="left"] {

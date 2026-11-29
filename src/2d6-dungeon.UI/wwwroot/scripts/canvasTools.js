@@ -1,8 +1,15 @@
 
 var canvas;
 var context;
-var vw,vh;
-let cubeSize = 30;
+
+// Size of a grid square in pixels; a pinch zooms a map between the two limits.
+const DEFAULT_CUBE_SIZE = 30;
+const MIN_CUBE_SIZE = 15;
+const MAX_CUBE_SIZE = 60;
+let cubeSize = DEFAULT_CUBE_SIZE;
+
+// Width and height of the map where the window has room for it (see canvas.map-canvas in app.css).
+const FULL_MAP_SIZE = 800;
 
 // Viewport offset for panning - measured in grid squares
 let viewportOffsetX = 0;
@@ -37,36 +44,68 @@ const MapTheme = {
   STONE_UNIQUE_DARK: '#9E8665'
 };
 
-// resize the canvas to fill the browser window
-window.addEventListener('resize', onResize, false);
+// ============================================
+// MAP DRAWING LIFECYCLE
+// A canvas keeps what was drawn on it since the last onResize, so the browser can repaint it
+// after a resize, a pan or a zoom without asking .NET.
+// ============================================
+
+// A map is repainted when its size changes, also when its hidden tab is shown again.
+const mapSizes = new ResizeObserver(entries => entries.forEach(entry => redrawMap(entry.target)));
+
+// A change of the pixel ratio (browser zoom, another screen) does not always change the CSS size.
+window.addEventListener('resize', () => redrawMap(document.getElementById('dotCanvas')), false);
+
+// Starts an empty map on the canvas of the current page.
 function onResize() {
-  canvas = document.getElementById('dotCanvas');
-  if (!canvas) return;
-  context = canvas.getContext('2d');
+  const target = document.getElementById('dotCanvas');
+  if (!target) return;
 
-  vw = canvas.width;
-  vh = canvas.height;
-
-  resizeCanvas();
+  if (!target.map) {
+    target.map = { cubeSize: DEFAULT_CUBE_SIZE };
+    mapSizes.observe(target);
+  }
+  target.map.shapes = [];
+  redrawMap(target);
 }
 
+function redrawMap(target) {
+  if (!target?.map || !target.isConnected) return;
+
+  canvas = target;
+  context = canvas.getContext('2d');
+  cubeSize = canvas.map.cubeSize;
+
+  resizeCanvas();
+  showRequestedRoom();
+  drawParchmentBackground();
+  canvas.map.shapes.forEach(([paint, args]) => paint(...args));
+}
+
+// Matches the drawing resolution to the size CSS gives the canvas; the style is left to CSS.
 function resizeCanvas() {
-  // Get the DPR and size of the canvas
-  const dpr = window.devicePixelRatio;
+  const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
 
-  // Set the "actual" size of the canvas
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
 
   // Scale the context to ensure correct drawing operations
-  context.scale(dpr, dpr);
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-  // Set the "drawn" size of the canvas
-  canvas.style.width = `${rect.width}px`;
-  canvas.style.height = `${rect.height}px`;
+// Called from .NET: a shape is drawn now, and again every time the map is repainted.
+function DrawRoom(...args) {
+  addShape(paintRoom, args);
+}
 
-  drawParchmentBackground();
+function DrawDoor(...args) {
+  addShape(paintDoor, args);
+}
+
+function addShape(paint, args) {
+  canvas?.map?.shapes.push([paint, args]);
+  paint(...args);
 }
 
 // Parchment-style background with subtle texture
@@ -139,8 +178,12 @@ function drawGridDots(width, height) {
   const cw = cubeSize;
   const ch = cubeSize;
 
-  for (let x = 0; x < width; x += cw) {
-    for (let y = 0; y < height; y += ch) {
+  // While a finger drags the map the offset is between two squares; the dots follow the rooms.
+  const startX = (Math.floor(viewportOffsetX) - viewportOffsetX) * cw;
+  const startY = (Math.floor(viewportOffsetY) - viewportOffsetY) * ch;
+
+  for (let x = startX; x < width; x += cw) {
+    for (let y = startY; y < height; y += ch) {
       // Subtle cross-hair style dots
       context.fillStyle = MapTheme.GRID_DOT;
       context.globalAlpha = 0.4;
@@ -168,7 +211,7 @@ GetFloorColor = function(youAreHere, isUnique=false){
   return MapTheme.STONE_MID;
 }
 
-function DrawRoom(posX, posY, width, height, youAreHere=false, isUnique=false){
+function paintRoom(posX, posY, width, height, youAreHere=false, isUnique=false){
   if (!width || !height || width <= 0 || height <= 0 || isNaN(width) || isNaN(height)) {
     return;
   }
@@ -225,8 +268,9 @@ function DrawRoom(posX, posY, width, height, youAreHere=false, isUnique=false){
   context.fillStyle = GetFloorColor(youAreHere, isUnique);
   context.fillRect(floorX, floorY, floorWidth, floorHeight);
 
-  // Draw stone tile pattern
-  drawStoneTiles(floorX, floorY, floorWidth, floorHeight, youAreHere, isUnique);
+  // Draw stone tile pattern, seeded by the place of the floor on the map so it moves with the room
+  const textureSeed = Math.floor((posX * cubeSize + wallThickness) * 100 + posY * cubeSize + wallThickness);
+  drawStoneTiles(floorX, floorY, floorWidth, floorHeight, youAreHere, isUnique, cubeSize, textureSeed);
 
   // Current room glow effect
   if (youAreHere) {
@@ -235,11 +279,11 @@ function DrawRoom(posX, posY, width, height, youAreHere=false, isUnique=false){
 }
 
 // Draw stone tile pattern on floor
-function drawStoneTiles(x, y, width, height, youAreHere, isUnique=false) {
+function drawStoneTiles(x, y, width, height, youAreHere, isUnique=false,
+                        tileSize=DEFAULT_CUBE_SIZE, seed=Math.floor(x * 100 + y)) {
   if (width <= 0 || height <= 0 || isNaN(width) || isNaN(height)) {
     return;
   }
-  const tileSize = cubeSize;
   
   if (isUnique) {
     context.strokeStyle = youAreHere ? MapTheme.STONE_UNIQUE_MID : MapTheme.STONE_UNIQUE_DARK;
@@ -274,7 +318,6 @@ function drawStoneTiles(x, y, width, height, youAreHere, isUnique=false) {
   }
 
   // Add subtle stone texture variation
-  const seed = Math.floor(x * 100 + y);
   let rng = seed;
   const seededRandom = () => {
     rng = (rng * 1103515245 + 12345) & 0x7fffffff;
@@ -327,7 +370,7 @@ function drawRoomGlow(x, y, width, height) {
   }
 }
 
-function DrawDoor(posX, posY, orientation, isMain=false, doorType='archway', isLocked=false, youAreHere= false, isDamaged=false) {
+function paintDoor(posX, posY, orientation, isMain=false, doorType='archway', isLocked=false, youAreHere= false, isDamaged=false) {
   // Use lock state colors
   let doorColor = isLocked ? DoorColors.LOCKED : DoorColors.UNLOCKED;
   if (isDamaged) {
@@ -668,33 +711,89 @@ function DrawStoneSlab(centerX, centerY, width, height, orientation) {
 // VIEWPORT PANNING CONTROLS
 // ============================================
 
+// Touch, keyboard and buttons all move the viewport here, which repaints the map.
+function setViewport(x, y) {
+  viewportOffsetX = x;
+  viewportOffsetY = y;
+  requestRedraw();
+}
+
+// A drag reports more moves than the screen shows frames.
+let redrawRequested = false;
+function requestRedraw() {
+  if (redrawRequested) return;
+
+  redrawRequested = true;
+  requestAnimationFrame(() => {
+    redrawRequested = false;
+    redrawMap(document.getElementById('dotCanvas'));
+  });
+}
+
 // Pan the viewport by a number of grid squares
 function panViewport(direction) {
   switch (direction) {
     case 'left':
-      viewportOffsetX -= PAN_STEP;
+      setViewport(viewportOffsetX - PAN_STEP, viewportOffsetY);
       break;
     case 'right':
-      viewportOffsetX += PAN_STEP;
+      setViewport(viewportOffsetX + PAN_STEP, viewportOffsetY);
       break;
     case 'up':
-      viewportOffsetY -= PAN_STEP;
+      setViewport(viewportOffsetX, viewportOffsetY - PAN_STEP);
       break;
     case 'down':
-      viewportOffsetY += PAN_STEP;
+      setViewport(viewportOffsetX, viewportOffsetY + PAN_STEP);
       break;
   }
 }
 
-// Center the viewport on a specific grid position
-function centerViewportOn(gridX, gridY) {
+// The offset that puts a grid position in the middle of the map
+function offsetCentredOn(gridX, gridY) {
   const rect = canvas.getBoundingClientRect();
   const viewportGridWidth = Math.floor(rect.width / cubeSize);
   const viewportGridHeight = Math.floor(rect.height / cubeSize);
-  
-  // Center the given position in the viewport
-  viewportOffsetX = gridX - Math.floor(viewportGridWidth / 2);
-  viewportOffsetY = gridY - Math.floor(viewportGridHeight / 2);
+
+  return {
+    x: gridX - Math.floor(viewportGridWidth / 2),
+    y: gridY - Math.floor(viewportGridHeight / 2)
+  };
+}
+
+// Center the viewport on a specific grid position
+function centerViewportOn(gridX, gridY) {
+  const offset = offsetCentredOn(gridX, gridY);
+  setViewport(offset.x, offset.y);
+}
+
+// Asks for a room to be on screen the next time the map is visible.
+function keepRoomInView(gridX, gridY, width, height) {
+  if (!canvas?.map) return;
+
+  canvas.map.room = { gridX, gridY, width, height };
+  redrawMap(canvas);
+}
+
+// A map at its full size is left where it is; a smaller one may not reach the room.
+function showRequestedRoom() {
+  const room = canvas.map.room;
+  const rect = canvas.getBoundingClientRect();
+  if (!room || !rect.width || !rect.height) return;
+
+  delete canvas.map.room;
+  if (rect.width >= FULL_MAP_SIZE && rect.height >= FULL_MAP_SIZE) return;
+
+  // The doors take one more square on each side of the room.
+  const left = (room.gridX - 1 - viewportOffsetX) * cubeSize;
+  const top = (room.gridY - 1 - viewportOffsetY) * cubeSize;
+  if (left >= 0 && top >= 0
+      && left + (room.width + 2) * cubeSize <= rect.width
+      && top + (room.height + 2) * cubeSize <= rect.height) return;
+
+  const offset = offsetCentredOn(
+    room.gridX + Math.floor(room.width / 2), room.gridY + Math.floor(room.height / 2));
+  viewportOffsetX = offset.x;
+  viewportOffsetY = offset.y;
 }
 
 // Get current viewport offset (for UI display)
@@ -711,46 +810,45 @@ function getViewportGridSize() {
   };
 }
 
-// Reset viewport to origin
+// Reset viewport to origin, at the default zoom
 function resetViewport() {
-  viewportOffsetX = 0;
-  viewportOffsetY = 0;
+  if (canvas?.map) {
+    canvas.map.cubeSize = DEFAULT_CUBE_SIZE;
+  }
+  setViewport(0, 0);
 }
+
+const KeyDirections = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+
+// Controls that use the arrow keys themselves.
+const ARROW_KEY_OWNERS = [
+  'input', 'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
+  'fluent-text-field', 'fluent-text-area', 'fluent-number-field', 'fluent-search', 'fluent-select',
+  'fluent-combobox', 'fluent-listbox', 'fluent-option', 'fluent-slider', 'fluent-radio-group',
+  'fluent-radio', 'fluent-menu', 'fluent-menu-item', 'fluent-tree-view', 'fluent-dialog'
+].join(',');
 
 // Keyboard event handler for panning
 function setupKeyboardPanning() {
   document.addEventListener('keydown', function(e) {
-    // Only pan if canvas is visible/focused area and not in input field
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    const direction = KeyDirections[e.key];
+    // Without a map on screen the arrow keys keep their usual meaning.
+    if (!direction || !document.querySelector('canvas.map-canvas')?.getClientRects().length) {
       return;
     }
-    
-    let shouldPan = false;
-    
-    switch (e.key) {
-      case 'ArrowLeft':
-        panViewport('left');
-        shouldPan = true;
-        break;
-      case 'ArrowRight':
-        panViewport('right');
-        shouldPan = true;
-        break;
-      case 'ArrowUp':
-        panViewport('up');
-        shouldPan = true;
-        break;
-      case 'ArrowDown':
-        panViewport('down');
-        shouldPan = true;
-        break;
+
+    // The event of a Fluent field starts inside its shadow root, so the whole path is checked.
+    const path = e.composedPath().filter(node => node instanceof Element);
+    if (path.some(element => element.matches(ARROW_KEY_OWNERS))) {
+      return;
     }
-    
-    if (shouldPan) {
-      e.preventDefault();
-      // Dispatch custom event for Blazor to handle redraw
-      window.dispatchEvent(new CustomEvent('viewportPanned'));
+    // A tab uses left and right to change tabs.
+    if ((direction === 'left' || direction === 'right') && path.some(element => element.matches('fluent-tab'))) {
+      return;
     }
+
+    e.preventDefault();
+    panViewport(direction);
   });
 }
 
@@ -760,6 +858,78 @@ if (document.readyState === 'loading') {
 } else {
   setupKeyboardPanning();
 }
+
+// ============================================
+// TOUCH - one finger drags the map, two fingers also zoom it
+// ============================================
+
+// The fingers on the map, by pointer ID. A mouse does not drag the map.
+const mapTouches = new Map();
+let mapGesture = null;
+
+// The point between the first two fingers, from the corner of the map, and their distance.
+function touchedPoint(target) {
+  const [first, second = first] = [...mapTouches.values()];
+  const rect = target.getBoundingClientRect();
+  return {
+    x: (first.x + second.x) / 2 - rect.left,
+    y: (first.y + second.y) / 2 - rect.top,
+    spread: Math.hypot(second.x - first.x, second.y - first.y)
+  };
+}
+
+// A gesture remembers the place on the map under the fingers; it starts again when their number changes.
+function startMapGesture(target) {
+  const point = touchedPoint(target);
+  const size = target.map.cubeSize;
+  mapGesture = {
+    target,
+    size,
+    spread: point.spread,
+    gridX: viewportOffsetX + point.x / size,
+    gridY: viewportOffsetY + point.y / size
+  };
+}
+
+// The listeners are on the document: Blazor creates and removes the canvases.
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || !e.target.matches?.('canvas.map-canvas') || !e.target.map) return;
+
+  // A first finger ends whatever a lost pointer left behind.
+  if (e.isPrimary) mapTouches.clear();
+
+  mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  e.target.setPointerCapture(e.pointerId);
+  startMapGesture(e.target);
+});
+
+document.addEventListener('pointermove', e => {
+  if (!mapTouches.has(e.pointerId)) return;
+
+  mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const { target, size, spread, gridX, gridY } = mapGesture;
+  const point = touchedPoint(target);
+
+  if (spread > 0 && point.spread > 0) {
+    const zoomed = Math.round(size * point.spread / spread);
+    target.map.cubeSize = Math.min(MAX_CUBE_SIZE, Math.max(MIN_CUBE_SIZE, zoomed));
+  }
+  setViewport(gridX - point.x / target.map.cubeSize, gridY - point.y / target.map.cubeSize);
+});
+
+function endMapTouch(e) {
+  if (!mapTouches.delete(e.pointerId)) return;
+
+  if (mapTouches.size > 0) {
+    startMapGesture(mapGesture.target);
+  } else {
+    // The map comes to rest on whole squares, as with the buttons.
+    setViewport(Math.round(viewportOffsetX), Math.round(viewportOffsetY));
+  }
+}
+
+document.addEventListener('pointerup', endMapTouch);
+document.addEventListener('pointercancel', endMapTouch);
 
 // ============================================
 // LEGEND PANEL - Draw door icons for legend

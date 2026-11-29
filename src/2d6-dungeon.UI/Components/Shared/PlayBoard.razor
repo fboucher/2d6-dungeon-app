@@ -10,6 +10,7 @@
 
 <PageTitle>Play</PageTitle>
 
+<div class="play-board">
 <FluentButton @onclick="@( () => SaveAventure())" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Save())" />
 
 @if (loadErrorMessage != null)
@@ -66,8 +67,8 @@ else
 
             <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10">
 
-                <div style="position: relative;">
-                    <canvas id="dotCanvas" style="width: 800px; height: 800px;"></canvas>
+                <div class="map-view">
+                    <canvas id="dotCanvas" class="map-canvas"></canvas>
 
                     <!-- Legend Floating Button -->
                     <button class="legend-floating-btn" @onclick="ToggleLegendPanel" title="Show door legend">
@@ -124,7 +125,7 @@ else
                     }
                 </div>
 
-                <div id="maps-menu" style="position: sticky; top: 20px; align-self: flex-start; width: 250px;">
+                <div id="maps-menu" class="map-menu" style="position: sticky; top: 20px; align-self: flex-start; width: 250px;">
                     <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
 
                         <!-- Looking at the map: always available -->
@@ -135,7 +136,7 @@ else
                                     <FluentLabel Typo="Typography.Body" Weight="FontWeight.Bold">Map view</FluentLabel>
                                 </FluentStack>
                                 <FluentButton @onclick=RefreshCanvas Appearance="Appearance.Accent" disabled="@(nextRoom != null)">Refresh Canvas</FluentButton>
-                                <div style="width: 110px;">
+                                <div class="map-pad" style="width: 110px;">
                                     <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center">
                                         <FluentButton @onclick="@( () => PanMap("left"))" Appearance="Appearance.Neutral" IconStart="@(new Icons.Regular.Size16.ChevronLeft())" Title="Pan left (←)" />
                                         <FluentStack Orientation="Orientation.Vertical">
@@ -166,7 +167,7 @@ else
                                         <FluentIcon Value="@(new Icons.Regular.Size20.ArrowMove())" />
                                         <FluentLabel Typo="Typography.Body" Weight="FontWeight.Bold">Position</FluentLabel>
                                     </FluentStack>
-                                    <div style="width: 100px;">
+                                    <div class="map-pad" style="width: 100px;">
                                         <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center">
                                             <FluentButton @onclick="@( () => MoveRoom("LEFT"))" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.ArrowLeft())" Title="Move room left" />
                                             <FluentStack Orientation="Orientation.Vertical">
@@ -319,6 +320,7 @@ else
 
 </FluentTabs>
 }
+</div>
 
 
 @code {
@@ -409,6 +411,7 @@ else
         {
             hasInitializedCanvas = true;
             await MapTools.RefreshCanvas(JSRuntime);
+            await MapTools.KeepRoomInView(JSRuntime, currentRoom!);
             await FillCanvas();
         }
     }
@@ -609,15 +612,10 @@ else
         await FillCanvas();
     }
 
-    // Viewport panning methods
+    // Viewport panning methods; the browser repaints the map when its viewport moves.
     private async Task PanMap(string direction)
     {
         await MapTools.PanViewport(JSRuntime, direction);
-        await RefreshCanvas();
-        if (nextRoom != null)
-        {
-            await MapTools.DrawRoom(JSRuntime, nextRoom);
-        }
     }
 
     private async Task CenterOnCurrentRoom()
@@ -628,22 +626,12 @@ else
             int centerX = currentRoom.CoordX + (currentRoom.Width / 2);
             int centerY = currentRoom.CoordY + (currentRoom.Height / 2);
             await MapTools.CenterViewportOn(JSRuntime, centerX, centerY);
-            await RefreshCanvas();
-            if (nextRoom != null)
-            {
-                await MapTools.DrawRoom(JSRuntime, nextRoom);
-            }
         }
     }
 
     private async Task ResetPan()
     {
         await MapTools.ResetViewport(JSRuntime);
-        await RefreshCanvas();
-        if (nextRoom != null)
-        {
-            await MapTools.DrawRoom(JSRuntime, nextRoom);
-        }
     }
 
     private async Task MoveRoom(string direction)

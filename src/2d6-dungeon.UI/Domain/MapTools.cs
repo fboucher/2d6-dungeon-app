@@ -34,6 +34,11 @@ public static class MapTools
         await js.InvokeVoidAsync("centerViewportOn", gridX, gridY);
     }
 
+    public static async Task KeepRoomInView(IJSRuntime js, MappedRoom room)
+    {
+        await js.InvokeVoidAsync("keepRoomInView", room.CoordX, room.CoordY, room.Width, room.Height);
+    }
+
     public static async Task ResetViewport(IJSRuntime js)
     {
         await js.InvokeVoidAsync("resetViewport");
