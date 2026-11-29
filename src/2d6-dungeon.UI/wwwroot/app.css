@@ -560,8 +560,10 @@ body.dungeon-theme fluent-button {
    size given here: the canvas must not get a size from anywhere else. */
 .map-view {
     position: relative;
-    flex: 0 1 800px;
-    min-width: 0;
+    /* Beside the menu while 320px are left for the map; below that the menu wraps under it. */
+    flex: 1 1 320px;
+    max-width: 800px;
+    min-width: min(320px, 100%);
 }
 
 canvas.map-canvas {
@@ -577,6 +579,15 @@ canvas.map-canvas {
 
 .map-menu {
     flex-shrink: 0;
+}
+
+/* Under 740px the menu is below a map as wide as the page. A finger on the map does not scroll the
+   page, so the map leaves part of the screen to scroll with. */
+@media (max-width: 739.98px) and (any-pointer: coarse) {
+    canvas.map-canvas {
+        height: clamp(240px, 60vh, 800px);
+        height: clamp(240px, 60dvh, 800px);
+    }
 }
 
 /* The locked door dialog grows with its dice rolls: it scrolls before it outgrows the window.
@@ -646,6 +657,29 @@ canvas.map-canvas {
 
     .map-menu {
         min-width: 300px;
+    }
+
+    /* The steppers of a number field are in its shadow root, about 28px by 14px and one above the
+       other. In the locked door dialog they sit side by side, minus first. They stay on screen
+       because a numeric keyboard may have no minus sign. */
+    .locked-door-dialog fluent-number-field {
+        width: 180px !important;
+    }
+
+    .locked-door-dialog fluent-number-field::part(controls) {
+        display: flex;
+        flex-direction: row-reverse;
+        opacity: 1;
+    }
+
+    .locked-door-dialog fluent-number-field::part(step-up),
+    .locked-door-dialog fluent-number-field::part(step-down) {
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
     }
 }
 

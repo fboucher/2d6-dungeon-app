@@ -2,7 +2,8 @@
 var canvas;
 var context;
 
-// Size of a grid square in pixels; a pinch zooms a map between the two limits.
+// Size of a grid square in pixels; a pinch zooms a map between the two limits. cubeSize is that of
+// the map being painted.
 const DEFAULT_CUBE_SIZE = 30;
 const MIN_CUBE_SIZE = 15;
 const MAX_CUBE_SIZE = 60;
@@ -11,9 +12,8 @@ let cubeSize = DEFAULT_CUBE_SIZE;
 // Width and height of the map where the window has room for it (see canvas.map-canvas in app.css).
 const FULL_MAP_SIZE = 800;
 
-// Viewport offset for panning - measured in grid squares
-let viewportOffsetX = 0;
-let viewportOffsetY = 0;
+// Each map has its own viewport (canvas.map): offsets in grid squares and a zoom. A new canvas
+// starts at the origin, whatever was done with the one before.
 const PAN_STEP = 2; // Move 2 squares at a time
 
 // Door lock state colors - configurable for different themes
@@ -47,7 +47,8 @@ const MapTheme = {
 // ============================================
 // MAP DRAWING LIFECYCLE
 // A canvas keeps what was drawn on it since the last onResize, so the browser can repaint it
-// after a resize, a pan or a zoom without asking .NET.
+// after a resize, a pan or a zoom without asking .NET. It also keeps the extent of the current
+// room with its doors (here) and the last size it was seen at, to keep that room on screen.
 // ============================================
 
 // A map is repainted when its size changes, also when its hidden tab is shown again.
@@ -62,7 +63,7 @@ function onResize() {
   if (!target) return;
 
   if (!target.map) {
-    target.map = { cubeSize: DEFAULT_CUBE_SIZE };
+    target.map = { cubeSize: DEFAULT_CUBE_SIZE, offsetX: 0, offsetY: 0 };
     mapSizes.observe(target);
   }
   target.map.shapes = [];
@@ -77,7 +78,13 @@ function redrawMap(target) {
   cubeSize = canvas.map.cubeSize;
 
   resizeCanvas();
-  showRequestedRoom();
+  // A map on a hidden tab has no size; the last size it was seen at stays.
+  const { width, height } = canvas.getBoundingClientRect();
+  if (width && height) {
+    showRequestedRoom();
+    keepRoomThroughShrink(width, height);
+    canvas.map.seen = { width, height };
+  }
   drawParchmentBackground();
   canvas.map.shapes.forEach(([paint, args]) => paint(...args));
 }
@@ -96,10 +103,23 @@ function resizeCanvas() {
 
 // Called from .NET: a shape is drawn now, and again every time the map is repainted.
 function DrawRoom(...args) {
+  const [left, top, width, height, youAreHere] = args;
+  if (youAreHere && canvas?.map) {
+    canvas.map.here = { left, top, right: left + width, bottom: top + height };
+  }
   addShape(paintRoom, args);
 }
 
 function DrawDoor(...args) {
+  const [x, y, , , , , youAreHere] = args;
+  const here = canvas?.map?.here;
+  if (youAreHere && here) {
+    // A door takes the square next to its wall.
+    here.left = Math.min(here.left, x);
+    here.top = Math.min(here.top, y);
+    here.right = Math.max(here.right, x + 1);
+    here.bottom = Math.max(here.bottom, y + 1);
+  }
   addShape(paintDoor, args);
 }
 
@@ -179,8 +199,9 @@ function drawGridDots(width, height) {
   const ch = cubeSize;
 
   // While a finger drags the map the offset is between two squares; the dots follow the rooms.
-  const startX = (Math.floor(viewportOffsetX) - viewportOffsetX) * cw;
-  const startY = (Math.floor(viewportOffsetY) - viewportOffsetY) * ch;
+  const { offsetX, offsetY } = canvas.map;
+  const startX = (Math.floor(offsetX) - offsetX) * cw;
+  const startY = (Math.floor(offsetY) - offsetY) * ch;
 
   for (let x = startX; x < width; x += cw) {
     for (let y = startY; y < height; y += ch) {
@@ -216,8 +237,8 @@ function paintRoom(posX, posY, width, height, youAreHere=false, isUnique=false){
     return;
   }
   // Apply viewport offset
-  const pixelX = (posX - viewportOffsetX) * cubeSize;
-  const pixelY = (posY - viewportOffsetY) * cubeSize;
+  const pixelX = (posX - canvas.map.offsetX) * cubeSize;
+  const pixelY = (posY - canvas.map.offsetY) * cubeSize;
   const pixelWidth = width * cubeSize;
   const pixelHeight = height * cubeSize;
 
@@ -382,8 +403,8 @@ function paintDoor(posX, posY, orientation, isMain=false, doorType='archway', is
   let doorHeight = cubeSize;
   
   // Apply viewport offset
-  const pixelX = (posX - viewportOffsetX) * cubeSize;
-  const pixelY = (posY - viewportOffsetY) * cubeSize;
+  const pixelX = (posX - canvas.map.offsetX) * cubeSize;
+  const pixelY = (posY - canvas.map.offsetY) * cubeSize;
 
   // Draw floor under door, extending slightly to clear adjacent wall lines
   let floorColor = GetFloorColor(youAreHere);
@@ -711,10 +732,16 @@ function DrawStoneSlab(centerX, centerY, width, height, orientation) {
 // VIEWPORT PANNING CONTROLS
 // ============================================
 
+// The map on the current page, once onResize has started it.
+function currentMap() {
+  const target = document.getElementById('dotCanvas');
+  return target?.map ? target : null;
+}
+
 // Touch, keyboard and buttons all move the viewport here, which repaints the map.
-function setViewport(x, y) {
-  viewportOffsetX = x;
-  viewportOffsetY = y;
+function setViewport(target, x, y) {
+  target.map.offsetX = x;
+  target.map.offsetY = y;
   requestRedraw();
 }
 
@@ -732,27 +759,31 @@ function requestRedraw() {
 
 // Pan the viewport by a number of grid squares
 function panViewport(direction) {
+  const target = currentMap();
+  if (!target) return;
+
+  const { offsetX, offsetY } = target.map;
   switch (direction) {
     case 'left':
-      setViewport(viewportOffsetX - PAN_STEP, viewportOffsetY);
+      setViewport(target, offsetX - PAN_STEP, offsetY);
       break;
     case 'right':
-      setViewport(viewportOffsetX + PAN_STEP, viewportOffsetY);
+      setViewport(target, offsetX + PAN_STEP, offsetY);
       break;
     case 'up':
-      setViewport(viewportOffsetX, viewportOffsetY - PAN_STEP);
+      setViewport(target, offsetX, offsetY - PAN_STEP);
       break;
     case 'down':
-      setViewport(viewportOffsetX, viewportOffsetY + PAN_STEP);
+      setViewport(target, offsetX, offsetY + PAN_STEP);
       break;
   }
 }
 
 // The offset that puts a grid position in the middle of the map
-function offsetCentredOn(gridX, gridY) {
-  const rect = canvas.getBoundingClientRect();
-  const viewportGridWidth = Math.floor(rect.width / cubeSize);
-  const viewportGridHeight = Math.floor(rect.height / cubeSize);
+function offsetCentredOn(target, gridX, gridY) {
+  const rect = target.getBoundingClientRect();
+  const viewportGridWidth = Math.floor(rect.width / target.map.cubeSize);
+  const viewportGridHeight = Math.floor(rect.height / target.map.cubeSize);
 
   return {
     x: gridX - Math.floor(viewportGridWidth / 2),
@@ -762,8 +793,21 @@ function offsetCentredOn(gridX, gridY) {
 
 // Center the viewport on a specific grid position
 function centerViewportOn(gridX, gridY) {
-  const offset = offsetCentredOn(gridX, gridY);
-  setViewport(offset.x, offset.y);
+  const target = currentMap();
+  if (!target) return;
+
+  const offset = offsetCentredOn(target, gridX, gridY);
+  setViewport(target, offset.x, offset.y);
+}
+
+// Whether an area of grid squares is entirely on the map at this size, as it is panned and zoomed.
+function isOnMap(area, width, height) {
+  const { offsetX, offsetY } = canvas.map;
+  // Half a pixel of slack: CSS sizes are not always whole numbers.
+  return (area.left - offsetX) * cubeSize >= -0.5
+    && (area.top - offsetY) * cubeSize >= -0.5
+    && (area.right - offsetX) * cubeSize <= width + 0.5
+    && (area.bottom - offsetY) * cubeSize <= height + 0.5;
 }
 
 // Asks for a room to be on screen the next time the map is visible.
@@ -777,28 +821,49 @@ function keepRoomInView(gridX, gridY, width, height) {
 // A map at its full size is left where it is; a smaller one may not reach the room.
 function showRequestedRoom() {
   const room = canvas.map.room;
-  const rect = canvas.getBoundingClientRect();
-  if (!room || !rect.width || !rect.height) return;
+  if (!room) return;
 
   delete canvas.map.room;
+  const rect = canvas.getBoundingClientRect();
   if (rect.width >= FULL_MAP_SIZE && rect.height >= FULL_MAP_SIZE) return;
 
   // The doors take one more square on each side of the room.
-  const left = (room.gridX - 1 - viewportOffsetX) * cubeSize;
-  const top = (room.gridY - 1 - viewportOffsetY) * cubeSize;
-  if (left >= 0 && top >= 0
-      && left + (room.width + 2) * cubeSize <= rect.width
-      && top + (room.height + 2) * cubeSize <= rect.height) return;
+  const withDoors = {
+    left: room.gridX - 1,
+    top: room.gridY - 1,
+    right: room.gridX + room.width + 1,
+    bottom: room.gridY + room.height + 1
+  };
+  if (isOnMap(withDoors, rect.width, rect.height)) return;
 
-  const offset = offsetCentredOn(
+  const offset = offsetCentredOn(canvas,
     room.gridX + Math.floor(room.width / 2), room.gridY + Math.floor(room.height / 2));
-  viewportOffsetX = offset.x;
-  viewportOffsetY = offset.y;
+  canvas.map.offsetX = offset.x;
+  canvas.map.offsetY = offset.y;
+}
+
+// When the map gets smaller, a current room that was entirely on it stays so: the view moves as
+// little as needed, and zooms out if the room no longer fits. A view that was already moved off
+// the room is left alone.
+function keepRoomThroughShrink(width, height) {
+  const { here, seen } = canvas.map;
+  if (!here || !seen) return;
+  if (!isOnMap(here, seen.width, seen.height) || isOnMap(here, width, height)) return;
+
+  const fit = Math.floor(Math.min(width / (here.right - here.left), height / (here.bottom - here.top)));
+  if (fit < cubeSize) {
+    cubeSize = canvas.map.cubeSize = Math.max(MIN_CUBE_SIZE, fit);
+  }
+  // On each axis, an offset between these two puts the whole room on the map.
+  const { offsetX, offsetY } = canvas.map;
+  canvas.map.offsetX = Math.min(here.left, Math.max(offsetX, Math.ceil(here.right - width / cubeSize)));
+  canvas.map.offsetY = Math.min(here.top, Math.max(offsetY, Math.ceil(here.bottom - height / cubeSize)));
 }
 
 // Get current viewport offset (for UI display)
 function getViewportOffset() {
-  return { x: viewportOffsetX, y: viewportOffsetY };
+  const map = currentMap()?.map;
+  return { x: map?.offsetX ?? 0, y: map?.offsetY ?? 0 };
 }
 
 // Get viewport dimensions in grid squares
@@ -812,10 +877,11 @@ function getViewportGridSize() {
 
 // Reset viewport to origin, at the default zoom
 function resetViewport() {
-  if (canvas?.map) {
-    canvas.map.cubeSize = DEFAULT_CUBE_SIZE;
-  }
-  setViewport(0, 0);
+  const target = currentMap();
+  if (!target) return;
+
+  target.map.cubeSize = DEFAULT_CUBE_SIZE;
+  setViewport(target, 0, 0);
 }
 
 const KeyDirections = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -886,8 +952,8 @@ function startMapGesture(target) {
     target,
     size,
     spread: point.spread,
-    gridX: viewportOffsetX + point.x / size,
-    gridY: viewportOffsetY + point.y / size
+    gridX: target.map.offsetX + point.x / size,
+    gridY: target.map.offsetY + point.y / size
   };
 }
 
@@ -914,7 +980,7 @@ document.addEventListener('pointermove', e => {
     const zoomed = Math.round(size * point.spread / spread);
     target.map.cubeSize = Math.min(MAX_CUBE_SIZE, Math.max(MIN_CUBE_SIZE, zoomed));
   }
-  setViewport(gridX - point.x / target.map.cubeSize, gridY - point.y / target.map.cubeSize);
+  setViewport(target, gridX - point.x / target.map.cubeSize, gridY - point.y / target.map.cubeSize);
 });
 
 function endMapTouch(e) {
@@ -924,7 +990,8 @@ function endMapTouch(e) {
     startMapGesture(mapGesture.target);
   } else {
     // The map comes to rest on whole squares, as with the buttons.
-    setViewport(Math.round(viewportOffsetX), Math.round(viewportOffsetY));
+    const { target } = mapGesture;
+    setViewport(target, Math.round(target.map.offsetX), Math.round(target.map.offsetY));
   }
 }
 
