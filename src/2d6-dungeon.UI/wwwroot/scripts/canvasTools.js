@@ -47,8 +47,7 @@ const MapTheme = {
 // ============================================
 // MAP DRAWING LIFECYCLE
 // A canvas keeps what was drawn on it since the last onResize, so the browser can repaint it
-// after a resize, a pan or a zoom without asking .NET. It also keeps the extent of the current
-// room with its doors (here) and the last size it was seen at, to keep that room on screen.
+// after a resize, a pan or a zoom without asking .NET. A resize leaves the viewport as it is.
 // ============================================
 
 // A map is repainted when its size changes, also when its hidden tab is shown again.
@@ -78,13 +77,9 @@ function redrawMap(target) {
   cubeSize = canvas.map.cubeSize;
 
   resizeCanvas();
-  // A map on a hidden tab has no size; the last size it was seen at stays.
+  // A map on a hidden tab has no size; a room asked for waits until the map is shown.
   const { width, height } = canvas.getBoundingClientRect();
-  if (width && height) {
-    showRequestedRoom();
-    keepRoomThroughShrink(width, height);
-    canvas.map.seen = { width, height };
-  }
+  if (width && height) showRequestedRoom();
   drawParchmentBackground();
   canvas.map.shapes.forEach(([paint, args]) => paint(...args));
 }
@@ -103,23 +98,10 @@ function resizeCanvas() {
 
 // Called from .NET: a shape is drawn now, and again every time the map is repainted.
 function DrawRoom(...args) {
-  const [left, top, width, height, youAreHere] = args;
-  if (youAreHere && canvas?.map) {
-    canvas.map.here = { left, top, right: left + width, bottom: top + height };
-  }
   addShape(paintRoom, args);
 }
 
 function DrawDoor(...args) {
-  const [x, y, , , , , youAreHere] = args;
-  const here = canvas?.map?.here;
-  if (youAreHere && here) {
-    // A door takes the square next to its wall.
-    here.left = Math.min(here.left, x);
-    here.top = Math.min(here.top, y);
-    here.right = Math.max(here.right, x + 1);
-    here.bottom = Math.max(here.bottom, y + 1);
-  }
   addShape(paintDoor, args);
 }
 
@@ -840,24 +822,6 @@ function showRequestedRoom() {
     room.gridX + Math.floor(room.width / 2), room.gridY + Math.floor(room.height / 2));
   canvas.map.offsetX = offset.x;
   canvas.map.offsetY = offset.y;
-}
-
-// When the map gets smaller, a current room that was entirely on it stays so: the view moves as
-// little as needed, and zooms out if the room no longer fits. A view that was already moved off
-// the room is left alone.
-function keepRoomThroughShrink(width, height) {
-  const { here, seen } = canvas.map;
-  if (!here || !seen) return;
-  if (!isOnMap(here, seen.width, seen.height) || isOnMap(here, width, height)) return;
-
-  const fit = Math.floor(Math.min(width / (here.right - here.left), height / (here.bottom - here.top)));
-  if (fit < cubeSize) {
-    cubeSize = canvas.map.cubeSize = Math.max(MIN_CUBE_SIZE, fit);
-  }
-  // On each axis, an offset between these two puts the whole room on the map.
-  const { offsetX, offsetY } = canvas.map;
-  canvas.map.offsetX = Math.min(here.left, Math.max(offsetX, Math.ceil(here.right - width / cubeSize)));
-  canvas.map.offsetY = Math.min(here.top, Math.max(offsetY, Math.ceil(here.bottom - height / cubeSize)));
 }
 
 // Get current viewport offset (for UI display)

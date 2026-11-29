@@ -135,6 +135,11 @@ function walls() {
     .map(r => [r.x, r.y, r.width, r.height].map(round).join()).join(';');
 }
 
+// Every rectangle of the shapes painted since the last background, which comes first.
+function shapes() {
+  return JSON.stringify(map.rectangles.slice(1));
+}
+
 function viewport() {
   return `${map.map.offsetX},${map.map.offsetY}`;
 }
