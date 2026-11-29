@@ -100,6 +100,32 @@ dotnet test --filter "ClassName=GameTurnTests"
 dotnet test --verbosity normal
 ```
 
+## Game Content Tests
+
+Saves store content IDs, so rows in `database/scripts/2-data.sql` are append-only. When you append a row,
+add its line to `Snapshots/content-ids.txt` (the failing `ContentIdSnapshotTests` message gives the line).
+
+`SqlContentReader` accepts only the SQL the file uses. A content change that needs more must extend the
+reader in the same pull request.
+
+### MySQL parity
+
+`2d6-dungeon.Storage.Sql.ParityTests` compares the reader with MySQL 8.0. It is not part of the solution
+because it needs a server; the `Content parity` workflow runs it. To run it locally, from the repository
+root, in a POSIX shell:
+
+```sh
+docker run -d --name d6-parity -e MYSQL_ROOT_PASSWORD=parity -p 127.0.0.1:33306:3306 mysql:8.0
+# wait until this succeeds
+docker exec d6-parity mysqladmin ping -h 127.0.0.1 -uroot -pparity
+cat database/scripts/1-schema.sql database/scripts/2-data.sql | docker exec -i -e MYSQL_PWD=parity d6-parity mysql -uroot
+D6_PARITY_MYSQL="Server=127.0.0.1;Port=33306;User ID=root;Password=parity" \
+  dotnet test src/2d6-dungeon.Storage.Sql.ParityTests/2d6-dungeon.Storage.Sql.ParityTests.csproj
+docker rm -f -v d6-parity
+```
+
+Load the scripts into an empty server only: running `2-data.sql` again duplicates rows.
+
 ## Common Issues
 
 ### Tests Fail Intermittently

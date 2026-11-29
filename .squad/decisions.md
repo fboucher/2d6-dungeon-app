@@ -330,3 +330,54 @@ Advisories (nothing in #297, ADR 0001 or decisions asks for them):
 Verified: solution build 0 errors; 267/267 tests on Windows; five mutations of the fix each fail tests; compose project lead297review (MySQL 8.0, DAB latest, web images from base and head), headless Edge: legacy data written by the base web app (bug reproduced), then on head: legacy and new adventurers store correct IDs and cannot be deleted once used; unlinked adventures open, save, stay 0 and do not block deletion; a hand-set link survives saves and rename; unused adventurer deletes; failure paths above. Containers, volume, network and both built images removed.
 Not verified: Aspire AppHost, Azure, arm64, GitHub Actions, combat and locked-door dialog, a real user database, Linux test run.
 GitHub: a #297 comment with this verdict is still to be posted (coordinator).
+
+### 2026-11-28: Proceed through Epic #278 autonomously, one issue at a time, keeping progress in GitHub.
+**By:** Frank
+**What:** Proceed through Epic #278 autonomously, one issue at a time, keeping progress in GitHub.
+**References:** #278
+**Why:** Frank, 2026-11-28: "I merged the PR." and "I want to to proceed the full epic slowly on your own. I will be away from the keyboard. MOve forward an issue at the time. Keep mark of progress, updates, in Github." Also asked whether he needs to start an Android emulator or whether the team will use what it needs on this computer.
+Working rules the coordinator applies (from earlier decisions, reported to Frank): one issue at a time on feature branches with independent review and a pull request per issue; the coordinator does not merge pull requests (Frank merges), so later branches are stacked on earlier ones; decisions that are Frank's (cost, distribution, signing, DR Games permission, releases) are not taken on his behalf and are recorded on GitHub as waiting; iOS stays deferred.
+
+### 2026-11-28: #282: GetRoom dropped from the offline provider; parity test runs in its own workflow outside the solution; further Storage.Sql choices. Pending independent review.
+**Status:** Recorded as pending independent review; the work was later approved at 915604b (see the "Review of #282 (PR #306, 915604b, author Core): APPROVE" entry below).
+**By:** core
+**What:** #282: GetRoom dropped from the offline provider; parity test runs in its own workflow outside the solution; further Storage.Sql choices. Pending independent review.
+**References:** #282, #278, #284, #286, docs/adr/0001-offline-data-storage.md
+**Why:** Status: implemented on feature/282-sqlite-provider (commits d4529e7, 309e454, db9eba2), pending independent review. Not pushed.
+
+1. GetRoom(int) is dropped from #282: not on ID6Service and no code calls it. The extra public method on Storage.Http is unchanged. The ADR "Provider behaviour" row still names it.
+2. MySQL parity test is its own project (src/2d6-dungeon.Storage.Sql.ParityTests), not in the solution, because it needs a server; it fails (never skips) without D6_PARITY_MYSQL.
+3. New workflow .github/workflows/content-parity.yml: every pull request (any base), pushes to main and epic/**, manual dispatch. build-dotnet.yml is unchanged and still runs for main only, so unit tests do not run in CI on epic or stacked PRs.
+4. A database with tables but user_version 0 is backed up, then version 1 is applied. Backups are {path}.v{old}.bak, one per old version, overwritten on a retry.
+5. A newer database throws UnsupportedSaveDatabaseVersionException, derived from Core's UnsupportedSaveVersionException (Core gained a protected constructor).
+6. Save connections use Pooling=False and the default rollback journal.
+
+Open for Frank/Lead: make the parity job a required check; whether build-dotnet.yml should also run for epic PRs.
+
+### 2026-11-28: Review of #282 (PR #306, 915604b, author Core): APPROVE. No required changes.
+**Status:** Current verdict for #282.
+**By:** lead
+**What:** Review of #282 (PR #306, 915604b, author Core): APPROVE. No required changes.
+**References:** #282, #306, #278, #297, docs/adr/0001-offline-data-storage.md, core
+**Why:** Verdict: APPROVE. Lead review of Core's d4529e7..915604b (diff e6b01d0...HEAD), 2026-11-28, against issue #282 with its comments, ADR 0001 (Accepted, overrides the issue) and recorded decisions. No required changes.
+
+ADR definition of done: the Content parity job passed on GitHub for head 915604b (run 46166129802, 18/18, 51 s). This was the outstanding item; the #282 status comment saying it is still needed predates the result.
+
+Deviations accepted:
+1. GetRoom not added to ID6Service: the ADR #282 follow-up and the scope comment allow dropping it; the behaviour table applies to ID6Service implementations; no web code calls it. The ADR table still names GetRoom (editorial).
+2. user_version 0 with tables is backed up then upgraded: this is the "lower than the app's version" rule.
+3. Backup {path}.v{old}.bak overwritten on retry: a failed upgrade leaves the database unchanged; the ADR sets no retention rule.
+4. Plain :memory: rejected: each operation opens its own connection; the ADR asks for in-memory databases with a connection held for the test, met with shared named in-memory databases.
+5. Parity project outside the solution with its own workflow: it runs in CI on every pull request and fails, not skips, without a server.
+
+Reading recorded: ADR "Embedded IDs" rule 5 (offline data never has adventurer_id 0) holds by construction (AdventurerCreate and GetAdventurer assign row IDs; the UI starts adventures from a picked adventurer). The provider does not refuse an adventure whose adventurer has Id 0 (it stores 0); the ADR defines no such refusal.
+
+Verified: solution build 0 errors; 422/422 tests on Windows and in a Linux SDK container; parity 18/18 on local mysql:8.0, fails on two altered values and fails without the server variable; web Docker image builds, serves / with 200 and holds no Storage.Sql assembly; embedded SQL equals database/scripts/2-data.sql byte for byte; SQLitePCLRaw 2.1.13, no vulnerable packages reported; probes for odd paths, newer WAL database, concurrent first use, delete/save concurrency.
+
+Advisories (nothing asks for them):
+A. SaveDatabase accepts "Data Source=:memory:;Cache=Shared" and "Data Source=file::memory:", which are private per connection and fail with "no such table"; the guard should reject them.
+B. Two SaveDatabase instances on one file could race on backup (shared .tmp name; a late backup could copy the upgraded file over the older version backup). Register one instance per app (#284), or check the version under a lock before backing up. Only matters once a version 2 exists (code reading, not reproduced).
+C. The build-dotnet workflow does not run unit tests for epic pull requests; parity is not a required check. Both are Frank's choices.
+D. The #282 body is unedited (still asks for seeding and lists GetRoom); the scope comment covers it.
+
+Not verified: Aspire, Azure, arm64, full web stack run, iOS, Android, trimmed or AOT builds.
