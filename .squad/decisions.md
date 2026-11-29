@@ -500,3 +500,154 @@ Advisories: none new. Earlier advisories stay as recorded.
 
 Verified: build 0 errors; 465/465 tests on Windows; five mutations of the fix each fail UI tests; Docker web images of 2c872ae and f4f66e3 with MySQL 8.0 and DAB latest, headless Edge at 1600x1000 and 1280x800; no browser or server errors. Containers, volume, network and both built images removed.
 Not verified: Aspire AppHost, Azure, arm64, build workflow on GitHub (only Content parity reports on the PR), Linux tests, MAUI/Android/iOS, other browsers, touch, combat turns and combat dialogs in a browser, documentation pages not rerun this round (unchanged code).
+
+### 2026-11-29: #285: the browser owns map repainting; touch sizing is scoped to coarse pointers; Jint added as a test-only dependency
+**Status:** Covered by the Tester REJECT of 7b8e12b (see the "#285 review of fc52533..7b8e12b: REJECT" entry below). Revision assigned to Mobile. "Pending independent review" is superseded.
+**By:** UI
+**What:** #285: the browser owns map repainting; touch sizing is scoped to coarse pointers; Jint added as a test-only dependency
+**References:** #285, #284, docs/adr/0002-shared-ui-library.md
+**Why:** On feature/285-tablet-layout (06d5dc6, 8b0b913), pending independent review.
+1. canvasTools.js keeps the shapes drawn on a map canvas since the last onResize and repaints them after resize, tab show, pan or zoom. .NET viewport calls do not redraw. The canvas size comes from CSS only.
+2. Pinch-to-zoom is included (cubeSize 15-60px, per canvas, reset by Reset or a new canvas). Finger or pen drags the map; a mouse does not.
+3. 44px targets and touch-action manipulation apply only under (pointer: coarse), to the play screen and dialogs.
+4. Jint 4.18.1 is a new test-only package in 2d6-dungeon.UI.Tests, used to run canvasTools.js against a stand-in browser.
+5. CSS using dvh needs a vh fallback first: a web view without dvh would otherwise let the canvas size itself from its own drawing buffer.
+
+### 2026-11-29: #285 review of fc52533..7b8e12b: REJECT (four required changes: blank new-adventure preview, map collapses in narrow web windows, resize clips the current room, 28x12 dialog steppers)
+**Status:** Current verdict for #285 at 7b8e12b. Revision assigned to Mobile; UI is locked out.
+**By:** tester
+**What:** #285 review of fc52533..7b8e12b: REJECT (four required changes: blank new-adventure preview, map collapses in narrow web windows, resize clips the current room, 28x12 dialog steppers)
+**References:** #285, 7b8e12b, 06d5dc6, 8b0b913, feature/285-tablet-layout, ui
+**Why:** Verdict: REJECT #285 at 7b8e12b (author UI, reviewer Tester, independent). Compared in headless Edge with base fc52533.
+
+Required changes:
+1. New-adventure preview is blank after the play screen. keepRoomInView moves the global viewport offsets with no user action and the 300px preview draws with them. Repro 1024x768 touch and 1366x768 desktop: open /play/1, navigate in-app to theadventure/new, pick an adventurer, roll: offsets [6,10] / [3,10], no room drawn; base shows it. Fails: the web app must remain functional. Clear: the whole entrance room shows in the preview after in-app navigation from a play screen at both sizes, also after pan, drag or zoom, with a regression test.
+2. Map collapses in narrow web windows. Map width head vs base 800: 700px window 330, 500px 180, 390px 70 (desktop) and 20 (touch). Fails: the web app must remain functional and working. Clear: map keeps a usable width (at least about 320px) from 390 to 900 wide (menu wraps below or content scrolls), with no horizontal overflow at 1024x768 and 1280x800.
+3. Resize clips the current room. /play/2 at 1280x800, Adventurer tab, resize to 1024x768, return: canvas 604x666, room plus doors ends at y=690, entrance door cut off (same 1920x1080 to 1366x768, tab visible). Fails: criterion 3, resize leaves the full map visible. Clear: after a shrink, tab visible or hidden, a current room fully visible before stays fully visible with its doors. Note: the brief's 'restore the full drawing' is met; this finding rests on the criterion wording.
+4. Locked door dialog number steppers (Lock Modifier, Custom Kit Modifier) are 28x15 and 28x12, stacked, and work by touch (tap changed 0 to -1). Fails: criterion 4, dialog controls about 44x44. Clear: under pointer coarse no tappable stepper in the dialog is below about 44x44 (enlarge or hide), and negative values can still be entered.
+
+Verified: web slnf tests UI 92/92 and service 422/422; three own mutations turned UI tests red; no horizontal overflow at 1024x768 and 1280x800; drag pans without page scroll; pinch 15-60; buttons and arrows redraw; hidden-tab resize repaints all shapes; listed buttons and measured dialog buttons at least 44px without overlap; Jint 4.18.1 (BSD-2-Clause, Acornima BSD-3-Clause, test project only) acceptable.
+
+Reviewer lockout: the revision is by an agent other than UI.
+
+### 2026-11-29: #285 retrospective: Mobile's revision must fix the four rejected behaviours at their shared causes and show base-versus-head browser evidence
+**Status:** Guidance for Mobile's revision following the Tester REJECT of 7b8e12b. The team practice at the end is recorded as proposed.
+**By:** lead
+**What:** #285 retrospective: Mobile's revision must fix the four rejected behaviours at their shared causes and show base-versus-head browser evidence
+**References:** #285, fc52533..7b8e12b, feature/285-tablet-layout, ui, tester, mobile
+**Why:** Retrospective on Tester's REJECT of #285 (author UI, locked out; revision: Mobile; reviewer: Tester). Facilitator: Lead, from the team records and a read of the diff. Lead did not rerun the browser checks.
+
+Facts: UI 92/92 and service 422/422 tests passed. Rejected for (1) blank new-adventure preview after play, (2) map collapse in narrow web windows (70px desktop and 20px touch at 390), (3) current room cut off after a shrink, (4) locked door dialog steppers 28x15 and 28x12 on touch.
+
+Root causes:
+1. keepRoomInView moves the page-global viewport offsets with no user action, and the preview shares #dotCanvas and those offsets. UI recorded that the offsets are global, but the preview was not checked after in-app navigation.
+2. .map-view may shrink to 0 (min-width: 0) while the menu cannot shrink and the row does not wrap. Widths below the tablet targets were not compared with base.
+3. showRequestedRoom is one-shot: the request is deleted on the first visible paint (even at full size) and is made only on the first drawing, so later shrinks are not checked.
+4. Touch CSS sizes host elements; Fluent number field steppers are in shadow DOM. Not every dialog was measured, and the CSS test checks rules, not rendered size.
+Common: verification followed the target viewports and the new behaviour, not the other consumers and sizes of changed shared code.
+
+Changes for the revision:
+- A canvas must not inherit another canvas's viewport: reset or hold viewport state per canvas. The preview shows the whole entrance room after play, also after pan, drag or zoom, with a regression test.
+- Give the map a usable minimum width (about 320px) from 390 to 900 with the menu wrapping or content scrolling; no horizontal overflow at 1024x768 and 1280x800. If the menu wraps on touch, the page must remain scrollable although the map takes touches.
+- After a shrink, tab visible or hidden, a current room fully visible before stays so with its doors. Follow the current room as it changes, ignore zero-size paints, and do not pull back a view the user panned away.
+- Steppers on coarse pointers about 44x44 or hidden; negative values still enterable by touch.
+- Verification: test each behaviour fix in MapScriptTests (fails on 7b8e12b); measure layout and control sizes in a real browser, shadow DOM included, at 390, 500, 700, 800, 900, 1024x768 and 1280x800 against base fc52533; state what was not verified.
+
+Team practice (proposed): when changing a shared element, global script state or a fixed size, list its consumers and check each, including widths below the target, against base.
+
+Item 3 stays required. Tester noted it rests on the wording "leaves the full map visible"; only Frank can narrow it.
+
+### 2026-11-29: #285 revision: map viewport is per canvas; a shrink keeps a visible current room (moving, then zooming out); menu wraps below a 320px map; locked door steppers 44px on touch
+**Status:** Covered by the Tester REJECT of ae93770 (see the "#285 re-review of 7b8e12b..ae93770: REJECT" entry below). Revision assigned to Core; Mobile is locked out. "Pending Tester review" is superseded. Item 2 (shrink keeps the current room) is out of scope per the Updated Agent Brief on #285; whether to keep it is awaiting Frank.
+**By:** mobile
+**What:** #285 revision: map viewport is per canvas; a shrink keeps a visible current room (moving, then zooming out); menu wraps below a 320px map; locked door steppers 44px on touch
+**References:** #285, 063a043, 735704d, feature/285-tablet-layout, tester, lead
+**Why:** Local commits on feature/285-tablet-layout, pending Tester review.
+1. Offsets and zoom are state of the canvas. Behaviour change against base and 7b8e12b: a new play board starts at the origin (then brings the current room in view if the map is under 800px), instead of keeping the pan of the board before.
+2. After a shrink, a current room that was entirely on the map with its doors stays so: minimal pan in whole squares, zooming out (not below 15px) if it no longer fits. A view moved off the room is left alone.
+3. The menu wraps below the map when less than 320px would be left. Under 740px with any coarse pointer the map is 60dvh high so the page can still be scrolled.
+4. Locked door dialog steppers are 44x44, side by side, minus first, on coarse pointers. The advisory card steppers were not changed.
+
+### 2026-11-29: #285 re-review of 7b8e12b..ae93770: REJECT (one required change: the locked door dialog shows both scrollbars on desktop and target viewports); earlier conditions 1, 2 and 4 cleared, condition 3 dropped by the issue's Updated Agent Brief
+**Status:** Current verdict for #285, at ae93770; supersedes the REJECT of 7b8e12b. UI and Mobile are locked out; revision assigned to Core. Whether to keep Mobile's out-of-scope shrink behaviour is awaiting Frank.
+**By:** tester
+**What:** #285 re-review of 7b8e12b..ae93770: REJECT (one required change: the locked door dialog shows both scrollbars on desktop and target viewports); earlier conditions 1, 2 and 4 cleared, condition 3 dropped by the issue's Updated Agent Brief
+**References:** #285, ae93770, 063a043, 735704d, 7b8e12b, fc52533, feature/285-tablet-layout, mobile, ui, lead
+**Why:** Verdict: REJECT #285 at ae93770 (revision by Mobile; reviewer Tester, independent). Whole change fc52533..ae93770 judged.
+
+Required change (1):
+1. Locked door dialog scrollbars. Requirement: dialogs fit the target landscape viewports and desktop web behaviour remains functional (Updated Agent Brief); web app must remain functional and working (Frank, 2026-11-28). Repro: headless Edge with classic scrollbars, /play/{id} with a locked door, Pick a Door, choose it, Open, at 1024x768, 1280x800, 1920x1080: .locked-door-dialog shows a vertical and a horizontal scrollbar (15px each) for 2px of overflow on each axis (754/752, 486/484) although the content fits; base fc52533 shows none. Cause: overflow-y:auto on .locked-door-dialog also makes x scroll, and the FluentGrid sticks out 2px. Introduced by UI in the first version; Tester missed it in the first review (headless hides scrollbars). Clearing: at those sizes with classic scrollbars, no scrollbar on either axis when the dialog is opened, no horizontal scrollbar in any phase; content taller than the max height still scrolls vertically with the footer reachable; touch steppers stay about 44x44.
+
+Earlier conditions: (1) preview after play: cleared (1024x768 touch, 1366x768 desktop, 390x800; after pan, drag, zoom, Back; regression test fails when the viewport is shared). (2) width 390-900: cleared (315px at 390 desktop with classic scrollbars, judged usable; 320px or more elsewhere; no horizontal overflow 390-900, 1024x768, 1280x800; page still scrolls by touch). (3) shrink keeps the room: the Updated Agent Brief (owner account, 2026-11-29T14:44Z, 4 minutes after the REJECT) puts it out of scope and says redraw only, so it is not required; the retrospective's "item 3 stays required" did not take that comment into account. Mobile's implementation passed the browser cases tried, with one race: a resize between the .NET room call and door call leaves a door cut off (reproduced by direct script calls). Not required unless Frank reinstates item 3; then it is a required change. Frank/coordinator to say whether to keep this out-of-scope behaviour. (4) steppers 44x44 on coarse pointers, negatives by tap and typing: cleared.
+
+Verified: web slnf UI 110/110, service 422/422; mutations (no shrink handling, shared viewport, old app.css) turn 7, 6 and 3 UI tests red; headless Edge, published base and head against throwaway MySQL and DAB.
+
+Advisories (not required): play tabs are 40px high on touch; pan is no longer kept across navigation, so a full-size map reopens at the origin; the locked door dialog does not fit 390px wide (same as base).
+
+Reviewer lockout: Mobile and UI are locked out of this artifact; the revision needs another agent (suggest Core, or a new UI specialist).
+
+### 2026-11-29: #285 status note: the 7b8e12b REJECT and the retrospective are superseded on item 3 (keep the current room in frame after a shrink)
+**Status:** Current. Applies to the entries "#285 review of fc52533..7b8e12b: REJECT" and "#285 retrospective" above, whose own Status lines predate this note.
+**By:** scribe (recording the coordinator's instruction)
+**What:** The 7b8e12b REJECT is superseded as the current verdict by the Tester REJECT of ae93770. Its item 3, and the retrospective's "Item 3 stays required" and related revision guidance, are superseded by the Updated Agent Brief on #285, which puts that behaviour out of scope. The brief (https://github.com/fboucher/2d6-dungeon-app/issues/285#issuecomment-7257535674) was posted from Frank's account and is marked AI-generated. Whether to keep Mobile's implementation of item 3 is awaiting Frank.
+**References:** #285, 7b8e12b, ae93770
+
+### 2026-11-29: #285 re-review of ae93770..164bc37: REJECT (dialog scrollbars cleared; the room-preserving shrink behaviour the latest Updated Agent Brief says to remove is still in the head, maintainer decision pending)
+**Status:** Current verdict for #285, at 164bc37; supersedes the REJECT of ae93770 (including that entry's "Current verdict" Status line). Dialog scrollbars cleared. The shrink behaviour per the 16:02Z Updated Agent Brief is outstanding; awaiting Frank's decision. UI, Mobile and Core are locked out.
+**By:** tester
+**What:** #285 re-review of ae93770..164bc37: REJECT (dialog scrollbars cleared; the room-preserving shrink behaviour the latest Updated Agent Brief says to remove is still in the head, maintainer decision pending)
+**References:** #285, 164bc37, ae93770, fc52533, feature/285-tablet-layout, core, mobile, ui
+**Why:** Verdict: REJECT #285 at 164bc37 (revision by Core; reviewer Tester, independent). Whole change fc52533..164bc37 judged.
+
+Cleared: the locked door dialog scrollbar item from ae93770. Headless Edge, classic 15px scrollbars: no scrollbar on either axis when opened at 1024x768, 1280x800, 1920x1080 (content 752x488, desktop and coarse pointer, also at 1.25/1.5 pixel ratio on the combinations tried); no horizontal overflow of the dialog content in any phase tried; tall content scrolls vertically, Close/Cancel stay reachable, final button works; steppers 44x44, negatives by tap. Forcing 10px padding brings the 2px/2px bars back. No regression from the padding at 390 to 2560 wide compared with 10px and base. UI 111/111, service 422/422; the new test fails with padding 10px or Spacing 4.
+
+Required change (1): the shrink behaviour. The Updated Agent Brief of 2026-11-29T16:02:15Z (comment 7258565625, owner account, marked AI-generated, posted before 164bc37) says in Out of scope: "remove the room-preserving shrink behavior." canvasTools.js still has it (keepRoomThroughShrink, here/seen tracking) and tests assert it; browser: shrinking 1920x1080 to 800x500 moves the offsets from [0,0] to [5,10]. A later triage comment (7258727596, 16:14:21Z, same account, AI-generated, posted during this review) sets needs-triage and asks the maintainer: pan/zoom to keep the room, or redraw only; and if kept, fix the race. It is not an answer. Clearing: either remove the behaviour (resize and tab show repaint all shapes without changing offsets or zoom because of a shrink; showRequestedRoom, the first view of a new board under 800px, is not named by the brief), or Frank decides to keep it, in which case fix the resize-between-room-and-door race or Frank explicitly accepts it. If Frank explicitly accepts the behaviour as it stands, no code change is left from this review and the verdict can be revisited at 164bc37.
+
+Working web app decision: no breakage seen from the shrink behaviour in the cases tried (the race was reproduced earlier only by direct script calls). The gap is against the latest brief, not against that decision.
+
+Other acceptance criteria: met by earlier evidence; the code behind them is unchanged since ae93770 (164bc37 changes only the dialog padding, a comment, a test and Core history).
+
+Lockout: UI, Mobile and now Core are locked out of this artifact under strict lockout; a further revision needs another agent or the maintainer's direction.
+
+### 2026-11-29: #285 retrospective (rejections of ae93770 and 164bc37): re-read timestamped issue comments before assigning, committing, posting and judging; check dialogs with visible scrollbars
+**Status:** Retrospective record. Action items and practices are proposed. The keep-or-remove decision on the shrink behaviour is awaiting Frank; code work is paused and UI, Mobile and Core are locked out. The current verdict is the Tester REJECT of 164bc37 (entry above).
+**By:** lead
+**What:** #285 retrospective (rejections of ae93770 and 164bc37): re-read timestamped issue comments before assigning, committing, posting and judging; check dialogs with visible scrollbars
+**References:** #285, ae93770, 164bc37, 7b8e12b, tester, core, mobile, ui, lead
+**Why:** Ceremony: Retrospective on Tester's second and third REJECT of #285. Facilitator: Lead, from decisions.md, the inbox, agent histories, lockouts.json, commit times and the issue comments. No participants were consulted live; no browser checks or tests were rerun. Times are UTC, 2026-11-29. The keep-or-remove decision on the shrink behaviour is Frank's and is pending; nothing here decides it. Action items and practices are proposed. No source, GitHub, commit or push changes.
+
+#### Facts
+- 14:40 first REJECT (7b8e12b) posted; item 3 required keeping the current room in frame after a shrink.
+- 14:44 first Updated Agent Brief (comment 7257535674, Frank's account, marked AI-generated) put that behaviour out of scope.
+- The coordinator sent Mobile to build it without re-reading the issue. Mobile committed at 15:23 (063a043, 735704d, ae93770). The Lead retrospective also said "Item 3 stays required" and did not take the brief into account. The 15:27 status comment listed the behaviour as pending review.
+- 15:58 second REJECT (ae93770): locked door dialog shows both scrollbars (2px per axis). Tester found the 14:44 brief; the comment says the coordinator missed it, calls the item not a requirement and asks Frank keep or remove. Core assigned the scrollbars.
+- 16:02 second Updated Agent Brief (7258565625): "remove the room-preserving shrink behavior". It also added a dialog overflow criterion.
+- 16:09 Core committed 164bc37 (scrollbars only). 16:10 the coordinator's status comment called the question open; the coordinator had not read the 16:02 brief and the revision did not address it.
+- 16:14 triage update from Frank's account (AI-generated) cites the "latest status" as saying the decision is open, and asks the maintainer: pan/zoom or redraw only, and if kept, fix the room/door race.
+- 16:25 third REJECT (164bc37): scrollbars cleared (UI 111/111, service 422/422); the one required change is the shrink behaviour against the 16:02 brief. UI, Mobile and Core are locked out; code work is paused.
+- Scrollbar defect: introduced by UI in the first version, missed in the first review because headless mode hid scrollbars; base shows none.
+- Not established: when Mobile and Core were spawned relative to the 14:44 and 16:02 briefs.
+
+#### Root causes
+1. Issue scope was treated as fixed after it was read once. Assignment, retrospective and status comments worked from the verdict and earlier comments; no step required a fresh read at those points. This happened twice.
+2. A verdict item that itself said it rested on an interpretation ("only Frank can narrow it") was assigned as required work without checking for an answer.
+3. The 16:10 comment restated an earlier state. The 16:14 triage then cited it, so the record now holds a brief saying remove and a later question asking which. Whether the question supersedes the brief is for Frank.
+4. Core was assigned only the scrollbars; the whole change was judged against the latest brief, so Core was locked out while its assigned fix passed. Three authors are now locked out.
+5. Scrollbars: the browser check ran in a mode that cannot show the defect (headless hides scrollbars), so passing layout checks did not cover it.
+
+#### What went well
+- Tester's second review found the 14:44 brief and corrected the record; the third caught the 16:02 brief.
+- The scrollbar fix was proven with a control run (old padding brings the bars back) and has a test.
+
+#### Changes (proposed)
+- Read all issue comments with timestamps (gh issue view 285 --json comments) at four points: before assigning work, before an author commits, before posting a status or verdict, and before a retrospective records guidance.
+- Every assignment and status comment names the newest owner brief or triage comment it was checked against (URL and time). A newer one found mid-task is sent to the working agent, or the status says it is not yet addressed.
+- Check each reviewer item against the newest brief before assigning it. Where they differ, or owner comments conflict, quote both, ask Frank and do not assign that item.
+- Layout and dialog checks use visible classic scrollbars (ignoreDefaultArgs: ['--hide-scrollbars']), include shadow-root scroll containers and every dialog phase, and compare with base. Reports state the browser mode.
+
+#### Action items
+1. Frank (pending, blocks #285): keep or remove the shrink behaviour; if kept, fix the room/door race or accept it explicitly.
+2. Frank/coordinator: if code must change, name who revises, since UI, Mobile and Core are locked out. If accepted as is, Tester can revisit the verdict at 164bc37.
+3. Coordinator: apply the re-read, brief citation and conflict rules from now, starting with a fresh read before acting on Frank's answer.
+4. Authors (next revision): re-read the issue before starting and before committing; report conflicts instead of building them.
+5. Tester and authors: visible-scrollbar checks for all further layout or dialog work.
