@@ -8,3 +8,9 @@
 ## Learnings
 
 <!-- Append new learnings below -->
+
+### 2026-11-28: #283 shared UI library (src/2d6-dungeon.UI)
+
+- Pages, layouts, dialogs, Routes and assets live in `2d6-dungeon.UI`; the web host keeps App.razor (the only render mode), About, Error and favicon. Asset URLs are `_content/2d6-dungeon.UI/...` with no leading slash. Tests in `2d6-dungeon.UI.Tests` enforce this. New projects go in both the `.sln` and `2d6-dungeon-web.slnf`.
+- Browser testing with playwright-core and headless Edge: `fluent-dialog` hosts have zero size (do not filter on `:visible`); FluentTextField and FluentNumberField commit on change, so press Tab after fill; compare against a published build of the base commit pointed at the same DAB to separate regressions from existing behaviour.
+- Existing behaviour seen in both base and head: navigating away within milliseconds of closing a dialog logs an `ObjectDisposedException` from Fluent's `ReturnFocusAsync`; DAB can need `docker start dab` after `compose up` (#303).

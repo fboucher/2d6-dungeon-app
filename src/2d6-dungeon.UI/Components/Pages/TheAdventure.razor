@@ -1,0 +1,30 @@
+﻿@page "/theadventure/{state}/{adventurerId?}"
+@using c5m._2d6Dungeon;
+
+
+<PageTitle>Adventure</PageTitle>
+
+@* An interactive router keeps this page when only the URL's parameters change, and the components
+   below read theirs once: each URL gets its own. *@
+@if (State == "new")
+{
+    <AdventureInit @key="(State, AdventurerId)" @bind-ParentAdventure="theAdventure" AutoSelectAdventurerId="@autoSelectAdventurerId"></AdventureInit>
+}
+else
+{
+    <AdventurePicker @key="State" @bind-ParentAdventure="theAdventure"></AdventurePicker>
+}
+
+@code{
+    [Parameter]
+    public required string State { get; set; }
+    [Parameter]
+    public string? AdventurerId { get; set; }
+    public Adventure? theAdventure;
+    private int? autoSelectAdventurerId;
+
+    protected override void OnParametersSet()
+    {
+        autoSelectAdventurerId = AdventurerId is not null ? int.Parse(AdventurerId) : null;
+    }
+}

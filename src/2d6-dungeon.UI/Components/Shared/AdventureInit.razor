@@ -1,0 +1,152 @@
+@using c5m._2d6Dungeon;
+@using c5m._2d6Dungeon.UI.Domain;
+@implements IDisposable
+@inject IJSRuntime BrowserScripts
+@inject ID6Service D6Service;
+@inject NavigationManager Navigation;
+
+
+<FluentLabel Typo="Typography.PageTitle">Adventure Initialization</FluentLabel>
+
+<FluentLabel>To create a new adventure you will need: </FluentLabel>
+
+<FluentStack Orientation="Orientation.Vertical">
+    <FluentCard>
+        <FluentHeader>Select or Create an Adventurer</FluentHeader>
+        @if (selectedAdventurer == null)
+        {
+            <AdventurerPicker @bind-ParentPlayer="selectedAdventurer" AutoSelectAdventurerId="@autoSelectAdventurerId"></AdventurerPicker>
+        }
+        else
+        {
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
+                <AdventurerCard @bind-Player="@(selectedAdventurer)"></AdventurerCard>
+                <FluentTextField Label="Adventure Name" @bind-Value="adventureName" Style="width: 100%;"></FluentTextField>
+            </FluentStack>
+        }
+    </FluentCard>
+
+    <FluentCard>
+        <FluentHeader>Create a new Dungeon</FluentHeader>
+        <FluentStack Orientation="Orientation.Vertical">
+            <p id="message"></p>
+            <FluentButton @onclick=RollDice Appearance="Appearance.Accent" disabled="@(!isStartDisable)">@actionLabel
+            </FluentButton>
+        </FluentStack>
+        <div style="padding:20px;">
+            @if (dResult != null)
+            {
+                <Dice face="@dResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
+                <Dice face="@dResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
+            }
+        </div>
+        <canvas id="dotCanvas" style="width: 300px; height: 300px;"></canvas>
+    </FluentCard>
+</FluentStack>
+
+
+<FluentStack Orientation="Orientation.Horizontal">
+    <FluentButton Appearance="Appearance.Accent" @onclick="StarGame" disabled="@isStartDisable">Start</FluentButton>
+</FluentStack>
+
+@code {
+
+    [Parameter] public Adventure? ParentAdventure { get; set; }
+
+    [Parameter] public EventCallback<Adventure> ParentAdventureChanged { get; set; }
+
+    [Parameter] public int? AutoSelectAdventurerId { get; set; }
+
+    private Adventure? betaAdventure;
+    
+    private Game.Adventurer? _selectedAdventurer;
+    public Game.Adventurer? selectedAdventurer
+    {
+        get => _selectedAdventurer;
+        set
+        {
+            _selectedAdventurer = value;
+            if (_selectedAdventurer != null && string.IsNullOrWhiteSpace(adventureName))
+            {
+                adventureName = $"{_selectedAdventurer.Name} adventure";
+            }
+        }
+    }
+    
+    private string adventureName = "";
+    private bool isStartDisable = true;
+    //private bool firstRender = true;
+    private DiceResult? dResult = null;
+    private string actionLabel = "Roll 2D6 to determine the Entrance of the dungeon";
+    private MappedRoom? entryRoom;
+    private int? autoSelectAdventurerId;
+
+    // The map canvas of the next page has the same ID, so this one stops drawing once it is gone.
+    private DetachableJSRuntime JSRuntime => scripts ??= new DetachableJSRuntime(BrowserScripts);
+    private DetachableJSRuntime? scripts;
+
+    public void Dispose() => JSRuntime.Detach();
+
+    protected override void OnInitialized()
+    {
+        autoSelectAdventurerId = AutoSelectAdventurerId;
+    }
+
+    private async Task StarGame()
+    {
+        betaAdventure = new Adventure();
+        betaAdventure.Adventurer = selectedAdventurer!;
+        betaAdventure.Name = string.IsNullOrWhiteSpace(adventureName) 
+            ? $"{selectedAdventurer!.Name} adventure" 
+            : adventureName;
+
+        // TODO: Improve reposition bottom center
+        entryRoom!.CoordX = 14;
+        entryRoom.CoordY = 20;
+
+        entryRoom.YouAreHere = true;
+
+        betaAdventure.Dungeon.AddRoom(entryRoom);
+        betaAdventure.AppendJournal("Entered the dungeon entrance room (Lobby).");
+
+        betaAdventure = await D6Service.AdventureSave(betaAdventure);
+        Navigation.NavigateTo($"play/{betaAdventure.Id}");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("onResize");
+        }
+    }
+
+
+    private async Task RollDice()
+    {
+        await MapTools.RefreshCanvas(JSRuntime);
+        dResult = DiceResult.Roll2Dice();
+
+        var startResult = Dungeon.StartDungeonLevel(dResult);
+        entryRoom = startResult.Room;
+        dResult = startResult.Dice;
+        entryRoom.IsLobby = true;
+        entryRoom.YouAreHere = true;
+
+        //TODO: hardcoded temporary
+        entryRoom.CoordX = 1;
+        entryRoom.CoordY = 2;
+
+        GameTurn.SetDungeonEntranceDoor(entryRoom, Direction.South, -1);
+        GameTurn.AssignExits(entryRoom, Direction.South);
+        await MapTools.DrawRoom(JSRuntime, entryRoom);
+
+        actionLabel = "Press the Start button to begin your adventure";
+        isStartDisable = false;
+    }
+
+    private async Task RenderCanvas()
+    {
+        await JSRuntime.InvokeVoidAsync("onResize");
+    }
+}

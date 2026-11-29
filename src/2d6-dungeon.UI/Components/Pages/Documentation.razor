@@ -1,0 +1,169 @@
+@page "/documentation"
+@page "/documentation/{*Slug:nonfile}"
+@using c5m._2d6Dungeon.UI.Domain
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Documentation@(currentDocument is not null ? $" - {currentDocument.Title}" : string.Empty)</PageTitle>
+
+<FluentLabel Typo="Typography.PageTitle">2D6 Dungeon Documentation</FluentLabel>
+
+@if (sections.Count > 0)
+{
+    <div class="documentation-shell">
+        <nav class="documentation-nav" aria-label="Documentation sections">
+            @* A new tree for every URL: a tree that outlives a navigation keeps the earlier selection
+               in the browser, because Selected is not rendered; only InitiallySelected is. *@
+            <FluentTreeView @key="shownUri" OnSelectedChange="OnTreeItemSelected">
+                @foreach (var section in sections)
+                {
+                    <FluentTreeItem Text="@section.Title"
+                                    IconStart="@section.Icon"
+                                    Expanded="true">
+                        @foreach (var document in section.Documents)
+                        {
+                            <FluentTreeItem Id="@document.Anchor"
+                                            Text="@document.Title"
+                                            Selected="@(document.Anchor == selectedAnchor)"
+                                            InitiallySelected="@(document.Anchor == selectedAnchor)"
+                                            IconStart="@(new Icons.Regular.Size16.Document())" />
+                        }
+                    </FluentTreeItem>
+                }
+            </FluentTreeView>
+        </nav>
+
+        <FluentCard class="documentation-content">
+            @if (currentDocument is not null)
+            {
+                <article class="documentation-article">
+                    @((MarkupString)currentDocument.Html)
+                </article>
+            }
+        </FluentCard>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Slug { get; set; }
+
+    private readonly Dictionary<string, DocumentationArticle> documentsByAnchor = new();
+    private readonly List<DocumentationSection> sections = [];
+    private string? selectedAnchor;
+    private DocumentationArticle? currentDocument;
+    private string? shownUri;
+    private bool scrollToTop;
+
+    // Maps a documentation article's anchor to the navigation section it belongs to.
+    // Anchors that are not listed here are grouped under a fallback "More" section.
+    private static readonly (string Title, Icon Icon, string[] Anchors)[] SectionDefinitions =
+    [
+        ("Overview", new Icons.Regular.Size16.Home(), ["home"]),
+        ("Creating Your Adventurer", new Icons.Regular.Size16.PersonAdd(), ["creating-your-adventurer"]),
+        ("Exploring the Dungeon", new Icons.Regular.Size16.Map(), ["dungeon-map-interface", "dungeon-map-navigation", "picking-a-door", "new-room-wizard", "positioning-custom-rooms", "saving-dungeon-progress"]),
+        ("Combat", new Icons.Regular.Size16.Shield(), ["combat-overview", "combat-initiative", "combat-turns", "combat-fatigue-shift", "combat-health-resolution"]),
+    ];
+
+    protected override void OnInitialized()
+    {
+        foreach (var article in DocumentationContent.Load())
+        {
+            documentsByAnchor[article.Anchor] = article;
+        }
+
+        BuildSections();
+    }
+
+    protected override void OnParametersSet()
+    {
+        var anchor = string.IsNullOrWhiteSpace(Slug) ? null : Slug.ToLowerInvariant();
+
+        if (anchor is null || !documentsByAnchor.ContainsKey(anchor))
+        {
+            anchor = documentsByAnchor.Keys.FirstOrDefault();
+        }
+
+        selectedAnchor = anchor;
+        currentDocument = anchor is not null && documentsByAnchor.TryGetValue(anchor, out var document)
+            ? document
+            : null;
+
+        // The router keeps the layout's scroll position, so a newly reached article has to be
+        // scrolled back to its top. A URL with a fragment names its own position.
+        if (Navigation.Uri != shownUri)
+        {
+            shownUri = Navigation.Uri;
+            scrollToTop = !shownUri.Contains('#');
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!scrollToTop)
+        {
+            return;
+        }
+
+        scrollToTop = false;
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/2d6-dungeon.UI/Components/Pages/Documentation.razor.js");
+            await module.InvokeVoidAsync("scrollContentToTop");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The user left the app while the page was rendering: nothing to scroll.
+        }
+    }
+
+    private void BuildSections()
+    {
+        var assignedAnchors = new HashSet<string>();
+
+        foreach (var (title, icon, anchors) in SectionDefinitions)
+        {
+            var documents = anchors
+                .Where(documentsByAnchor.ContainsKey)
+                .Select(a => documentsByAnchor[a])
+                .ToList();
+
+            if (documents.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var anchor in anchors)
+            {
+                assignedAnchors.Add(anchor);
+            }
+
+            sections.Add(new DocumentationSection(title, icon, documents));
+        }
+
+        var remaining = documentsByAnchor.Keys
+            .Where(anchor => !assignedAnchors.Contains(anchor))
+            .Select(anchor => documentsByAnchor[anchor])
+            .ToList();
+
+        if (remaining.Count > 0)
+        {
+            sections.Add(new DocumentationSection("More", new Icons.Regular.Size16.Folder(), remaining));
+        }
+    }
+
+    private void OnTreeItemSelected(FluentTreeItem item)
+    {
+        // The tree also reports the item that loses the selection; only a newly selected one is a click.
+        if (!item.Selected || item.Id is null || !documentsByAnchor.ContainsKey(item.Id))
+        {
+            return;
+        }
+
+        Navigation.NavigateTo($"/documentation/{item.Id}");
+    }
+
+    private sealed record DocumentationSection(string Title, Icon Icon, List<DocumentationArticle> Documents);
+}

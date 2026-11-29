@@ -1,6 +1,8 @@
 using Microsoft.FluentUI.AspNetCore.Components;
 using c5m._2d6Dungeon.web.Components;
 using c5m._2d6Dungeon;
+using c5m._2d6Dungeon.UI;
+using c5m._2d6Dungeon.UI.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +13,10 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
     
 builder.Services.AddFluentUIComponents();
+
+// What the shared UI library needs from its host.
+builder.Services.AddSingleton(new HostInfo(AppVersion.From(typeof(Program).Assembly)));
+builder.Services.AddSingleton(new RouteAssemblies([typeof(Program).Assembly]));
 
 builder.Services.AddHttpClient<D6Service>(client =>
 {
@@ -36,6 +42,7 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AddAdditionalAssemblies(typeof(Routes).Assembly);
 
 app.Run();

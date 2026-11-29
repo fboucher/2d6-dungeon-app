@@ -9,6 +9,7 @@ COPY ["global.json", "./"]
 COPY ["2d6-dungeon-web-client/2d6-dungeon-web-client.csproj", "2d6-dungeon-web-client/"]
 COPY ["2d6-dungeon.Core/2d6-dungeon.Core.csproj", "2d6-dungeon.Core/"]
 COPY ["2d6-dungeon.Storage.Http/2d6-dungeon.Storage.Http.csproj", "2d6-dungeon.Storage.Http/"]
+COPY ["2d6-dungeon.UI/2d6-dungeon.UI.csproj", "2d6-dungeon.UI/"]
 COPY ["ServiceDefaults/ServiceDefaults.csproj", "ServiceDefaults/"]
 
 # Restore dependencies
