@@ -5,6 +5,7 @@
       "2d6-dungeon-service.Tests\\2d6-dungeon-service.Tests.csproj",
       "2d6-dungeon-web-client\\2d6-dungeon-web-client.csproj",
       "2d6-dungeon.Core\\2d6-dungeon.Core.csproj",
+      "2d6-dungeon.Mobile.Tests\\2d6-dungeon.Mobile.Tests.csproj",
       "2d6-dungeon.Storage.Http\\2d6-dungeon.Storage.Http.csproj",
       "2d6-dungeon.Storage.Sql\\2d6-dungeon.Storage.Sql.csproj",
       "2d6-dungeon.UI.Tests\\2d6-dungeon.UI.Tests.csproj",

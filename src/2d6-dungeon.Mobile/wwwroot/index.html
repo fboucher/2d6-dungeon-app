@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2D6 Dungeon</title>
+    <base href="/" />
+    <link rel="stylesheet" href="_content/2d6-dungeon.UI/app.css" />
+    <link rel="stylesheet" href="2d6-dungeon.Mobile.styles.css" />
+    <link rel="icon" href="data:," />
+</head>
+
+<body>
+    <div id="app"><span id="app-loading">Loading...</span></div>
+
+    <!-- The app starts Blazor itself once the page has loaded -->
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script src="startup.js"></script>
+    <script src="fluentEchoes.js"></script>
+    <!-- Set the default theme -->
+    <script src="_content/Microsoft.FluentUI.AspNetCore.Components/js/loading-theme.js" type="text/javascript"></script>
+    <loading-theme storage-name="theme"></loading-theme>
+    <script src="_content/2d6-dungeon.UI/scripts/canvasTools.js"></script>
+    <script src="_content/2d6-dungeon.UI/scripts/diceAnimation.js"></script>
+</body>
+
+</html>
