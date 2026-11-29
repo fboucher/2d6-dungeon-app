@@ -553,6 +553,136 @@ body.dungeon-theme fluent-button {
     }
 }
 
+/* ============================================
+   DUNGEON MAP AND PLAY SCREEN
+   ============================================ */
+/* The map is 800 by 800 pixels, less where the window cannot hold that. The script follows the
+   size given here: the canvas must not get a size from anywhere else. */
+.map-view {
+    position: relative;
+    /* Beside the menu while 320px are left for the map; below that the menu wraps under it. */
+    flex: 1 1 320px;
+    max-width: 800px;
+    min-width: min(320px, 100%);
+}
+
+canvas.map-canvas {
+    display: block;
+    width: 100%;
+    /* 86px of header and footer, and the padding of the content. A web view that does not know
+       dvh keeps the first height. */
+    height: clamp(240px, calc(100vh - 102px), 800px);
+    height: clamp(240px, calc(100dvh - 102px), 800px);
+    /* A finger on the map moves the map, not the page. */
+    touch-action: none;
+}
+
+.map-menu {
+    flex-shrink: 0;
+}
+
+/* Under 740px the menu is below a map as wide as the page. A finger on the map does not scroll the
+   page, so the map leaves part of the screen to scroll with. */
+@media (max-width: 739.98px) and (any-pointer: coarse) {
+    canvas.map-canvas {
+        height: clamp(240px, 60vh, 800px);
+        height: clamp(240px, 60dvh, 800px);
+    }
+}
+
+/* The locked door dialog grows with its dice rolls: it scrolls before it outgrows the window.
+   240px are the title, the footer and the margins of the dialog. */
+.locked-door-dialog {
+    max-height: calc(100vh - 240px);
+    max-height: calc(100dvh - 240px);
+    overflow-y: auto;
+}
+
+/* Landscape tablets: the two fighters stay side by side, the reference card goes below them. */
+@media (max-width: 1100px) {
+    .combat-cards {
+        flex-wrap: wrap !important;
+    }
+
+        .combat-cards > .combat-adventurer {
+            flex: 1 1 480px;
+            min-width: 0;
+        }
+
+        .combat-cards > .combat-creature {
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
+        .combat-cards > .combat-reference {
+            flex: 1 1 100%;
+            order: 1;
+        }
+}
+
+/* Touch screens: controls of the play screen and of dialogs are at least 44 by 44 pixels. */
+@media (pointer: coarse) {
+    /* No zoom on a double tap; the page still scrolls and pinches. */
+    .play-board,
+    fluent-dialog {
+        touch-action: manipulation;
+    }
+
+    .play-board fluent-button, .play-board button,
+    fluent-dialog fluent-button, fluent-dialog button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .play-board fluent-text-field, .play-board fluent-number-field, .play-board fluent-search,
+    .play-board fluent-select, .play-board fluent-combobox,
+    fluent-dialog fluent-text-field, fluent-dialog fluent-number-field, fluent-dialog fluent-search,
+    fluent-dialog fluent-select, fluent-dialog fluent-combobox {
+        --base-height-multiplier: 11;
+    }
+
+    .play-board fluent-option, .play-board fluent-radio,
+    fluent-dialog fluent-option, fluent-dialog fluent-radio {
+        min-height: 44px;
+        align-items: center;
+    }
+
+    .shift-buttons {
+        min-width: 44px;
+    }
+
+    .map-pad {
+        min-width: max-content;
+    }
+
+    .map-menu {
+        min-width: 300px;
+    }
+
+    /* The steppers of a number field are in its shadow root, about 28px by 14px and one above the
+       other. In the locked door dialog they sit side by side, minus first. They stay on screen
+       because a numeric keyboard may have no minus sign. */
+    .locked-door-dialog fluent-number-field {
+        width: 180px !important;
+    }
+
+    .locked-door-dialog fluent-number-field::part(controls) {
+        display: flex;
+        flex-direction: row-reverse;
+        opacity: 1;
+    }
+
+    .locked-door-dialog fluent-number-field::part(step-up),
+    .locked-door-dialog fluent-number-field::part(step-down) {
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
 /* New room wizard: keep the step content inside the wizard and scroll it when it is long,
    so it never spills over the Previous/Next/Finish buttons. */
 fluent-dialog .fluent-wizard.new-room-wizard[position="left"] {

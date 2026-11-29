@@ -95,6 +95,15 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
         renderer.DispatchEventAsync(
             Elements("fluent-button").First()["onclick"].AttributeEventHandlerId, null, new MouseEventArgs()));
 
+    /// <summary>Clicks the button that has this title.</summary>
+    public Task Click(string title) => renderer.Dispatcher.InvokeAsync(() =>
+    {
+        var button = Elements("fluent-button").Single(attributes =>
+            attributes.TryGetValue("title", out var value) && Equals(value.AttributeValue, title));
+
+        return renderer.DispatchEventAsync(button["onclick"].AttributeEventHandlerId, null, new MouseEventArgs());
+    });
+
     public async ValueTask DisposeAsync()
     {
         await renderer.DisposeAsync();

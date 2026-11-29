@@ -27,3 +27,10 @@
 
 - Canvas hash comparisons are noisy in headless Edge (1 to 2 pixels, delta 1, on base too). Compare pixels over repeated runs before treating a hash difference as a defect.
 - For a body moved to a new component, diff the old file against the new one directly; the review then covers only the intended changes.
+
+### 2026-11-29: #285 narrow revision: removed the room-preserving shrink (Frank: "remove")
+
+- A resize only repaints: `redrawMap` never changes `canvas.map` offsets or zoom, except to answer a pending `keepRoomInView` request (first view of a play board under 800px, which waits while the map is hidden). `here` and `seen` are gone.
+- To prove tests fail on the old code, `git archive` the old head into the scratchpad, copy the new test files in and run `dotnet test` there; the working tree stays untouched.
+- Browser measurement: compose project with an override (own container names and ports, `MYSQL_DATABASE=db2d6`), published head and base on separate ports, scripts in `.squad/.scratch/lead-285/`. At 1920x1080 to 800x500 the entrance room leaves the map without moving the view; that is the decided behaviour.
+- Never put a bare `cat > file` without input in a shell command: it waits on stdin and the whole command hangs.
