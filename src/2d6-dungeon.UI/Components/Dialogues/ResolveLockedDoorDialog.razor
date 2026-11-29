@@ -6,7 +6,9 @@
 @inject IToastService ToastService
 
 
-<div class="locked-door-dialog" style="min-width: 600px; padding: 10px;">
+@* The grid below reaches 4px per Spacing step outside its parent: with less padding than that,
+   the dialog shows scrollbars. *@
+<div class="locked-door-dialog" style="min-width: 600px; padding: 12px;">
     <!-- Header -->
     <FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Style="margin-bottom: 20px;">
         <FluentLabel Typo="Typography.H3">Resolve Locked Door (@Content.Direction)</FluentLabel>

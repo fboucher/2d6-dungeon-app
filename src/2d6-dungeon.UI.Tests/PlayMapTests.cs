@@ -107,6 +107,21 @@ public class PlayMapTests
         Assert.Contains("opacity: 1;", Rule(touch, ".locked-door-dialog fluent-number-field::part(controls)"));
     }
 
+    // The dialog scrolls, and a FluentGrid reaches 4px per Spacing step outside its parent. Padding
+    // smaller than that gives the dialog a scrollbar on both axes where scrollbars take room.
+    [Fact]
+    public void The_locked_door_dialog_pads_the_overhang_of_its_grid()
+    {
+        var dialog = File.ReadAllText(
+            Path.Combine(UiSources.Library, "Components", "Dialogues", "ResolveLockedDoorDialog.razor"));
+
+        var padding = Regex.Match(dialog, @"class=""locked-door-dialog"" style=""[^""]*\bpadding: (\d+)px;");
+        var spacing = Regex.Match(dialog, @"<FluentGrid Spacing=""(\d+)""");
+        Assert.True(padding.Success);
+        Assert.True(spacing.Success);
+        Assert.True(int.Parse(padding.Groups[1].Value) >= 4 * int.Parse(spacing.Groups[1].Value));
+    }
+
     private static string StyleSheet() =>
         File.ReadAllText(Path.Combine(UiSources.WebRoot, "app.css")).ReplaceLineEndings("\n");
 
