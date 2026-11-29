@@ -651,3 +651,31 @@ Lockout: UI, Mobile and now Core are locked out of this artifact under strict lo
 3. Coordinator: apply the re-read, brief citation and conflict rules from now, starting with a fresh read before acting on Frank's answer.
 4. Authors (next revision): re-read the issue before starting and before committing; report conflicts instead of building them.
 5. Tester and authors: visible-scrollbar checks for all further layout or dialog work.
+
+### 2026-11-29: #285: remove the room-preserving shrink behaviour; a resize only repaints the map.
+**Status:** Current decision (Frank). Resolves the "awaiting Frank" and "pending" keep-or-remove notes on earlier #285 entries, including retrospective action item 1 (and the choice of reviser in item 2). Revision assigned to Lead; review by Tester.
+**By:** Frank
+**What:** #285: remove the room-preserving shrink behaviour; a resize only repaints the map.
+**References:** #285
+**Why:** Frank, 2026-11-29, answering the coordinator's remove / keep and fix / keep as is question: "remove". A shrink repaints all shapes without moving or zooming the view. This agrees with the 16:02Z Updated Agent Brief and answers the 16:14Z triage question. Revision assigned to Lead (UI, Mobile and Core locked out); Tester reviews.
+
+### 2026-11-29: #285 review of 5991541..d5a8313: APPROVE (whole change fc52533..d5a8313); a resize only repaints the map
+**Status:** Current and final verdict for #285, at d5a8313; supersedes the earlier REJECTs of 7b8e12b, ae93770 and 164bc37 (including their "Current verdict" Status lines). Lockout cleared.
+**By:** tester
+**What:** #285 review of 5991541..d5a8313: APPROVE (whole change fc52533..d5a8313); a resize only repaints the map
+**References:** #285, d5a8313, 164bc37, fc52533, #302, feature/285-tablet-layout, lead
+**Why:** Verdict: APPROVE #285 at d5a8313 (revision by Lead; reviewer Tester, independent). Whole change fc52533..d5a8313. Supersedes the REJECT of 164bc37. Issue comments re-read at the start and just before this verdict: newest is the 18:08:12Z status; the 16:02:15Z Updated Agent Brief and the 17:47:46Z decision ("remove") govern and agree. No required change.
+
+Cleared: the room-preserving shrink behaviour is gone (keepRoomThroughShrink, here/seen; no remaining references). Headless Edge, published head, 48 shrink steps (1280x800, 1024x768, 800x500, 390x600; map tab visible and hidden; plain and panned on desktop and touch; zoomed and dragged away on touch): offsets and zoom unchanged, identical shapes and painted wall rectangles, canvas resolution follows the size. Control with the 164bc37 script: 22 mismatching steps. In a scratch copy, the old script fails 9 of 110 UI tests; not repainting shapes fails 23.
+
+showRequestedRoom (first view of a play board under 800px): accepted. It is initial positioning, not a response to a shrink: the request is deleted at the first visible paint. Browser: room and doors whole on first view at sizes from 390x800 to 1366x768, view unchanged by later shrink, grow back. A request pending on a hidden map is applied when first shown (unit test only).
+
+Acceptance (16:02Z brief): rechecked in browser: widths 390 to 900 (map 330px or more, no horizontal overflow, also 1024x768 and 1280x800); entrance preview whole after play, pan, drag, shrunk play, Back and after a further shrink (regression test present); drag, pinch (15 and 60 limits), buttons and arrow keys, page scroll stays at 0 during touch. Relied on earlier evidence because the code is unchanged since 164bc37 (d5a8313 touches only canvasTools.js removal, map tests, Lead history): arrow keys in form fields (also unit tests), touch targets and locked door steppers, locked door dialog without scrollbars, cards and dialogs fitting, desktop web behaviour.
+
+Tests at d5a8313 (Windows): UI 110/110, service 422/422.
+
+First-run failure Lead saw: pre-existing and unrelated, same cause as #302. Core and service tests are unchanged fc52533..d5a8313. GameTurnTests sets the static DiceResult.RollDie (5 first, then 2) while DiceResultTests runs in parallel; Lead's log shows OneDiceOne got 5 where it expected 4, and the GameTurn test got 22 where it expected 52, in the same run: one collision, two failures. Not reproduced in 30 service-test runs on fc52533. #302's brief already covers DiceResultTests and GameTurnTests; the OneDiceOne name is another instance.
+
+Advisories (not required): play tabs 40px high on touch; pan not kept across navigation; locked door dialog does not fit 390px wide (as base); after a shrink the current room can be off the map (decided behaviour).
+
+Not verified: physical tablet, Android emulator for this revision, iOS/Safari, Firefox, MAUI, Aspire AppHost, Linux, GitHub Actions, widths below 390.

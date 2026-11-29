@@ -87,7 +87,7 @@
         "src/2d6-dungeon.UI/**",
         "src/2d6-dungeon.UI.Tests/**"
       ],
-      "state": "author-locked",
+      "state": "cleared",
       "lockedAuthors": [
         "ui",
         "mobile",
@@ -96,7 +96,8 @@
       "reviewer": "tester",
       "reason": "Updated Agent Brief 7258565625 requires removing the room-preserving shrink behaviour. Clearing: a shrink repaints all shapes without moving or zooming the view (showRequestedRoom not named); or Frank decides to keep it and the room/door resize race is fixed or explicitly accepted",
       "overrides": [],
-      "updatedAt": "2026-11-29T16:25:37.591Z"
+      "updatedAt": "2026-11-29T18:30:06.704Z",
+      "successor": "lead"
     }
   ]
 }

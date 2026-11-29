@@ -38,3 +38,10 @@
 - A control run proves a CSS fix: force the old value in the same page (10px padding) and compare with the new one and with base.
 - `hasTouch: true` without `isMobile` gives a coarse pointer and keeps classic scrollbars.
 - Scripts in `.squad/.scratch/tester-285/r3/` (own compose override on ports 3395/5395, state reset between dialog runs).
+
+### 2026-11-29: #285 review of d5a8313: APPROVE (shrink behaviour removed)
+
+- To prove "repaint only", compare offsets, zoom, shape args and painted wall rects before and after each shrink, and run the same script with the old `canvasTools.js` served through `page.route` as a control.
+- Two dice tests failing in one run are one collision on static `DiceResult.RollDie` (#302); the wrong values in the log show which lambda was active. Windows rarely reproduces it (0 of 30).
+- A `git archive` build of the service tests needs `database/` besides `src/`.
+- The local database stack is `src/docker-compose.yml`; export `MYSQL_ROOT_PASSWORD` and `MYSQL_DATABASE=db2d6`, override container names and ports. The web project is `src/2d6-dungeon-web-client`. Scripts in `.squad/.scratch/tester-285/r4/`.
