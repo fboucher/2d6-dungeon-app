@@ -63,3 +63,11 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-02: #286 tests and review of ba0cd54..7b72f02: REJECT (browser oversize message)
+
+- Tests in `2d6-dungeon-service.Tests` (SaveFileKit, ImportTargets: one test body runs on in-memory SQLite, temp-file SQLite and FakeDataApi). Mutation driver `.squad/.scratch/tester-286/mutate.py` runs on a copy (`copy/`), 58 mutations, all killed but R29.
+- The Bash tool rewrites `\n` in heredocs; write scripts with the Write/Edit tools. Python replace calls with backslashes in a heredoc corrupt the file.
+- Device: `adb -s emulator-5586`, `tapname` helper dumps uiautomator and taps by text (scrolls the SAF list); CDP via `cdp.mjs` copied from tester-284. Debug APK needs `-p:EmbedAssembliesIntoApk=true`; builds take 7 minutes with other work running and cause "System UI isn't responding" on the emulator.
+- Browser without Docker: the ui-286 `fakedab.mjs` (port copied to 5299) + `dotnet run --no-build --no-launch-profile` of the web client with `services__dab__http__0`, Edge via playwright-core from ui-286/node_modules. Stop only the PIDs listening.
+- Blazor InputFile `OpenReadStream(max)` throws its own message above max: check what the player sees for oversize files in the browser, not only in unit tests.
