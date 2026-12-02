@@ -202,6 +202,47 @@ public class SaveTransferTests
         Assert.NotSame(before, Assert.Single(await page.Components<InputFile>()));
     }
 
+    [Theory]
+    [InlineData(SaveBundleReader.MaxFileBytes + 1L)]
+    [InlineData(21L * 1024 * 1024)]
+    [InlineData(30L * 1024 * 1024)]
+    public async Task A_browser_file_over_the_limit_gets_the_message_of_the_reader_not_that_of_blazor(long size)
+    {
+        await using var page = new ComponentHost<Settings>();
+        page.Files.CanPickFromCode = false;
+        await page.Render();
+        var input = Assert.Single(await page.Components<InputFile>());
+
+        var file = new SizedBrowserFile("big.json", size);
+        await page.Invoke(() => input.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
+
+        var markup = await page.Markup();
+        Assert.Contains("The file is larger than 20 MB, so it is not a 2d6 Dungeon save file. Nothing was imported.", markup);
+        Assert.DoesNotContain("exceeds the maximum", markup);
+        Assert.Empty(page.Importer.Bundles);
+        Assert.False(file.WasOpened);
+    }
+
+    [Fact]
+    public async Task A_browser_file_of_exactly_the_limit_is_still_imported()
+    {
+        await using var page = new ComponentHost<Settings>();
+        page.Files.CanPickFromCode = false;
+        await page.Render();
+        var input = Assert.Single(await page.Components<InputFile>());
+
+        // A real save, padded with white space (which JSON ignores) to exactly 20 MB.
+        var save = await SaveFile();
+        var bytes = new byte[SaveBundleReader.MaxFileBytes];
+        Array.Fill(bytes, (byte)' ');
+        save.CopyTo(bytes, 0);
+        var file = new SizedBrowserFile("limit.json", bytes.Length, bytes);
+        await page.Invoke(() => input.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
+
+        Assert.Single(page.Importer.Bundles);
+        Assert.Contains("Imported 1 adventurer and 1 adventure.", await page.Markup());
+    }
+
     [Fact]
     public async Task The_adventure_picker_exports_the_adventure_of_its_row_and_loads_the_list_after_an_import()
     {
@@ -302,5 +343,26 @@ public class SaveTransferTests
 
         public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) =>
             new MemoryStream(bytes);
+    }
+
+    /// <summary>Like Blazor's file: it refuses to open more than the size it is given, with Blazor's own message.</summary>
+    private sealed class SizedBrowserFile(string name, long size, byte[]? bytes = null) : IBrowserFile
+    {
+        public bool WasOpened { get; private set; }
+        public string Name => name;
+        public DateTimeOffset LastModified => DateTimeOffset.UnixEpoch;
+        public long Size => size;
+        public string ContentType => "application/json";
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
+        {
+            WasOpened = true;
+            if (size > maxAllowedSize)
+            {
+                throw new IOException($"Supplied file with size {size} bytes exceeds the maximum of {maxAllowedSize} bytes.");
+            }
+
+            return new MemoryStream(bytes ?? new byte[size]);
+        }
     }
 }

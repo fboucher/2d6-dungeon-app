@@ -66,10 +66,32 @@ else
             return;
         }
 
-        // One byte over the limit, so that the reader refuses the file with its own message.
-        var allowed = SaveBundleReader.MaxFileBytes + 1L;
-        await Import(new PickedFile(browserFile.Name, browserFile.Size,
-            _ => Task.FromResult(browserFile.OpenReadStream(allowed))));
+        await Import(new PickedFile(browserFile.Name, browserFile.Size, _ => Task.FromResult(OpenBrowserFile(browserFile))));
+    }
+
+    /// <summary>
+    /// Blazor refuses to open a file larger than the size it is given, with its own message, so a file over the
+    /// limit is not opened at all (nothing of it is sent to the server). The reader gets a stream that only reports
+    /// the size and refuses the file with its own message. A file of exactly the limit is opened and read.
+    /// </summary>
+    private static Stream OpenBrowserFile(IBrowserFile file) =>
+        file.Size > SaveBundleReader.MaxFileBytes
+            ? new SizeOnlyStream(file.Size)
+            : file.OpenReadStream(SaveBundleReader.MaxFileBytes);
+
+    /// <summary>An empty, seekable stream that reports a given length.</summary>
+    private sealed class SizeOnlyStream(long length) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => length;
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => 0;
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     private async Task Import(PickedFile file)
