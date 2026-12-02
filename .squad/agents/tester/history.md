@@ -71,3 +71,10 @@
 - Device: `adb -s emulator-5586`, `tapname` helper dumps uiautomator and taps by text (scrolls the SAF list); CDP via `cdp.mjs` copied from tester-284. Debug APK needs `-p:EmbedAssembliesIntoApk=true`; builds take 7 minutes with other work running and cause "System UI isn't responding" on the emulator.
 - Browser without Docker: the ui-286 `fakedab.mjs` (port copied to 5299) + `dotnet run --no-build --no-launch-profile` of the web client with `services__dab__http__0`, Edge via playwright-core from ui-286/node_modules. Stop only the PIDs listening.
 - Blazor InputFile `OpenReadStream(max)` throws its own message above max: check what the player sees for oversize files in the browser, not only in unit tests.
+
+### 2026-12-02: #286 re-review of ad60f8a: APPROVE
+
+- Oversize browser file fix verified in headless Edge: count websocket `framesent` bytes per import to prove nothing large is uploaded (about 300 bytes for 21/30 MB, 21 MB for exactly 20 MB). Scripts `.squad/.scratch/tester-286/web/w3.mjs` to `w5.mjs`.
+- A fake of `IBrowserFile` must enforce `maxAllowedSize`; mutating the component on a copy (old max+1, `>=`, zero length, always open) killed the new tests every time.
+- `setInputFiles([])` or a chooser `setFiles([])` fires a change with no file; `args.File` throws "No file was supplied" (pre-existing). Real cancel on the fresh keyed input fires no change.
+- Docker daemon still down: web stack items stay UNMET; fakedab stands in for ids and size limits.
