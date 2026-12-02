@@ -1,0 +1,18 @@
+@page "/about"
+
+@* Each host has its own /about page over the shared content (docs/adr/0002-shared-ui-library.md).
+   This one keeps the default layout, so the menu stays available on a tablet. *@
+
+<AboutContent>
+    <Edition>
+        <h2 style="margin-top: 0;">Offline beta</h2>
+        <p>
+            This app is a beta. It plays without a network connection; only the links to websites need one.
+        </p>
+        <p>
+            Your adventurers and adventures are stored on this device. Uninstalling the app or clearing its data
+            removes them from the device. If Android backup is on, they may be restored when you reinstall the app.
+            What you type in Notes and Journal is kept when the adventure is saved.
+        </p>
+    </Edition>
+</AboutContent>

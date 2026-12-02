@@ -80,6 +80,17 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
             .Select(attributes => attributes["value"].AttributeValue?.ToString() ?? string.Empty)
             .ToList());
 
+    /// <summary>The text and static markup on the screen, in the order of the page.</summary>
+    public Task<string> Markup() => renderer.Dispatcher.InvokeAsync(() => string.Concat(
+        Walk(componentId!.Value)
+            .Select(node => node.Frames[node.Index])
+            .Select(frame => frame.FrameType switch
+            {
+                RenderTreeFrameType.Text => frame.TextContent,
+                RenderTreeFrameType.Markup => frame.MarkupContent,
+                _ => string.Empty,
+            })));
+
     /// <summary>Types over the value of an element, and reports it as a browser does.</summary>
     public Task Type(string element, string current, string text) => renderer.Dispatcher.InvokeAsync(() =>
     {

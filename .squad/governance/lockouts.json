@@ -98,6 +98,23 @@
       "overrides": [],
       "updatedAt": "2026-11-29T18:30:06.704Z",
       "successor": "lead"
+    },
+    {
+      "subject": "issue-284",
+      "paths": [
+        "src/2d6-dungeon.Mobile/**",
+        "src/2d6-dungeon.Mobile.Tests/**",
+        "src/2d6-dungeon.UI/Components/Shared/AboutContent.razor"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile"
+      ],
+      "reviewer": "tester",
+      "reason": "682ca37: (1) tablet-profile Android criterion unmet; clears with a run on an API 31+ tablet AVD, Frank's Android 12 tablet, or Frank accepting the resized AVD. (2) ADR 0002 section 5 unverified WebView 84-123 item unresolved; clears with tests or an amendment/waiver by Frank or Lead. (3) mobile About text wrongly says uninstall removes saves; clears with corrected wording approved by Frank.",
+      "overrides": [],
+      "updatedAt": "2026-11-30T01:17:54.592Z",
+      "successor": "ui"
     }
   ]
 }

@@ -679,3 +679,139 @@ First-run failure Lead saw: pre-existing and unrelated, same cause as #302. Core
 Advisories (not required): play tabs 40px high on touch; pan not kept across navigation; locked door dialog does not fit 390px wide (as base); after a shrink the current room can be off the map (decided behaviour).
 
 Not verified: physical tablet, Android emulator for this revision, iOS/Safari, Firefox, MAUI, Aspire AppHost, Linux, GitHub Actions, widths below 390.
+
+### 2026-11-29: #284: app "2D6 Dungeon", ID com.fboucher.dungeon2d6, minimum Android 12, landscape lock, iOS moved to a follow-up issue; DR Games permission is held.
+**Status:** Current decision (Frank). iOS criteria moved to #309. Resolves the earlier open questions on app name, bundle ID, minimum Android version, the #284 iOS criterion and DR Games permission. Distribution channel and signing remain undecided.
+**By:** Frank
+**What:** #284: app "2D6 Dungeon", ID com.fboucher.dungeon2d6, minimum Android 12, landscape lock, iOS moved to a follow-up issue; DR Games permission is held.
+**References:** #284, #278, #285, #309
+**Why:** Frank, 2026-11-29: "use your suggestions. I do the mobile app on a request of "DR Games" I have their permission." The accepted suggestions: (1) app name "2D6 Dungeon", bundle/application ID com.fboucher.dungeon2d6; (2) minimum Android version 12 (API 31); (3) #284's iOS Simulator criterion and the iOS checks move to a follow-up issue so #284 can close on Android; iOS stays deferred and unverified, not dropped. The app is locked to landscape. DR Games requested the mobile app and Frank has their permission, so the permission item in the iOS setup guide is satisfied by Frank's statement.
+
+### 2026-11-29: #284: implementation choices for 2d6-dungeon.Mobile (host workarounds, outdated WebView message, mobile About, no save on suspend, Android and Windows targets only). Pending independent review.
+**Status:** Mobile's implementation choices, pending independent review. These are not Frank's decisions.
+**By:** mobile
+**What:** #284: implementation choices for 2d6-dungeon.Mobile (host workarounds, outdated WebView message, mobile About, no save on suspend, Android and Windows targets only). Pending independent review.
+**References:** #284, #278, #309, docs/adr/0002-shared-ui-library.md, docs/adr/0001-offline-data-storage.md, ui, tester, lead
+**Why:** Status: implemented on feature/284-maui-app, pending independent review. Not pushed. Items marked "Frank" are choices he can change.
+
+1. Targets: net10.0-android (API 31+) and, on Windows, net10.0-windows10.0.19041.0 for local debugging. No iOS or MacCatalyst targets or Platforms folders: they belong to #309 (never built here).
+2. Packages: Microsoft.Maui.Controls and WebView.Maui pinned at 10.0.110 in Directory.Packages.props.
+3. 2d6-dungeon.Mobile is in the .sln, not in 2d6-dungeon-web.slnf. New 2d6-dungeon.Mobile.Tests (net10.0, no MAUI workload) is in both; it compiles OfflineServices.cs and reads the other host files.
+4. Outdated Android WebView (Frank): startup.js shows "Please update Android System WebView" with the version when window.Blazor is missing after blazor.webview.js loads. Detection of the actual failure, no version threshold. Shown on the API 30 AVD (WebView 83) with a scratch build that lowered minSdk.
+5. Stuck full reload: cause found. On attaching the reloaded page, BlazorWebView disposes the old page; Fluent components (observed: FluentDataGrid) call JS objects of the old document, the JSException fails the attach and the page stays on "Loading...". Workaround in startup.js: only on a reload, reload again after 5 s if still loading, at most twice.
+6. Found: in BlazorWebView, FluentNumberField and FluentSlider echo programmatic value changes and can flip between two values for ever (one core busy) after an HP edit or a slider drag. Not reproduced on the web host in desktop Edge. Fix in the Mobile host only (wwwroot/fluentEchoes.js); shared UI and web unchanged.
+7. Found: SafeAreaEdges="All" no longer shrinks the web view above the keyboard with MAUI 10.0.60, 10.0.100, 10.0.110, 10.0.130 (works with 10.0.20; Android 15 emulator). SafeAreaEdges="All" is kept and MainActivity pads the content by the keyboard inset. Recheck on every MAUI update. This qualifies ADR 0002 "MAUI host requirements".
+8. Found: a Release build trimmed HeadOutlet's constructor (error bar "CtorNotLocated"). Kept with DynamicDependency on MainPage.
+9. About (Frank): the app's /about uses the default layout with NavMenu (ADR snippet shows PublicLayout) and replaces the "Beta demo" card, through a new AboutContent.Edition parameter, with: heading "Offline beta"; "This app is a beta. It plays without a network connection; only the links to websites need one." / "Your adventurers and adventures are stored on this device. Uninstalling the app or clearing its data removes them. What you type in Notes and Journal is kept when the adventure is saved."
+10. Save on suspend (Frank): considered, not implemented. Android keeps the page in memory when the app is only backgrounded; text is lost only if the process is killed before a save action. Saving on suspend needs shared UI changes (flush the uncommitted text field, avoid saving a half-edited room or open wizard) and changes save semantics. Suggested follow-up if wanted.
+11. Icon (Frank): the dice mark of the logo (medias/logos/icon.svg) on the logo background; the full wordmark is unreadable as an icon. Splash: medias/logos/logo-with-name.png.
+12. Orientation: SensorLandscape, plus the Android 16 opt-out property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY, which is not honoured for apps targeting API 37.
+13. Android cloud backup stays enabled (ADR 0001); INTERNET permission kept from the MAUI template.
+14. Windows target: CsWinRTAotOptimizerEnabled=false, because the generator fails on an assembly name starting with a digit.
+
+### 2026-11-29: #284 review of fdeea6b, 5dcc4a8, 682ca37: REJECT (tablet-profile criterion unmet, one ADR 0002 section 5 item unresolved, About text about uninstall is wrong). Offline loop and web app verified.
+**Status:** Current verdict for #284, at 682ca37. Reviews the implementation choices in the #284 entry above. Mobile is locked out.
+**By:** tester
+**What:** #284 review of fdeea6b, 5dcc4a8, 682ca37: REJECT (tablet-profile criterion unmet, one ADR 0002 section 5 item unresolved, About text about uninstall is wrong). Offline loop and web app verified.
+**References:** #284, #278, #309, docs/adr/0001-offline-data-storage.md, docs/adr/0002-shared-ui-library.md, mobile, ui, lead
+**Why:** Verdict: REJECT #284 at 682ca37 (diff origin/epic/278-offline-mobile-app..682ca37, author Mobile, independent reviewer Tester). Newest issue comment checked: 2026-11-29T22:02:37Z; #309 has no comments.
+
+Blocking:
+1. Acceptance criterion "builds and launches on Android Emulator (Tablet profile)" is not met as written. Mobile and Tester ran a phone AVD (Android_Emulator_35) resized to 1280x800. The only tablet AVD is API 30, below the decided minimum (API 31), with WebView 83. Android 12 was not run. Clears with: a run on a tablet-profile AVD at API 31 or later (API 35 and 36 images are installed; creating an AVD needs Frank's permission) or on Frank's Android 12 tablet, or Frank accepting the resized AVD. The same run should check the landscape lock on API 36.
+2. ADR 0002 "#284": resolve every [unverified] item in section 5 on Android. The lowest working WebView version (between 83 and 124) is still undetermined; the update message appears only when blazor.webview.js fails to load. Clears with: test intermediate versions, or Frank/Lead amend or waive the item.
+3. Mobile About says "Uninstalling the app or clearing its data removes them." With Android backup enabled (ADR 0001), Tester ran bmgr backup (local transport), uninstalled and reinstalled the Release APK, and the save database came back. Clears with: corrected wording approved by Frank (user-facing text is his).
+
+Verified: web slnf 562/562 on Windows and in a Linux SDK container without workloads; web compose stack with MySQL and DAB serves pages and data; Release offline loop in airplane mode including locked door, combat victory, save, force-stop, reload; host workarounds (keyboard inset on API 35 and 30, echo filter, stuck reload retry, old WebView message, newer-database refusal).
+
+Lockout: Mobile authored the rejected revision; a different agent makes any change (UI suggested for the About text) unless Frank overrides. Findings 1 and 2 may need only Frank's decision or a verification run.
+
+### 2026-11-29: #284 retrospective (rejection of 682ca37): check that each criterion can be verified with permitted tooling, and ask Frank about gaps, before work starts; test user-facing claims before offering them for approval
+**Status:** Retrospective record. Action items and practices are proposals, not decisions by Frank. The verdict is the Tester REJECT of 682ca37 (entry above).
+**By:** lead
+**What:** #284 retrospective (rejection of 682ca37): check that each criterion can be verified with permitted tooling, and ask Frank about gaps, before work starts; test user-facing claims before offering them for approval
+**References:** #284, #285, #309, 682ca37, docs/adr/0001-offline-data-storage.md, docs/adr/0002-shared-ui-library.md, mobile, tester, ui, lead
+**Why:** Ceremony: Retrospective on Tester's REJECT of #284 at 682ca37 (author Mobile). Facilitator: Lead, from decisions.md, the Tester inbox verdict, lockouts.json, Mobile and Tester histories, ADR 0002, the issue comments and the installed AVD configs. No participant was consulted live; no tests or emulator runs were repeated. This record amends and waives nothing; the verdict and all requirements stand. Action items and practices are proposed.
+
+#### Facts
+- Frank decided minimum Android 12 (API 31) on 2026-11-29; the issue comment then said Mobile was starting. Acceptance on #284 is Android; iOS is on #309.
+- Installed AVDs: Android_Emulator_35 (phone profile, API 35) and a 13.5in tablet (API 30). Installed system images: android-30, 35, 36.
+- Per the coordinator (ceremony brief; the original brief to Mobile was not seen by Lead): Mobile was told not to install images or create or modify AVDs, and the tablet AVD gap was not raised with Frank before work started. The issue comments contain no such question.
+- ADR 0002 (before #284) already recorded that the Android run used a phone AVD resized, that no real tablet system image was verified, that the API 30 tablet AVD cannot run the app with WebView 83, and that WebView 83 to 124 is unverified.
+- Mobile and Tester ran the phone AVD resized to 1280x800. Android 12 was not run.
+- Mobile's status report listed API 31 and WebView 83 to 124 as not verified. It said "Android 15 emulator, 1280x800" and did not say this was a resized phone profile or that the tablet-profile criterion was unmet.
+- Mobile handled the old WebView by detecting the load failure, with no version threshold; no intermediate version was tested.
+- The About text says uninstall removes saves. Mobile's choices also keep cloud backup enabled (ADR 0001). The status comment put the wording to Frank and noted the text does not mention backup; it did not say the claim was untested or possibly false. Tester showed a local-transport backup restores the database after reinstall. Cloud restore is untested.
+- Verified by Tester with no failure found in them: web slnf 562/562 (Windows and Linux without workloads), web compose stack, Release offline loop in airplane mode, host workarounds.
+
+#### Root causes
+1. Acceptance criteria and ADR items were not matched to a permitted way of verifying them before assignment. The tooling restriction made finding 1 unmeetable by the author (no installed AVD was both tablet and API 31+). The coordinator owns this: the restriction was reasonable as a permission limit, but its consequence should have gone to Frank before work started. Lead found no record that Lead or anyone else raised it either, although ADR 0002 showed the gap.
+2. The restriction explains less of finding 2. Only WebView 83 and 124 are recorded as run; the lowest-version item needs intermediate versions, and no one stated a way to get them or asked for an amendment. Whether the restriction was the only obstacle is not established.
+3. Mobile reported gaps as "not verified" but did not escalate that they block acceptance, so the work went to review as complete. A review could only reject it.
+4. Finding 3 is independent of tooling: user-facing text stated a data behaviour that was reasoned, not tested, and it conflicted with the author's own backup choice. The tests do not cover the About text (Tester: surviving mutation). Responsibility: Mobile.
+
+#### Check against the #285 retrospective
+- Repeat in kind: verification ran in an environment that does not cover the stated condition (#285: headless hid scrollbars; #284: resized phone for a tablet profile). This time the limit was partly reported.
+- Repeat in kind: a requirement conflict or gap was not put to Frank before work depended on it.
+- Not followed: status comments naming the newest owner brief or triage comment checked (URL and time). The #284 status and review comments cite none. Tester's inbox verdict does (22:02:37Z).
+- Followed: Tester recorded the newest comment checked; findings were measured, not assumed.
+- Not established: whether Mobile or the coordinator re-read the issue before starting and committing.
+
+#### What should change (proposed)
+- Before assigning, the coordinator lists each acceptance criterion and referenced ADR item with the environment that will verify it, within the permissions given. Any item without one is put to Frank first (permission, device, or his decision), and the assignment says what is open.
+- A tooling restriction in a brief states which criteria it affects. The author reports a blocked criterion as soon as found, not only at the end.
+- Handoff and status comments separate "acceptance criterion unmet" from other unverified items, and name the emulator profile, API level, resize overrides and WebView version.
+- Any user-facing statement about data or behaviour is tested, or marked untested, before Frank is asked to approve it.
+
+#### Action items (proposed, none started by this ceremony)
+1. Frank: for finding 1, allow creating an API 31+ tablet AVD, run on his Android 12 tablet, or accept the resized AVD. The same run should check the landscape lock on API 36.
+2. Frank (or Lead, as a separate decision, not here): for finding 2, permit testing intermediate WebView versions (and say how to obtain them), or amend or waive the ADR 0002 section 5 item.
+3. Reviser other than Mobile (UI suggested, unless Frank overrides): correct the About text; Frank approves the wording; add a test that covers it.
+4. Tester: re-review once the three items are cleared.
+5. Coordinator: apply the criterion-to-environment check and the #285 comment citation rule from now, including to #286 and #309 assignments.
+
+### 2026-11-29: #284: Frank's answers after the rejection: Android 15 tablet AVD allowed, WebView 84-123 requirement dropped for the beta, About wording approved
+**By:** coordinator
+**What:** #284: Frank's answers after the rejection: Android 15 tablet AVD allowed, WebView 84-123 requirement dropped for the beta, About wording approved
+**References:** #284, #309, docs/adr/0002-shared-ui-library.md, docs/adr/0001-offline-data-storage.md
+**Why:** Frank answered "1. a  2. a  3. ok" (2026-11-29) to the coordinator's three questions.
+
+1. Tablet criterion: Frank allows creating an Android 15 (API 35) tablet emulator from the system images already installed. This does not cover Android 12, which stays unverified. No other AVD creation, image download or change to existing AVDs is authorized.
+2. WebView: the ADR 0002 requirement to resolve the lowest working Android WebView version between 83 and 124 is dropped for the beta, and the gap is recorded. Version 83 shows the update message; 124 works; versions between are untested.
+3. About wording approved. The second paragraph of the mobile About page is: "Your adventurers and adventures are stored on this device. Uninstalling the app or clearing its data removes them from the device. If Android backup is on, they may be restored when you reinstall the app. What you type in Notes and Journal is kept when the adventure is saved." The heading and first paragraph are unchanged.
+
+Revision: UI (Mobile is locked out). Tester re-reviews.
+Not answered, so unchanged: iOS target framework (read as part of #309); Android Back follow-up issue.
+
+### 2026-11-30: #284 revision after rejection: approved mobile About wording applied, covered by a rendered test, ADR 0002 records the dropped WebView item. Pending Tester re-review.
+**Status:** UI's revision, pending Tester re-review. Not an approval; the REJECT of 682ca37 stands until Tester re-reviews.
+**By:** ui
+**What:** #284 revision after rejection: approved mobile About wording applied, covered by a rendered test, ADR 0002 records the dropped WebView item. Pending Tester re-review.
+**References:** #284, docs/adr/0002-shared-ui-library.md, tester, mobile
+**Why:** Status: revision by UI (Mobile locked out) on feature/284-maui-app, pending Tester re-review including the API 35 tablet emulator run. Not pushed.
+
+- Mobile /about second paragraph is the wording Frank approved on 2026-11-29. Heading and first paragraph unchanged. Web About unchanged.
+- 2d6-dungeon.Mobile.Tests now uses Microsoft.NET.Sdk.Razor and compiles the app's _Imports.razor and Pages/About.razor, so AboutPageTests renders the page (HtmlRenderer) without MAUI workloads. Any change to the edition card's heading or paragraphs needs the test updated.
+- ADR 0002 section 5 records that Frank dropped the lowest-WebView-version item for the beta: 83 shows the update message, 124 works, between untested.
+- web slnf: 563/563 passed, build 0 errors (Windows). The Android app was not built or run; the restore-after-reinstall wording was not re-tested here (basis: Tester's local backup transport run; cloud restore untested).
+
+### 2026-11-30: #284 re-review at af3c673: APPROVE. The three REJECT items from 682ca37 are cleared. Existing AVD config.ini files were rewritten by avdmanager during the authorized AVD creation.
+**Status:** Current verdict for #284, at af3c673. Supersedes the Tester REJECT of 682ca37. Advisories and follow-ups below are not decisions by Frank.
+**By:** tester
+**What:** #284 re-review at af3c673: APPROVE. The three REJECT items from 682ca37 are cleared. Existing AVD config.ini files were rewritten by avdmanager during the authorized AVD creation.
+**References:** #284, #285, #309, #246, docs/adr/0002-shared-ui-library.md, docs/adr/0001-offline-data-storage.md, ui, mobile, lead
+**Why:** Verdict: APPROVE #284 at af3c673 (diff origin/epic/278-offline-mobile-app 6c1f294..af3c673; authors Mobile and UI; independent reviewer Tester). Newest issue comment checked: 2026-11-29T23:56:52Z (checked at start and before verdict).
+
+Cleared:
+1. Tablet profile: new AVD 2d6_Tablet_API35 (pixel_tablet, API 35, 2560x1600 at 320dpi, WebView 124), airplane mode, no wm size. Release and Debug from af3c673 build, launch and pass the offline loop (adventurer, adventure, dice, rooms, locked door, creature defeated, save, force-stop, reload with identical tab contents and canvas). Keyboard inset works on Notes and Journal. Saves and theme persisted through an in-place APK replacement (Release to Debug, same version code).
+2. ADR 0002 WebView 83-124 item: record matches Frank's decision.
+3. About: second paragraph in the running app equals the approved text; heading and first paragraph unchanged. New test killed 12 of 13 mutations.
+Web: 2d6-dungeon-web.slnf 563/563 on Windows and in a Linux SDK container with no workloads (Debug and Release); published head web served /, /about, /documentation, /adventurer/new with MySQL and DAB.
+
+Advisories (not asked by the issue or decisions):
+- Adventurer Name field (shared UI, FluentTextField Immediate=true, since #246) loses characters when typed fast. App: on-screen keyboard taps at about 100 ms median lost a letter in 2 of 5 runs; none in 10 runs at 128 ms or slower. Web: none on localhost; heavy loss through a 150 ms round-trip proxy. Follow-up issue recommended before the beta.
+- API 35 tablet ignores orientation requests: held in portrait, the display rotates and the app is letterboxed as an 800x600 landscape window. With the device policy off (control, restored) it stays 1280x744. Dialogs in the letterbox not checked.
+- About test misses text added in an element other than h/p. Long press on pan buttons shows no tooltip. Round-one advisories unchanged.
+
+Side effect to tell Frank: avdmanager create avd rewrote config.ini of both existing AVDs (Android_Emulator_35 and the API 30 tablet) at 2026-11-29 19:02:18; hashes changed. No earlier copy was saved, so the content difference is unknown. Nothing was restored or edited by hand.
+
+Unverified: Android 12/API 31, Android 16 orientation, physical devices, real finger typing, cloud backup restore, WebView 84-123 (dropped), iOS (#309), Windows target, web Docker image this round, GitHub Actions.

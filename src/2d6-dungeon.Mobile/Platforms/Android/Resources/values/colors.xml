@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of the logo -->
+    <color name="colorPrimary">#9E2B20</color>
+    <color name="colorPrimaryDark">#231C16</color>
+    <color name="colorAccent">#9E2B20</color>
+</resources>

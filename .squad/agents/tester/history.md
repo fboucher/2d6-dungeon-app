@@ -45,3 +45,21 @@
 - Two dice tests failing in one run are one collision on static `DiceResult.RollDie` (#302); the wrong values in the log show which lambda was active. Windows rarely reproduces it (0 of 30).
 - A `git archive` build of the service tests needs `database/` besides `src/`.
 - The local database stack is `src/docker-compose.yml`; export `MYSQL_ROOT_PASSWORD` and `MYSQL_DATABASE=db2d6`, override container names and ports. The web project is `src/2d6-dungeon-web-client`. Scripts in `.squad/.scratch/tester-285/r4/`.
+
+### 2026-11-29: #284 review of 682ca37 (MAUI app): REJECT (tablet profile, WebView version item, About uninstall text)
+
+- Emulator: `-avd Android_Emulator_35 -read-only -port 5590 -no-window`, `wm size 1200x1920; wm density 240`, airplane mode, Release APK from a `git archive` copy. CDP driver and scripts in `.squad/.scratch/tester-284/` (`cdp.mjs`, `st/`).
+- Android backup check: `bmgr enable true`, `bmgr transport com.android.localtransport/.LocalTransport`, app not force-stopped, `bmgr backupnow <pkg>`, uninstall, install. Check any "uninstall removes data" claim against this.
+- Proving a script workaround is needed: `Page.addScriptToEvaluateOnNewDocument` that blocks its `addEventListener`, then reload. Without `fluentEchoes.js` the UI thread used a full core. With it, scripted same-tick stepper bursts drop the last change.
+- `location.reload()` reproduces the stuck BlazorWebView reload; the error bar "Reload" link only navigates in-app.
+- Keyboard insets below API 35 can be checked on the API 30 tablet AVD with a lowered minSdk build by injecting a textarea into the old-WebView message page.
+- Surviving mutations in `2d6-dungeon.Mobile.Tests`: keyboard inset listener, `AppDataDirectory` path, database init call, `allowBackup`, About text.
+
+### 2026-11-29: #284 re-review at af3c673: APPROVE
+
+- `avdmanager create avd` rewrites `config.ini` of other AVDs. Copy every AVD config before creating one, and warn the user when AVD changes are restricted.
+- Tablet AVD `2d6_Tablet_API35`: CSS to screen pixels is x*2, y*2+48. Scripts in `.squad/.scratch/tester-284/r2/`.
+- Typing through CDP `Input.insertText` hid dropped characters. Test text fields with `adb input tap` on the on-screen keyboard keys, several runs, and log the interval between input events.
+- Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
+- API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
+- `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
