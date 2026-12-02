@@ -1,0 +1,133 @@
+@using c5m._2d6Dungeon
+@using c5m._2d6Dungeon.UI.Files
+@inject ISaveImporter Importer
+@inject IFileExchange FileExchange
+
+@if (FileExchange.CanPickFromCode)
+{
+    <span class="save-transfer">
+        <FluentButton Title="Import saves from a file"
+                      Disabled="@running"
+                      IconStart="@(new Icons.Regular.Size16.ArrowUpload())"
+                      OnClick="PickAndImport">Import</FluentButton>
+    </span>
+}
+else
+{
+    @* A real file input: the browser only opens its chooser for a click of the player on the input itself.
+       The label is the button; the key makes a new input after each file, so the same file can be chosen again. *@
+    <label class="save-transfer save-import-label @(running ? "save-import-disabled" : "")" title="Import saves from a file">
+        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowUpload())" />
+        <span>Import</span>
+        <InputFile @key="inputKey" class="save-import-input" disabled="@running" OnChange="ImportBrowserFile" />
+    </label>
+}
+
+@code {
+    /// <summary>Gets the notice to show after each import, and null to clear it when a new one starts.</summary>
+    [Parameter] public EventCallback<TransferNotice?> OnFinished { get; set; }
+
+    /// <summary>Called after an import that created records, so the list can be loaded again.</summary>
+    [Parameter] public EventCallback OnImported { get; set; }
+
+    private bool running;
+    private int inputKey;
+
+    private async Task PickAndImport()
+    {
+        if (running)
+        {
+            return;
+        }
+
+        PickedFile? file;
+        try
+        {
+            file = await FileExchange.PickAsync();
+        }
+        catch (Exception ex)
+        {
+            await OnFinished.InvokeAsync(TransferNotice.Error($"The file could not be chosen ({ex.Message}). Nothing was imported."));
+            return;
+        }
+
+        if (file is not null)
+        {
+            await Import(file);
+        }
+    }
+
+    private async Task ImportBrowserFile(InputFileChangeEventArgs args)
+    {
+        var browserFile = args.File;
+        inputKey++;
+        if (browserFile is null || running)
+        {
+            return;
+        }
+
+        // One byte over the limit, so that the reader refuses the file with its own message.
+        var allowed = SaveBundleReader.MaxFileBytes + 1L;
+        await Import(new PickedFile(browserFile.Name, browserFile.Size,
+            _ => Task.FromResult(browserFile.OpenReadStream(allowed))));
+    }
+
+    private async Task Import(PickedFile file)
+    {
+        running = true;
+        await OnFinished.InvokeAsync(null);
+
+        TransferNotice notice;
+        var created = false;
+        try
+        {
+            SaveBundle bundle;
+            await using (var stream = await file.OpenReadAsync())
+            {
+                bundle = await SaveBundleReader.ReadAsync(stream);
+            }
+
+            var result = await Importer.ImportAsync(bundle);
+            created = result.Succeeded;
+            notice = Describe(result);
+        }
+        catch (SaveFileException ex)
+        {
+            notice = TransferNotice.Error(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            notice = TransferNotice.Error($"The file {file.Name} could not be read ({ex.Message}). Nothing was imported.");
+        }
+        finally
+        {
+            running = false;
+        }
+
+        await OnFinished.InvokeAsync(notice);
+        if (created)
+        {
+            await OnImported.InvokeAsync();
+        }
+    }
+
+    private static TransferNotice Describe(SaveImportResult result)
+    {
+        if (result.Succeeded)
+        {
+            return TransferNotice.Info(
+                $"Imported {Count(result.AdventurerIds.Count, "adventurer")} and {Count(result.AdventureIds.Count, "adventure")}. They are new saves.",
+                "Importing the same file again creates duplicates.");
+        }
+
+        var lines = new List<string> { result.Error };
+        if (result.LeftBehind.Count > 0)
+        {
+            lines.Add("These could not be removed and were left behind: " + string.Join(", ", result.LeftBehind) + ".");
+        }
+
+        return TransferNotice.Error(lines.ToArray());
+    }
+
+    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+}

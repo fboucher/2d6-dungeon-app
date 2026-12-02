@@ -23,14 +23,22 @@ else
             <PropertyColumn Title="Name" Property="@(c => c.name)" Sortable="true"/>
             <PropertyColumn Title="XP" Property="@(c => c.xp.ToString())" Sortable="true"/>
             <PropertyColumn Title="Level" Property="@(c => c.level.ToString())" Sortable="true"/>
-            <TemplateColumn Width="60px">  
+            <TemplateColumn Width="130px">
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="5">
+                <SaveExportButton Scope="SaveExportButton.ExportScope.Adventurer" Id="@context!.id"
+                                  Title="@($"Export adventurer {context.name} to a file")" OnFinished="ShowNotice" />
                 <FluentButton @onclick="@(async () => await AdventurerDelete(context!.id))" 
-                             IconEnd="@(new Icons.Regular.Size16.Delete())" stopPropagation="true"/>
+                             IconEnd="@(new Icons.Regular.Size16.Delete())" Title="@($"Delete adventurer {context.name}")" stopPropagation="true"/>
+                </FluentStack>
             </TemplateColumn>
         </FluentDataGrid>
     
 
-        <FluentButton @onclick=CreateNewAdventurer Appearance="Appearance.Accent">New</FluentButton>
+        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" Wrap="true">
+            <FluentButton @onclick=CreateNewAdventurer Appearance="Appearance.Accent">New</FluentButton>
+            <SaveImportButton OnFinished="ShowNotice" OnImported="Reload" />
+        </FluentStack>
+        <SaveTransferNotice Notice="notice" />
     
     </FluentStack>
 }
@@ -47,6 +55,15 @@ else
     [Parameter] public int? AutoSelectAdventurerId { get; set; }
 
     private string errorMessage = string.Empty;
+    private TransferNotice? notice;
+
+    private void ShowNotice(TransferNotice? value) => notice = value;
+
+    private async Task Reload()
+    {
+        adventurers = await D6Service.GetAdventurerPreviews();
+        adventurersQueryable = adventurers!.value.AsQueryable();
+    }
     protected override async Task OnInitializedAsync()
     {
         try{

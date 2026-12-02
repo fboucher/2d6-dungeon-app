@@ -1,0 +1,21 @@
+<div class="save-transfer-panel">
+    <FluentLabel Typo="Typography.H5">Back up and move saves</FluentLabel>
+    <FluentLabel Typo="Typography.Body">
+        Export all adventurers and adventures to one file, or import a file you exported. An import always adds new saves;
+        it never replaces the ones you have.
+    </FluentLabel>
+
+    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" Wrap="true" class="save-transfer">
+        <SaveExportButton Scope="SaveExportButton.ExportScope.All" Text="Export all" Title="Export all saves to a file"
+                          OnFinished="Show" />
+        <SaveImportButton OnFinished="Show" />
+    </FluentStack>
+
+    <SaveTransferNotice Notice="notice" />
+</div>
+
+@code {
+    private TransferNotice? notice;
+
+    private void Show(TransferNotice? value) => notice = value;
+}

@@ -693,3 +693,75 @@ fluent-dialog .fluent-wizard.new-room-wizard[position="left"] {
     min-height: 0;
     overflow-y: auto;
 }
+
+/* Saving and loading saves: the export and import buttons of Settings and of both pickers. */
+.save-transfer-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 640px;
+}
+
+.save-transfer-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+/* The import button of a browser is a label around a real file input, drawn like a Fluent button. */
+.save-import-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 0 12px;
+    cursor: pointer;
+    color: var(--neutral-foreground-rest);
+    background: var(--neutral-fill-rest);
+    border: calc(var(--stroke-width) * 1px) solid transparent;
+    border-radius: calc(var(--control-corner-radius) * 1px);
+    font: inherit;
+}
+
+    .save-import-label:hover {
+        background: var(--neutral-fill-hover);
+    }
+
+    .save-import-label:focus-within {
+        outline: calc(var(--focus-stroke-width) * 1px) solid var(--focus-stroke-outer);
+        outline-offset: 1px;
+    }
+
+    .save-import-label.save-import-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+.save-import-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.save-import-disabled .save-import-input {
+    cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+    .save-transfer fluent-button,
+    .save-transfer button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .save-import-label {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
