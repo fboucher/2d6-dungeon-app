@@ -58,11 +58,21 @@ internal sealed class FakeD6Service : ID6Service
     public Task<Adventurer> GetAdventurer(int id) =>
         Task.FromResult(new Adventurer(AdventurerName(id)) { Id = id });
 
-    public Task<AdventurerDTOList?> GetAdventurerPreviews() =>
-        Task.FromResult<AdventurerDTOList?>(new AdventurerDTOList { value = [] });
+    /// <summary>What the lists of saves hold; empty unless a test fills them.</summary>
+    public List<AdventurerDTO> AdventurerRows { get; } = [];
 
-    public Task<AdventureDTOList?> GetAdventurePreviews() =>
-        Task.FromResult<AdventureDTOList?>(new AdventureDTOList { value = [] });
+    public List<AdventureDTO> AdventureRows { get; } = [];
+
+    public int AdventurePreviewLoads { get; private set; }
+
+    public Task<AdventurerDTOList?> GetAdventurerPreviews() =>
+        Task.FromResult<AdventurerDTOList?>(new AdventurerDTOList { value = [.. AdventurerRows] });
+
+    public Task<AdventureDTOList?> GetAdventurePreviews()
+    {
+        AdventurePreviewLoads++;
+        return Task.FromResult<AdventureDTOList?>(new AdventureDTOList { value = [.. AdventureRows] });
+    }
 
     public Task<IQueryable<Creature>> GetCreatures() =>
         Task.FromResult(Enumerable.Empty<Creature>().AsQueryable());
