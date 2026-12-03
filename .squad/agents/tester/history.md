@@ -71,3 +71,10 @@
 - MySQL healthcheck passes during first initialization; wait for "port: 3306  MySQL" in the log before changing mounted scripts or inserting rows.
 - Published v0.5.2 images give real old saves (armour `dice_set` numeric). `/adventurer/load` is a stub page; list adventurers on `/theadventure/new`.
 - Scripts in `.squad/.scratch/tester-298/` (`blocks.mjs`, `run.ps1`, `snap.sh`, `mut.py`).
+
+### 2026-12-03: #298 re-review of a489345: APPROVE
+
+- A real AppHost runs headless from a scratch clone: throwaway `UserSecretsId` in the csproj, `dotnet AppHost.dll` with `ASPNETCORE_URLS`, `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`, `DOTNET_ENVIRONMENT=Development`. Checking out v0.5.2 and then HEAD in the same clone replaces the MySQL container (9.6 to 9.7), a real replaced-container test.
+- Afterwards remove the `sqlsvr2d6-*` container with `-v`, the `aspire-persistent-network-*` network and the secrets folder.
+- The web app listens on a random port: find it with netstat by the `2d6-dungeon-web-client` process ID.
+- Scripts in `.squad/.scratch/tester-298/r2/`.
