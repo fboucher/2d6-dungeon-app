@@ -137,6 +137,29 @@ public class HostContractTests
         Assert.Contains("<loading-theme storage-name=\"theme\">", page);
     }
 
+    // A release signed with another key, or not newer, cannot be installed over the one before (#286).
+    [Fact]
+    public void Releases_can_be_installed_over_each_other()
+    {
+        Assert.Contains("_VersionMajor", Property("ApplicationVersion"));
+        Assert.Equal("env:ANDROID_KEYSTORE_PASSWORD", Property("AndroidSigningKeyPass"));
+        Assert.Equal("env:ANDROID_KEYSTORE_PASSWORD", Property("AndroidSigningStorePass"));
+
+        var workflow = File.ReadAllText(Path.Combine(
+            MobileSources.SourceRoot, "..", ".github", "workflows", "build-android-apk.yml"));
+        var release = workflow[workflow.IndexOf("\n  release:", StringComparison.Ordinal)..];
+
+        // Only a pushed tag with a release-signed APK reaches the job that may write.
+        Assert.Contains("github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') "
+            + "&& needs.build-apk.outputs.signing == 'release'", release);
+        Assert.Single(Regex.Matches(workflow, "contents: write"));
+        Assert.Contains("contents: write", release);
+
+        var compileCheck = workflow[workflow.IndexOf("\n  compile-check:", StringComparison.Ordinal)
+            ..workflow.IndexOf("\n  build-apk:", StringComparison.Ordinal)];
+        Assert.DoesNotContain("secrets.", compileCheck);
+    }
+
     // In BlazorWebView a page carrying this attribute renders "Not found" (ADR 0002).
     [Fact]
     public void The_app_has_its_own_about_page_that_stays_routable()

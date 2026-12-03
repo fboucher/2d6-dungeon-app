@@ -25,7 +25,15 @@
     <Version>0.6.5</Version>
     <InformationalVersion Condition="'$(GITHUB_RUN_NUMBER)' != ''">$(Version) (build $(GITHUB_RUN_NUMBER))</InformationalVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <!--
+      Android's version code, from <Version>: major * 10000 + minor * 100 + patch (0.6.5 is 605), so that each
+      release installs over the one before and the saves stay. Keep minor and patch below 100.
+    -->
+    <_Version>$([System.Version]::Parse('$(Version)'))</_Version>
+    <_VersionMajor>$([System.Version]::Parse('$(_Version)').Major)</_VersionMajor>
+    <_VersionMinor>$([System.Version]::Parse('$(_Version)').Minor)</_VersionMinor>
+    <_VersionPatch>$([System.Math]::Max(0, $([System.Version]::Parse('$(_Version)').Build)))</_VersionPatch>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(_VersionMajor), 10000)), $([MSBuild]::Multiply($(_VersionMinor), 100)))), $(_VersionPatch)))</ApplicationVersion>
 
     <!--
       Saves use reflection-based System.Text.Json: keep partial trimming, never full or NativeAOT
@@ -42,6 +50,18 @@
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">31.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <!--
+    Release signing with the permanent key (docs/android-release.md). Without ANDROID_KEYSTORE_PATH the APK gets
+    a debug key. "env:" makes the build read the password from the environment, so it is on no command line.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(ANDROID_KEYSTORE_PATH)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(ANDROID_KEYSTORE_PATH)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>$(ANDROID_KEYSTORE_ALIAS)</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>env:ANDROID_KEYSTORE_PASSWORD</AndroidSigningKeyPass>
+    <AndroidSigningStorePass>env:ANDROID_KEYSTORE_PASSWORD</AndroidSigningStorePass>
   </PropertyGroup>
 
   <ItemGroup>
