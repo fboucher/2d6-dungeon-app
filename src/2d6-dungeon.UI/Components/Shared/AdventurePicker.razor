@@ -21,8 +21,10 @@
             <PropertyColumn Property="@(a => a.name)" Title="Adventure Name" Sortable="true" Width="200"/>
             <PropertyColumn Property="@(a => a.level)" Title="Level" Sortable="true"/>
             <PropertyColumn Property="@(a => a.last_saved_datetime)" Title="Saved Date" Sortable="true"/>
-            <TemplateColumn Width="110px">
+            <TemplateColumn Width="170px">
                 <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="5">
+                    <SaveExportButton Scope="SaveExportButton.ExportScope.Adventure" Id="@context!.id"
+                                      Title="@($"Export adventure {context.name} with its adventurer to a file")" OnFinished="ShowNotice" />
                     <FluentButton @onclick="@(async () => await AdventureEdit(context!.id, context!.name))" 
                                  IconEnd="@(new Icons.Regular.Size16.Edit())" stopPropagation="true"/>
                     <FluentButton @onclick="@(async () => await AdventureDelete(context!.id))" 
@@ -35,7 +37,11 @@
         </EmptyContent>
     </FluentDataGrid>
 
-    <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Filled.Size20.Add())" OnClick="CreateNewAdventure">Create a new adventure</FluentButton>
+    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" Wrap="true">
+        <FluentButton Appearance="Appearance.Accent" IconStart="@(new Icons.Filled.Size20.Add())" OnClick="CreateNewAdventure">Create a new adventure</FluentButton>
+        <SaveImportButton OnFinished="ShowNotice" OnImported="ReloadAfterImport" />
+    </FluentStack>
+    <SaveTransferNotice Notice="notice" />
 
 </FluentStack>
 
@@ -43,6 +49,14 @@
 @code {
 
     private IQueryable<AdventureDTO>? AdventurePreviews;
+    private TransferNotice? notice;
+
+    private void ShowNotice(TransferNotice? value) => notice = value;
+
+    private async Task ReloadAfterImport()
+    {
+        await LoadAdventurePreviewsAsync();
+    }
 
     [Parameter] public Adventure? ParentAdventure {get; set;}
 

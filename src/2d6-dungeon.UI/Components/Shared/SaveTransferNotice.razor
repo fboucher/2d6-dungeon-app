@@ -1,0 +1,13 @@
+@if (Notice is { Lines.Count: > 0 })
+{
+    <div class="save-transfer-notice" role="@(Notice.IsError ? "alert" : "status")">
+        @foreach (var line in Notice.Lines)
+        {
+            <FluentLabel Typo="Typography.Body" Color="@(Notice.IsError ? Color.Error : Color.Success)">@line</FluentLabel>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public TransferNotice? Notice { get; set; }
+}

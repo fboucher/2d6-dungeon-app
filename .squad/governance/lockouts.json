@@ -115,6 +115,22 @@
       "overrides": [],
       "updatedAt": "2026-11-30T01:17:54.592Z",
       "successor": "ui"
+    },
+    {
+      "subject": "issue-286",
+      "paths": [
+        "src/2d6-dungeon.UI/Components/Shared/SaveImportButton.razor",
+        "src/2d6-dungeon.UI.Tests/SaveTransferTests.cs"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui"
+      ],
+      "reviewer": "tester",
+      "reason": "At HEAD 7b72f02: in the browser a file over 20 MB is refused by Blazor OpenReadStream, not the reader, so the user sees a framework message ('exceeds the maximum of 20971521 bytes') instead of the designed 'The file is larger than 20 MB...Nothing was imported.' (design s1, s4 A2, reviewer checklist: messages verbatim). Clears when the web import path gives the reader's message for any size over the cap, with a test, a browser re-run at 21 MB and 30 MB, and exactly 20 MB still importing.",
+      "overrides": [],
+      "updatedAt": "2026-12-02T15:06:11.137Z",
+      "successor": "mobile"
     }
   ]
 }

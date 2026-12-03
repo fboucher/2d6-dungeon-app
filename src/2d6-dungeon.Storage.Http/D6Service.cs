@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace c5m._2d6Dungeon;
 
-public class D6Service : ID6Service
+public class D6Service : ID6Service, ISaveImporter
 {
 
     #region == Sercice =====
@@ -231,6 +231,113 @@ public class D6Service : ID6Service
         {
             // The adventure itself loaded; an unreadable adventurer row only means nothing is restored.
             logger.LogWarning(ex, "Adventurer {AdventurerId} could not be read; the adventure is loaded without repair", adventurerId);
+        }
+    }
+
+    #endregion
+
+
+
+    #region == Import =====
+
+    /// <summary>
+    /// Creates every record of the bundle as new, adventurers first. It does not use <see cref="AdventurerCreate"/> or
+    /// <see cref="AdventureSave"/> (docs/adr/0001-offline-data-storage.md, "Import write path"). Not atomic: Data API Builder
+    /// has no transaction across requests, so on failure the rows this import created are deleted, adventures first,
+    /// and any that cannot be deleted are reported in <see cref="SaveImportResult.LeftBehind"/>.
+    /// </summary>
+    public async Task<SaveImportResult> ImportAsync(SaveBundle bundle)
+    {
+        var createdAdventurers = new List<int>();
+        var createdAdventures = new List<int>();
+        try
+        {
+            var newIdOf = new Dictionary<int, int>();
+            foreach (var entry in bundle.Adventurers)
+            {
+                // A copy, so the bundle is left as it was read
+                var copy = SaveCodec.DecodeAdventurer(SaveCodec.Encode(entry.Character));
+                var draft = new AdventurerDTO { name = copy.Name ?? string.Empty, level = copy.Level, xp = copy.XP };
+                using (var response = await httpClient.PostAsJsonAsync("api/adventurer", draft))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var list = await response.Content.ReadFromJsonAsync<AdventurerDTOList>();
+                    copy.Id = NewId(list?.value.FirstOrDefault()?.id);
+                }
+
+                createdAdventurers.Add(copy.Id);
+                newIdOf[entry.Ref] = copy.Id;
+
+                await PutRow($"api/adventurer/id/{copy.Id}", new AdventurerDTO(copy));
+            }
+
+            foreach (var entry in bundle.Adventures)
+            {
+                var copy = SaveCodec.DecodeAdventure(SaveCodec.Encode(entry.Game));
+                copy.Adventurer.Id = newIdOf[entry.AdventurerRef];
+                var row = new AdventureDTO(copy) { last_saved_datetime = entry.LastSavedDateTime };
+
+                var draft = new AdventureDTO
+                {
+                    name = row.name,
+                    adventurer_id = row.adventurer_id,
+                    level = row.level,
+                    last_saved_datetime = row.last_saved_datetime
+                };
+                using (var response = await httpClient.PostAsJsonAsync("api/adventure", draft))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var list = await response.Content.ReadFromJsonAsync<AdventureDTOList>();
+                    copy.Id = NewId(list?.value.FirstOrDefault()?.id);
+                }
+
+                createdAdventures.Add(copy.Id);
+
+                // The blob holds the row ID, which only the insert assigns
+                row.serialiazedObj = SaveCodec.Encode(copy);
+                await PutRow($"api/adventure/id/{copy.Id}", row);
+            }
+
+            return SaveImportResult.Success(createdAdventurers, createdAdventures);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "A save import failed; removing the rows it created");
+            var leftBehind = new List<string>();
+            await RemoveCreated("adventure", createdAdventures, leftBehind);
+            await RemoveCreated("adventurer", createdAdventurers, leftBehind);
+
+            var error = $"The saves could not be written to the server ({ex.Message}).";
+            error += leftBehind.Count == 0
+                ? " Nothing was imported."
+                : $" Some of what was created could not be removed: {string.Join(", ", leftBehind)}.";
+            return SaveImportResult.Failure(error, leftBehind);
+        }
+    }
+
+    private static int NewId(int? id) =>
+        id is > 0 ? id.Value : throw new InvalidOperationException("The server did not return the new ID.");
+
+    private async Task PutRow<T>(string request, T row) where T : class
+    {
+        using var response = await httpClient.PutAsJsonAsync(request, row);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task RemoveCreated(string kind, List<int> ids, List<string> leftBehind)
+    {
+        // Newest first
+        for (var i = ids.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                await Delete($"api/{kind}/id/{ids[i]}");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "The {Kind} {Id} created by a failed import could not be removed", kind, ids[i]);
+                leftBehind.Add($"{kind} {ids[i]}");
+            }
         }
     }
 
