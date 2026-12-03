@@ -63,3 +63,21 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-03: #286 Android build workflow review of 5016e9e: REJECT (test does not guard the release gates)
+
+- Workflow `run` blocks can be reproduced in `mcr.microsoft.com/dotnet/sdk:10.0` with a small Python evaluator of their `env` expressions (`.squad/.scratch/tester-286b/wf.py`, `setup.sh`, `scen.sh`). Android deps: openjdk-17, `USER=root`, `-t:InstallAndroidDependencies`.
+- Reusing one source tree across signing scenarios is misleading: incremental Release builds keep the earlier signature. Delete `bin`/`obj` before each signing case.
+- Substring tests on workflow and csproj text need mutation runs (`mutate.py`): 9 of 11 survived.
+
+### 2026-12-03: #286 Android re-review of bc24805: REJECT (build-apk job condition unguarded)
+
+- For workflow gates, mutate every job `if:`, not only the ones named before: I left `build-apk`'s `!= 'pull_request'` out of my first 11 mutations.
+- Tests that read the csproj and workflow at run time allow `dotnet test --no-build` mutation runs (48 in about 5 minutes). Script: `.squad/.scratch/tester-286b/mut2.py <tree copy> mutate.py`.
+- CI reproduction: copy a `git -c core.autocrlf=false archive` of `src database medias .github docs` into the SDK container, run as `--user 1001:1001` with the `build-dotnet.yml` commands.
+
+### 2026-12-03: #286 Android re-review of 0f68d68: APPROVE (build-apk condition guarded)
+
+- Taking the safeguard inventory from the workflow and csproj first, then mutating each entry, settles what is blocking against the clearing condition in one pass: 70 mutations, survivors all advisory.
+- Before calling a disabled step harmless, follow what the later steps need: the upload only finds files the signature check step creates.
+- `mut2.py` runs about 10 s per mutation; run it in the background and wait for its notification.

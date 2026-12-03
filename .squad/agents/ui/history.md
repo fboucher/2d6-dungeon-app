@@ -27,3 +27,7 @@
 
 - Pages of the MAUI host can be render-tested without workloads: `2d6-dungeon.Mobile.Tests` (Razor SDK) links the app's `_Imports.razor` and the page as `RazorComponent`, and the framework's `HtmlRenderer` renders it. The linked page gets namespace `c5m._2d6Dungeon.Mobile.Tests.Pages`.
 - In the Bash tool, a heredoc script lost doubled backslashes; use the Edit tool for files with Windows-style paths.
+
+### 2026-12-03: #286 Android workflow test revision
+
+- The `build-apk` pull-request gate is guarded by a text assertion in `AndroidReleaseTests`. For mutation runs, copy the whole tree (`git ls-files -co --exclude-standard`): a copy of `src` alone does not build (`database/scripts` is embedded) and fails the icon test.

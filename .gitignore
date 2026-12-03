@@ -507,3 +507,7 @@ REPOSITORY_DESIGN.md
 .squad-workstream
 # squad:claude
 .claude/worktrees/
+
+# Android signing keys never belong in the repository
+*.keystore
+*.jks

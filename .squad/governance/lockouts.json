@@ -115,6 +115,25 @@
       "overrides": [],
       "updatedAt": "2026-11-30T01:17:54.592Z",
       "successor": "ui"
+    },
+    {
+      "subject": "issue-286-android-build",
+      "paths": [
+        "src/2d6-dungeon.Mobile.Tests/**",
+        ".github/workflows/build-android-apk.yml",
+        "src/2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj",
+        "docs/android-*.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile",
+        "core"
+      ],
+      "reviewer": "tester",
+      "reason": "Clearing condition not met at bc24805: the build-apk job condition (if: github.event_name != 'pull_request') is unguarded; removing, widening or narrowing it to workflow_dispatch leaves tests green. Clears when tests turn red for those three mutations, shown by mutation runs.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T20:07:34.428Z",
+      "successor": "ui"
     }
   ]
 }
