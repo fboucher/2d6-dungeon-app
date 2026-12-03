@@ -115,6 +115,24 @@
       "overrides": [],
       "updatedAt": "2026-11-30T01:17:54.592Z",
       "successor": "ui"
+    },
+    {
+      "subject": "issue-286-android-build",
+      "paths": [
+        "src/2d6-dungeon.Mobile.Tests/**",
+        ".github/workflows/build-android-apk.yml",
+        "src/2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj",
+        "docs/android-*.md"
+      ],
+      "state": "revision-submitted",
+      "lockedAuthors": [
+        "mobile"
+      ],
+      "reviewer": "tester",
+      "reason": "Releases_can_be_installed_over_each_other stays green for 9 of 11 mutations. Clears when tests turn red for the version-code formula and the signing and trigger gates, shown by mutation runs.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T19:33:29.273Z",
+      "successor": "core"
     }
   ]
 }
