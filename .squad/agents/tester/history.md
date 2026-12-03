@@ -63,3 +63,11 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-03: #302 review of ea1041b..d1dacf1 (injected dice): APPROVE
+
+- Flake and fix control: one Linux SDK container each for head and base (git archive tar mounted read-only, build once, loop `dotnet test --no-build`). Base failed 5 of 60, head 0 of 60. Script `.squad/.scratch/tester-302/loop.sh`.
+- Mutate a scratch `git archive` copy, not the tree: `.squad/.scratch/tester-302/mutate.py`.
+- Surviving mutations: constant or 0..5 default in Roll1Dice/Roll2Dice, a die cached statically inside Roll2Dice.
+- A new public member on a domain type: check it against SaveCodec serialization (`Adventure.GameTurn` is private, so GameTurn is not serialized).
+- Two loop containers plus a Windows build can time out a vstest host connection ("Failed to negotiate protocol"); rerun that project once load drops.
