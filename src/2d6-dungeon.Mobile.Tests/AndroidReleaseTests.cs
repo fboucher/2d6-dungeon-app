@@ -69,6 +69,12 @@ public class AndroidReleaseTests
     }
 
     [Fact]
+    public void A_pull_request_never_reaches_the_job_that_signs()
+    {
+        Assert.Contains("\n    if: github.event_name != 'pull_request'\n", Block(Workflow, "  build-apk:"));
+    }
+
+    [Fact]
     public void A_pull_request_compiles_the_app_without_secrets()
     {
         var job = Block(Workflow, "  compile-check:");
