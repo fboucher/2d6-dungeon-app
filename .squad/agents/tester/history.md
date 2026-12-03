@@ -78,3 +78,11 @@
 - A fake of `IBrowserFile` must enforce `maxAllowedSize`; mutating the component on a copy (old max+1, `>=`, zero length, always open) killed the new tests every time.
 - `setInputFiles([])` or a chooser `setFiles([])` fires a change with no file; `args.File` throws "No file was supplied" (pre-existing). Real cancel on the fresh keyed input fires no change.
 - Docker daemon still down: web stack items stay UNMET; fakedab stands in for ids and size limits.
+
+### 2026-12-03: #286 real MySQL + DAB checks at d14e504: all pass, APPROVE stands
+
+- Real stack with the branch web image: `.squad/.scratch/tester-286/stack/dc.sh` (project tester286, ports 3386/5386/8386); scripts in `real/` (`lib.mjs`), provider console tool `xtool/` (SQLite import/export, importer past the reader).
+- On a fresh volume the compose healthcheck passes during MySQL's temporary init server, so DAB exits; `docker compose start dab` once MySQL listens on TCP.
+- The web host's standard resilience handler retries POST/PUT/DELETE; with DAB down each failed request costs about 23 to 30 s. Time long clean-up paths.
+- DAB writes MySQL through XA: killing DAB mid-write can leave a prepared transaction locking the row (`xa recover convert xid`, `xa rollback`). Clear it before bulk deletes.
+- Force server failures with throwaway triggers (`signal sqlstate '45000'`, `sleep`). Use `--default-character-set=utf8mb4` in the mysql client for non-BMP names.

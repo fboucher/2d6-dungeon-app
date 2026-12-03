@@ -981,3 +981,35 @@ ACTION ITEMS (proposed)
 **What:** #286 Lead review of Tester's tests and conformance: APPROVE
 **References:** #286, #278, #302, docs/adr/0001-offline-data-storage.md
 **Why:** Reviewed 15444b3, ac262c8, ad60f8a (service tests, UI SaveTransferTests, fixture, FakeDataApi) against the design and ADR 0001. Verdict: APPROVE the tests and the conformance; no required change. Evidence: service tests 731/731 and UI tests 133/133 green on two consecutive runs (service 11-14 s, UI 4-6 s). Every design rule in section 1 has an assertion with verbatim messages (reader check order, 20 MB boundary on Read and ReadAsync, 255/50 limits in envelope and blob, no game-rule validation, unlinked adventures, ids ignored, columns from decoded object, date kept, 0 rations kept in adventure and 3 on standalone, null Weapon). SQLite all-or-nothing proved by a failing trigger on the Nth insert/update (in-memory and temp file); web cleanup order, LeftBehind and non-throwing failures proved with FakeDataApi Fail/Override; round trips in all provider pairs; UI oversize message at limit+1, 21 MB, 30 MB, and exactly 20 MB still imports. FakeDataApi changes are additive hooks; it does not enforce MySQL column limits, so the 255-char DAB check is not covered. No shared static state; temp dirs are GUID-named and removed; culture test restores culture; Now() test brackets before/after. Conformance: Core, UI and Mobile choices are consistent with the design; no ADR amended. Windows deviation (import works, only export says not supported; design default for question 11 said both) is disclosed and debug-only: tell Frank, not blocking. Not verified, not criteria-met: web stack with real MySQL/DAB (Docker off); fixture adventure-v1-zero-rations.txt is hand-built, not captured from the running web app; acceptance 3 (Android PR workflow, APK) and Frank's questions 1-3 open; iOS, Windows runtime, other Android versions.
+
+#### 2026-12-03: #286: iOS part of acceptance 3 moves to #309; real MySQL/DAB checks may run
+
+**By:** coordinator
+**What:** #286: iOS part of acceptance 3 moves to #309; real MySQL/DAB checks may run
+**Why:** 2026-12-03, Frank: (1) "yes": leave the iOS part of #286 acceptance 3 to #309. (4) "Docker Desktop is started": run the unmet real MySQL + Data API Builder checks.
+Still undecided: the Android build workflow (Frank asked what fboucher/notebookmark does) and the distribution channel (Frank asked for an explanation). No workflow work until he answers.
+
+#### 2026-12-03T16-27-07: #286 real MySQL + DAB checks at d14e504: all six pass; APPROVE of PR #311 stands (no REJECT); advisories recorded
+
+**By:** tester
+**What:** #286 real MySQL + DAB checks at d14e504: all six pass; APPROVE of PR #311 stands (no REJECT); advisories recorded
+**References:** #286, #311, #309, d14e504
+**Why:** Tester verdict, not Frank's decision. Newest issue comment checked (start and end): 2026-12-03T15:58:22Z (Frank's answers). No product, test or config change; no commit, no push. Judged against #286 acceptance 1 and 2 and the 2026-12-02 design.
+
+Stack: own compose project tester286 (src/docker-compose.yml with port/name override), mysql:8.0 (8.0.46, STRICT_TRANS_TABLES), data-api-builder:latest (2.1.7), the branch web image, headless Edge.
+
+PASS 1 export (one adventure + adventurer, one adventurer, all) and import through the web UI.
+PASS 2 ID collisions: new AUTO_INCREMENT ids, existing rows unchanged (md5), repeat import duplicates, adventures and blobs link to the new ids, content equal apart from ids.
+PASS 3 names: 255 accepted and stored (ASCII, CJK, 127 emoji + 1), 256 and 128 emoji rejected with the message, nothing written; date 51 rejected. Past the reader, strict MySQL refuses 256 chars (DAB 500) and the importer cleans up. Trigger-forced failures: clean-up and LeftBehind matched the database; DAB killed mid-import: 5 rows left, exactly the 5 reported.
+PASS 4 large: 20.9 MB file of 5865 adventures imported (461 s); one 20.9 MB adventure imported, exported (20,946,469 bytes) and re-imported. A synthetic blob of '~' (about 47 MB on the wire) is refused: "could not be written to the server (Error while copying content to a stream.). Nothing was imported.", nothing left.
+PASS 5 SQLite exports and the zero-rations / null-Weapon files import into the web; web exports import into SQLite.
+PASS 6 web image builds (0 errors), app serves and works; web slnf tests 35 + 731 + 133 pass; local mysql-parity 18/18.
+
+Advisories (none blocks; no work started):
+A. Export all has no size guard: with synthetic large saves it wrote 41,990,456 bytes, which import then rejects as over 20 MB. Frank should know a very large backup cannot be re-imported.
+B. A large web import shows only a disabled button (7.7 min for 5865 adventures); clean-up with DAB down takes about 23 s per created row (the pre-existing standard resilience handler retries every request) and the report appears only at the end.
+C. The LeftBehind notice lists the ids twice (D6Service puts them in Error, SaveImportButton appends them again).
+D. Killing DAB mid-write left a prepared XA transaction in MySQL locking one of the reported rows (delete from the app timed out until XA ROLLBACK). DAB/MySQL behaviour, not this branch.
+E. Pre-existing: compose healthcheck passes during MySQL's init server, so DAB exited on a fresh volume and needed `docker compose start dab`. File unchanged by this branch.
+
+Not checked: browsers other than Edge, Linux host, Production environment, tab closed or two imports at once during a web import, other DAB versions, device/emulator rerun, Windows runtime, Android 12, iOS (#309), acceptance 3 workflow (awaits Frank).
