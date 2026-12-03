@@ -14,8 +14,8 @@ public class PlaySaveTests
     public async Task An_unknown_adventure_offers_no_save()
     {
         await using var page = new ComponentHost<Play>();
-        // What the web storage provider throws for an ID that has no row.
-        page.Data.FailingAdventures[404] = new HttpRequestException("Not Found");
+        // What both storage providers throw for an ID that has no row (ADR 0001, "Provider behaviour").
+        page.Data.FailingAdventures[404] = new InvalidOperationException("Sequence contains no elements");
 
         await page.Render(AdventureId(404));
 
