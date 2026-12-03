@@ -119,7 +119,7 @@ For an install started with `src/docker-compose.yml`. Update your checkout, then
 
 The AppHost keeps its MySQL container between runs, and it does **not** reload content when the scripts change. The container also keeps the **old copies** of the scripts it was created with, so copy all three files from your updated checkout.
 
-Your saves live only in that container. Back up **before** you update the checkout: if a later version of the AppHost creates a new MySQL container, it starts without your saves.
+Your saves live only in that container. Back up **before** you update the checkout: if a later version of the AppHost creates a new MySQL container, it starts without your saves. This happens when you upgrade from v0.5.2, because the AppHost uses a newer MySQL image.
 
 Run the commands from the root of the repository, with Docker. Replace `SQL_CONTAINER` with the name from the first command, such as `sqlsvr2d6-1a2b3c4d`.
 
@@ -146,7 +146,7 @@ Run the commands from the root of the repository, with Docker. Replace `SQL_CONT
    docker exec SQL_CONTAINER sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD; export MYSQL_PWD; mysql -uroot < /upgrade/refresh-content.sql && mysql -uroot < /upgrade/1-schema.sql && mysql -uroot < /upgrade/2-data.sql && echo Content refreshed'
    ```
 
-4. **Start the AppHost** again.
+4. **Start the AppHost** again. If your saves are gone, it created a new MySQL container: [restore the backup](#restore-the-backup).
 
 5. **Check the [row counts](#expected-row-counts).**
 
@@ -206,7 +206,7 @@ Counts alone do not prove that the content is current, because a release can cha
 
 A run succeeded only if it printed `Content refreshed`. If not, your saves are still intact but the content is not: tables can be missing, empty or half filled until a run finishes. Leave the web app and DAB stopped. (With a content table missing, DAB cannot start at all.)
 
-The commands below are for the published images. In a checkout, use `mysql` instead of `database`. With Aspire, use `docker exec SQL_CONTAINER` instead of `docker compose exec -T database`.
+The commands below are for the published images. In a checkout, use `mysql` instead of `database`. With Aspire, use `docker exec SQL_CONTAINER` instead of `docker compose exec -T database`, and `docker start SQL_CONTAINER` to start the database.
 
 1. Read the error. Start the database again if it stopped (`docker compose up -d --wait database`, or `mysql` in a checkout).
 2. If you closed the terminal or pressed Ctrl+C, the refresh can still be running inside the container. Never run two at once. This lists what MySQL is doing; wait until the only line with `Query` in the Command column is `show processlist`:
@@ -220,14 +220,45 @@ The commands below are for the published images. In a checkout, use `mysql` inst
 
 ### Restore the backup
 
-Only needed if something else went wrong; a failed refresh only needs to be run again. Restoring puts back the whole database as it was at the backup: the content of that time, and **without any save made after it**.
+Only needed if your saves are lost or something else went wrong; a failed refresh only needs to be run again. Restoring puts back the whole database as it was at the backup: the content of that time, and **without any save made after it**.
+
+**After every restore, refresh the content again before you play.** The backup holds the content of its time. With a backup from v0.5.2 or older this refresh is required: on the old content, the new app cannot create an adventurer. Do **not** repeat the backup step: it overwrites `db2d6-backup.sql`, your only copy of the saves as they were.
+
+Use the block for your install. Run it in the folder that holds `db2d6-backup.sql`, and go on only if it prints `Backup restored`. The web app and DAB must stay stopped until the refresh that follows has finished.
+
+**Published images**, in your game folder:
 
 ```sh
 docker compose stop webapp dab
+docker compose up -d --wait database
 docker compose cp db2d6-backup.sql database:/tmp/db2d6-backup.sql
-docker compose exec -T database sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot < /tmp/db2d6-backup.sql'
-docker compose up -d
+docker compose exec -T database sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot < /tmp/db2d6-backup.sql && echo Backup restored'
 ```
+
+Then run steps 3 to 6 of [Published images](#published-images-players).
+
+**Docker Compose from a checkout**, in `src/`:
+
+```sh
+docker compose stop webapp dab
+docker compose up -d --wait mysql
+docker compose cp db2d6-backup.sql mysql:/tmp/db2d6-backup.sql
+docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot < /tmp/db2d6-backup.sql && echo Backup restored'
+```
+
+Then run steps 3 to 5 of [Docker Compose from a checkout](#docker-compose-from-a-checkout).
+
+**.NET Aspire**, in the root of the repository. If the AppHost created a new MySQL container, the restore goes into that new one. **Stop the AppHost**, then run these commands, with the container name from the first one in place of `SQL_CONTAINER`:
+
+```sh
+docker ps -a --filter name=sqlsvr2d6 --format '{{.Names}}'
+docker start SQL_CONTAINER
+docker exec SQL_CONTAINER sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqladmin -uroot --wait=30 ping'
+docker cp db2d6-backup.sql SQL_CONTAINER:/tmp/db2d6-backup.sql
+docker exec SQL_CONTAINER sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot < /tmp/db2d6-backup.sql && echo Backup restored'
+```
+
+Then, with your updated checkout, run the three commands of step 3 of [.NET Aspire](#net-aspire-apphost), followed by steps 4 and 5.
 
 ## For maintainers: release notes
 
