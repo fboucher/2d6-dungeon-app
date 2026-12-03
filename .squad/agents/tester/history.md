@@ -63,3 +63,11 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-03: #300 review of 89e0f70: REJECT (unknown-ID test fakes the wrong exception)
+
+- Real DAB answers an unknown-ID GET with 200 and an empty list, so `GetAdventure` throws `InvalidOperationException` (ADR 0001 provider table). Check every fake or DAB stand-in against that table; narrow the production catch to the faked type as a mutation.
+- Compose probe: override file with `ports: !override` and own `container_name`s; DAB exits on a fresh volume (#303), `docker start` it. `docker compose down -v --rmi local` removes the project's built image.
+- With DAB stopped, a failing request takes 20 to 45 s to surface; wait for the error bar, not a fixed few seconds.
+- Mobile builds without installs for `net10.0-windows10.0.19041.0` and `net10.0-android` from a `git archive` of `src database medias docs`.
+- playwright-core is reusable via `createRequire` from `.squad/.scratch/ui-286`. Scripts in `.squad/.scratch/tester-300/`.
