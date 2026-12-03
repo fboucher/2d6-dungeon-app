@@ -157,6 +157,8 @@ docker compose up -d --build
 
 This is a manual step. Nothing detects a stale database today.
 
+Delivered in #298. [The user documentation](../content-refresh.md) is the maintained procedure; its commands differ from the sketch above so that they also work in PowerShell and stop when a file is missing.
+
 ## Save storage contract
 
 Applies to the offline provider (#282). Domain serialization lives in Core and is shared with the web.

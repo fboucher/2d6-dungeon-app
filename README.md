@@ -100,6 +100,8 @@ When a new version of the app is released, follow these steps in your game folde
 
 > 💡 **Note:** Your campaign and adventurer data are stored in a Docker volume (`db_data`) and are preserved across upgrades.
 
+> ⚠️ **Game content does not update by itself.** If the release notes say that a content refresh is required, follow [Refresh the game content of an existing install](docs/content-refresh.md) instead of the steps above.
+
 
 #### For Developers
 
@@ -116,6 +118,8 @@ The solution uses .NET Aspire to manage all the services and website.
 Once everything is ✅ Running, click on the Endpoint of the webApp
 
 ![dotnet Aspire Dashboard showing all the 2D6 components](medias/all-running.png)
+
+The database is created only once. After the game content changes, [refresh the content](docs/content-refresh.md) of an existing install.
 
 
 ### Contributing
