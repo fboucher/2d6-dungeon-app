@@ -63,3 +63,11 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-03: #298 review of 56c625f (content refresh): REJECT (Aspire restore commands; restore of a pre-refresh backup on new images)
+
+- Run documented commands verbatim: extract the ```sh blocks from the doc and run each line with `pwsh`. Follow recovery and restore sections for every install type, not only the happy path.
+- Isolation: the root `docker-compose.yml` has `name: 2d6-dungeon`; set `COMPOSE_PROJECT_NAME`. A local `registry:2` lets `docker compose pull` work with unpublished images. For `src/`, add an override via `COMPOSE_FILE` (container names, `ports: !override`).
+- MySQL healthcheck passes during first initialization; wait for "port: 3306  MySQL" in the log before changing mounted scripts or inserting rows.
+- Published v0.5.2 images give real old saves (armour `dice_set` numeric). `/adventurer/load` is a stub page; list adventurers on `/theadventure/new`.
+- Scripts in `.squad/.scratch/tester-298/` (`blocks.mjs`, `run.ps1`, `snap.sh`, `mut.py`).
