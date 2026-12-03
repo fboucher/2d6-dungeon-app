@@ -209,7 +209,7 @@ A run succeeded only if it printed `Content refreshed`. If not, your saves are s
 The commands below are for the published images. In a checkout, use `mysql` instead of `database`. With Aspire, use `docker exec SQL_CONTAINER` instead of `docker compose exec -T database`.
 
 1. Read the error. Start the database again if it stopped (`docker compose up -d --wait database`, or `mysql` in a checkout).
-2. If you closed the terminal or pressed Ctrl+C, the refresh can still be running inside the container. Never run two at once. This lists what MySQL is doing; wait until the only `root` query left is `show processlist`:
+2. If you closed the terminal or pressed Ctrl+C, the refresh can still be running inside the container. Never run two at once. This lists what MySQL is doing; wait until the only line with `Query` in the Command column is `show processlist`:
 
    ```sh
    docker compose exec -T database sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqladmin -uroot processlist'
