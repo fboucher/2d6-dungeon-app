@@ -124,7 +124,7 @@
         "src/2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj",
         "docs/android-*.md"
       ],
-      "state": "revision-submitted",
+      "state": "cleared",
       "lockedAuthors": [
         "mobile",
         "core"
@@ -132,7 +132,7 @@
       "reviewer": "tester",
       "reason": "Clearing condition not met at bc24805: the build-apk job condition (if: github.event_name != 'pull_request') is unguarded; removing, widening or narrowing it to workflow_dispatch leaves tests green. Clears when tests turn red for those three mutations, shown by mutation runs.",
       "overrides": [],
-      "updatedAt": "2026-12-03T19:53:21.315Z",
+      "updatedAt": "2026-12-03T20:07:34.428Z",
       "successor": "ui"
     }
   ]

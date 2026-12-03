@@ -75,3 +75,9 @@
 - For workflow gates, mutate every job `if:`, not only the ones named before: I left `build-apk`'s `!= 'pull_request'` out of my first 11 mutations.
 - Tests that read the csproj and workflow at run time allow `dotnet test --no-build` mutation runs (48 in about 5 minutes). Script: `.squad/.scratch/tester-286b/mut2.py <tree copy> mutate.py`.
 - CI reproduction: copy a `git -c core.autocrlf=false archive` of `src database medias .github docs` into the SDK container, run as `--user 1001:1001` with the `build-dotnet.yml` commands.
+
+### 2026-12-03: #286 Android re-review of 0f68d68: APPROVE (build-apk condition guarded)
+
+- Taking the safeguard inventory from the workflow and csproj first, then mutating each entry, settles what is blocking against the clearing condition in one pass: 70 mutations, survivors all advisory.
+- Before calling a disabled step harmless, follow what the later steps need: the upload only finds files the signature check step creates.
+- `mut2.py` runs about 10 s per mutation; run it in the background and wait for its notification.
