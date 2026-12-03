@@ -11,8 +11,6 @@
 <PageTitle>Play</PageTitle>
 
 <div class="play-board">
-<FluentButton @onclick="@( () => SaveAventure())" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Save())" />
-
 @if (loadErrorMessage != null)
 {
     <FluentLabel Typo="Typography.Body" Color="@Color.Error" Style="margin: 20px;">@loadErrorMessage</FluentLabel>
@@ -24,6 +22,9 @@ else if (currentAdventure == null)
 }
 else
 {
+    @* Save needs a loaded adventure: while loading, or when the load failed, there is nothing to write. *@
+    <FluentButton @onclick="@( () => SaveAventure())" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.Save())" />
+
     <FluentTabs @bind-ActiveTabId="@activeid" OnTabChange="HandleOnTabChange">
 
 

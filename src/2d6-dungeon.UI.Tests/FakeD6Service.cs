@@ -15,6 +15,9 @@ internal sealed class FakeD6Service : ID6Service
 
     public List<(int Id, string Notes)> SavedAdventures { get; } = [];
 
+    /// <summary>What loading an adventure of this ID throws, in place of answering it.</summary>
+    public Dictionary<int, Exception> FailingAdventures { get; } = new();
+
     public static string NotesOf(int adventureId) => $"notes of {adventureId}";
 
     public static string AdventurerName(int adventurerId) => $"Hero {adventurerId}";
@@ -31,6 +34,11 @@ internal sealed class FakeD6Service : ID6Service
         if (held.TryGetValue(id, out var gate))
         {
             await gate.Task;
+        }
+
+        if (FailingAdventures.TryGetValue(id, out var failure))
+        {
+            throw failure;
         }
 
         var adventure = new Adventure { Id = id, Notes = NotesOf(id) };
