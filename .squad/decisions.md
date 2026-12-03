@@ -815,3 +815,174 @@ Advisories (not asked by the issue or decisions):
 Side effect to tell Frank: avdmanager create avd rewrote config.ini of both existing AVDs (Android_Emulator_35 and the API 30 tablet) at 2026-11-29 19:02:18; hashes changed. No earlier copy was saved, so the content difference is unknown. Nothing was restored or edited by hand.
 
 Unverified: Android 12/API 31, Android 16 orientation, physical devices, real finger typing, cloud backup restore, WebView 84-123 (dropped), iOS (#309), Windows target, web Docker image this round, GitHub Actions.
+
+### 2026-12-03: #286: Android build workflow copies notebookmark, plus PR compile check; file two Play page issues; do #298
+**By:** coordinator
+**What:** #286: Android build workflow copies notebookmark, plus PR compile check; file two Play page issues; do #298
+**Why:** 2026-12-03, Frank: "1. sure copy the ideas from notebookmark" (to: copy fboucher/notebookmark's build-android-apk.yml plus a compile check on pull requests, releases signed with a permanent key from three repository secrets he would add). "2. yes for" filing the issues "A failed save write ends the session" and "A failed load stays on Loading adventure...". "3. yes" start #298.
+Plan: PRs compile only; v* tags and manual runs build the APK; tags attach it to the GitHub Release; install guide. Tagging and releasing remain Frank's call. The other two offered issues (empty-save adventure row; Export all with no size check) were not approved for filing.
+Order: Android workflow, then #298.
+
+### 2026-12-03: #286 acceptance 3 (Android): build-android-apk.yml, permanent-key signing that never falls back on a tag, version code from Version, install and signing guides. Pending review.
+**Status:** Reviewed. Tester REJECTed 5016e9e and bc24805; both are superseded by the Tester APPROVE of 0f68d68 below. "Pending independent review" is superseded.
+**By:** mobile
+**What:** #286 acceptance 3 (Android): build-android-apk.yml, permanent-key signing that never falls back on a tag, version code from Version, install and signing guides. Pending review.
+**References:** #286, #309, #311, lead, tester
+**Why:** Status: implemented on feature/286-android-build (commit bacaedd), pending independent review. Not pushed; nothing tagged, released, and no secrets set. Newest issue comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build). iOS is on #309. Items below are Mobile's choices, not Frank's.
+
+1. PRs (any branch): Debug compile of net10.0-android, no secrets, nothing uploaded.
+2. Pushed v* tag: fails before building if any of the three secrets is missing. Manual run: with no secrets, an APK named TEST-ONLY-debug-signed, kept 7 days; with only some, fails. Only a pushed tag with a release-signed APK reaches the release job, the only job with contents: write. A manual run on a tag never attaches.
+3. Version code = major*10000 + minor*100 + patch from <Version> (0.6.5 is 605). A tag must equal v<Version>.
+4. Password passed to the build as env:ANDROID_KEYSTORE_PASSWORD.
+5. The SDK is kept to 10.0 by rewriting src/global.json in the CI checkout only.
+6. The release is created with gh if missing, as notebookmark's action does.
+
+Verified in a Linux .NET 10 container (SDK 10.0.404, workload 10.0.110): run blocks of compile-check and build-apk, signed 0.6.5 and 0.7.0 with a throwaway key (deleted), release step with a stub gh. Web solution filter builds; 564 tests pass on Windows. Unverified: GitHub Actions itself, installing or upgrading the APK on a device.
+
+Interactions: a v* tag also runs publish-docker-images.yml (unchanged), which moves Docker latest even from an epic-branch commit. workflow_dispatch appears only once the file is on main. The install guide names Export all, which is in PR #311, not in this branch.
+
+### 2026-12-03: #286 acceptance 3 (Android) review of 5016e9e: REJECT, one blocking item (the new test does not guard the release gates); workflow behaviour passed
+**Status:** Superseded by the later Tester re-review of 0f68d68 (APPROVE) below.
+**By:** tester
+**What:** #286 acceptance 3 (Android) review of 5016e9e: REJECT, one blocking item (the new test does not guard the release gates); workflow behaviour passed
+**References:** #286, #309, #311, mobile, core
+**Why:** Reviewed feature/286-android-build at 5016e9e (bacaedd + 5016e9e). Newest #286 comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build). iOS is on #309.
+
+BLOCKING: Releases_can_be_installed_over_each_other stayed green for 9 of 11 source mutations: tag without secrets falls back to the debug key; signature check removed; tag/version check removed; keystore path never reaches publish; pull_request trigger removed; v* tag trigger changed; AndroidKeyStore removed; version code drops patch; version code minor multiplier 100 -> 1. Only a changed release-job condition and a constant version code turned it red. Clears with: tests that turn red for the version-code formula and for the workflow/csproj signing and trigger gates above. Test-only change; no product defect found. Judged blocking under the review brief (tests fail on realistic regressions) and the test-discipline skill; neither the issue nor Frank's decisions ask for tests by name. Author Mobile is locked out; suggested fixer: Core.
+
+Passed (Linux container, SDK 10.0.404, workload 10.0.110): run blocks of compile-check and build-apk; release-signed 0.6.5 (605) and 0.7.0 (700), arm64 and x64; tag with none or two secrets, manual with one secret, tag mismatch, wrong password, wrong alias and bad keystore all fail; manual with no secrets gives a debug-signed TEST-ONLY APK; password absent from logs; local Debug and Release without secrets build. Web slnf 564/564 on Windows. actionlint: one info only.
+
+Condition for Frank: merge #311 before the first Android tag; the install guide describes its Export all and Import.
+
+Advisories (not required): the release job publishes immediately, marked Latest automatically, title = tag; docs do not say so. Local incremental Release builds do not re-sign after the signing key changes (stale debug-signed APK, exit 0). A Version suffix such as 0.7.0-beta now breaks Mobile project evaluation. README does not link the install guide. The web CI runs these tests only on PRs to main.
+
+Unverified: GitHub Actions itself (uses steps, runner SDK/JDK, secrets masking, fork PRs, release job with real gh), installing and upgrading on a device.
+
+### 2026-12-03: #286 Android retrospective (rejection of 5016e9e): give author and reviewer the same bar for tests of safeguards; authors say which gates are guarded by tests and which were only checked by hand
+**Status:** Retrospective record; changes and actions are proposals. The REJECT it examines is superseded by the Tester APPROVE of 0f68d68 below.
+**By:** lead
+**What:** #286 Android retrospective (rejection of 5016e9e): give author and reviewer the same bar for tests of safeguards; authors say which gates are guarded by tests and which were only checked by hand
+**References:** #286, #285, #284, bacaedd, 5016e9e, mobile, tester, core
+**Why:** Status: retrospective record. Changes and actions are proposals. Amends and waives nothing: Tester's REJECT, the Mobile lockout, the Core assignment and the clearing condition stand.
+Basis: Tester and Mobile inbox decisions, the coordinator's #286 decision (18:39:38Z), histories, lockouts.json, bacaedd, 5016e9e, 75c55a2, Tester's mutate.py, earlier retrospectives, and the coordinator's ceremony brief. The original briefs to Mobile and Tester were not seen; no participant was consulted; no tests were rerun. Newest issue comment per Mobile and Tester: 18:39:37Z (not re-read by Lead).
+
+Facts (UTC, 2026-12-03)
+- 18:39 Frank chose the approach (copy notebookmark, PR compile check, permanent key). 18:58 bacaedd; 18:59 Mobile's decision, pending review.
+- 19:22 Tester REJECT of 5016e9e. One blocking item: Releases_can_be_installed_over_each_other stayed green for 9 of 11 source mutations. Test-only; no product defect found; workflow behaviour passed in a Linux container; web slnf 564/564.
+- The test checks that ApplicationVersion mentions _VersionMajor, the two password properties, the release-job condition, a single contents: write, and no secrets in compile-check. It does not check the version formula, tag-without-secrets failure, signature check, tag/version check, keystore path, AndroidKeyStore or triggers. Its name and comment promise more than that.
+- It was a judgment call (Tester's own record): neither the issue nor Frank asked for tests by name. Basis: the coordinator's review brief (do tests fail on realistic regressions) and the test-discipline skill. Per the coordinator, its brief to Mobile did not ask for tests of the safeguards.
+- Mobile's decision reports container runs and 564 passing tests, and does not say what the new test covers. Whether Mobile mutation-tested it or consulted test-discipline is not established; no record of either was found.
+
+Root causes
+1. The review bar was not in the author's assignment (coordinator). The rejection and lockout turned on it.
+2. test-discipline already says to mutation-test critical gates, so the bar was not new to the team, but the new test was a partial text check and was handed off without saying so (Mobile). Substring assertions on workflow and csproj text let most removals pass.
+3. The safeguards were verified by running the workflow's steps, not by tests that stay in the repository. Those runs show behaviour at 5016e9e only.
+
+Against earlier retrospectives
+- Repeat in kind, #285: assignment scope narrower than what the review judged (there, Core was assigned only the scrollbars and the whole change was judged), ending in a lockout.
+- Related, #284: tests did not cover a user-facing statement (surviving mutation), and handoffs did not say what was unmet or uncovered. Here the gap is release safeguards, and no acceptance criterion was found unmet.
+- Followed: Mobile and Tester cite the newest comment checked (#285 rule, #284 action 5). Mobile listed GitHub Actions and device install as unverified. Tester stated the basis for blocking, including that it was not an issue requirement.
+- Not established: whether the #284 criterion-to-environment list was made before #286 was assigned (the other half of action 5); none is in the records. Headless-browser and tablet-profile problems did not recur here (no such check involved).
+
+Should change (proposed)
+- Coordinator: the author brief and review brief state the same bar. For release, signing, permission and trigger gates, say up front whether tests that fail when a gate is removed are required. If a review brief adds a bar the author was not given, say so in it; Frank can be asked when it rests on judgment alone.
+- Authors: for such gates, mutate the real file and report which mutations turn red and which gates were only checked by hand.
+- Authors: a test's name and comment claim only what it asserts.
+- Reviewers: keep stating the basis of a blocking item and whether the issue or Frank asked for it.
+
+Actions (proposed)
+1. Core: revise to the existing clearing condition, with mutation runs. Nothing added by this ceremony.
+2. Tester: re-review.
+3. Coordinator: apply the same-bar rule from the next assignment, including #298 and #309.
+Unchanged and still Frank's: merge #311 before the first Android tag (Tester's condition); tagging and releasing.
+
+### 2026-12-03: #286 acceptance 3 (Android) revision: release-gate tests rewritten; all 11 of Tester's mutations now turn red. Test-only, submitted for Tester's re-review.
+**Status:** Core's revision, rejected at bc24805; that REJECT is superseded by the Tester APPROVE of 0f68d68 below. "Submitted for re-review" is superseded.
+**By:** core
+**What:** #286 acceptance 3 (Android) revision: release-gate tests rewritten; all 11 of Tester's mutations now turn red. Test-only, submitted for Tester's re-review.
+**References:** #286, tester, mobile
+**Why:** Newest #286 comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build; re-read with gh before the work). Successor revision after Tester's REJECT of 5016e9e; Mobile is locked out. No change to the workflow, csproj or docs. No product defect found.
+
+Change: new src/2d6-dungeon.Mobile.Tests/AndroidReleaseTests.cs; Releases_can_be_installed_over_each_other removed from HostContractTests.cs (its assertions moved or were replaced). Core's choices, not Frank's:
+- Version code and signing properties are evaluated by `dotnet msbuild` on the csproj's PropertyGroups alone (no SDK, no MAUI workload).
+- The signing-choice, version, keystore-decode and signature-check scripts are run by bash with stand-in tools. Linux uses bash; Windows uses Git for Windows bash only (never the WSL one) and reports those 19 tests as skipped when it is missing.
+- Triggers, job conditions and the ${{ }} expressions (including the keystore path given to publish) are compared as text.
+- No new package.
+
+Verified: web solution filter builds with 0 errors and 594 tests pass, 0 skipped, on Windows and in a Linux SDK 10.0.404 container. All 11 mutations of Tester's mutate.py are red on both, run on copies of the tree; mutated files restored byte for byte.
+
+Not checked: GitHub Actions itself; Windows without Git Bash (skip path not exercised). On such a machine the debug-key fallback, signature check and tag/version check mutations would not be caught.
+
+### 2026-12-03: #286 acceptance 3 (Android) re-review of bc24805: REJECT, one blocking item (the build-apk job condition that keeps pull requests off the release key is not guarded)
+**Status:** Superseded by the later Tester re-review of 0f68d68 (APPROVE) below.
+**By:** tester
+**What:** #286 acceptance 3 (Android) re-review of bc24805: REJECT, one blocking item (the build-apk job condition that keeps pull requests off the release key is not guarded)
+**References:** #286, core, mobile, ui, lead
+**Why:** Reviewed feature/286-android-build at bc24805 (revision 57114d3 by Core). Newest #286 comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build). Only tests (AndroidReleaseTests.cs new, one test removed from HostContractTests.cs) and .squad records changed since 5016e9e.
+
+BLOCKING (a trigger gate in the existing clearing condition): the build-apk job condition `if: github.event_name != 'pull_request'` has no test. Removing it, widening it to `!= 'schedule'`, or narrowing it to `== 'workflow_dispatch'` (tags build nothing) leaves all 60 Mobile tests green. Without it, a same-repository pull request would sign an APK of unmerged code with the permanent key and upload it, against Frank's "Pull requests: compile check only". The workflow itself is correct today. Clears with: tests that turn red for those three mutations of the build-apk condition. Nothing else is required. This gate was not among my original 11 mutations; I missed it in the first review.
+
+Passed: all 11 original mutations red (Windows, copy of the tree); 28 further variants of the version-code, signing and trigger gates red. Web slnf 594/594, 0 skipped, on Windows and in a Linux SDK 10.0.404 container run as a non-root user with CI variables set, using the build-dotnet.yml commands; Mobile tests repeated 6 times there; also green on a CRLF checkout on Windows. No CI hang or failure risk found. Skipped script tests without Git Bash do not matter for the clearing condition: CI is Linux and runs them; on such a Windows machine 19 tests show as skipped and mutations 1, 3 and 4 would not be caught locally (skip path not exercised).
+
+Not blocking, no action required: survivors `if: false` on the version step or the signature check step, ignored keytool failure (by reading, later steps still fail the run); upload path changed to publish/; `permissions: write-all` at top level or on build-apk is not caught by the "contents: write" count.
+
+Core is now locked out with Mobile for this revision; suggested fixer: UI (Lead also eligible). Not verified: GitHub Actions itself.
+
+### 2026-12-03: #286 Android retrospective (second rejection, bc24805): derive the gate list from the workflow file itself, not from the mutations a review happened to try
+**Status:** Retrospective record; the change is a proposal. The REJECT it examines is superseded by the Tester APPROVE of 0f68d68 below.
+**By:** lead
+**What:** #286 Android retrospective (second rejection, bc24805): derive the gate list from the workflow file itself, not from the mutations a review happened to try
+**References:** #286, tester, core, mobile, ui
+**Why:** Status: short retrospective record; the change is a proposal. Amends and waives nothing: Tester's REJECT, the Mobile and Core lockouts, the clearing condition and UI's assignment stand.
+
+Facts: Tester rejected Core's revision at bc24805. All 11 original mutations and 28 further variants were red, but removing, widening or narrowing build-apk's `if: github.event_name != 'pull_request'` left all 60 Mobile tests green. The workflow itself is correct. Tester records missing this gate in the first review.
+
+Cause: the gates to guard were never listed from the file. Tester's first mutation set left this one out, Core's revision was verified against that set ("all 11 red"; its record says job conditions are compared as text without naming which), and Lead's first retrospective did not catch the omission either.
+
+Proposed change (one): for tests of safeguards, author and reviewer start from an inventory read off the real file (every trigger, job and step `if:`, permission and signing choice), and mark each entry as turning a test red, or as unguarded and why. Mutation runs follow that inventory, not an earlier review's list. The inventory does not by itself make any entry blocking.
+
+Basis: Tester's two inbox decisions, Core's inbox decision, lockouts.json, histories, Lead's first retrospective, and a grep of build-android-apk.yml job conditions in the working tree. No tests rerun, no participant consulted, issue comments not re-read.
+
+References: #286, bc24805, 57114d3.
+
+### 2026-12-03: #286 acceptance 3 (Android) revision: the build-apk job condition is now guarded by a test; submitted for Tester re-review
+**Status:** UI's revision, approved by the Tester re-review of 0f68d68 below. "Submitted for re-review" is superseded.
+**By:** ui
+**What:** #286 acceptance 3 (Android) revision: the build-apk job condition is now guarded by a test; submitted for Tester re-review
+**References:** #286, tester, mobile, core
+**Why:** Newest #286 comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build).
+
+Change: one test in src/2d6-dungeon.Mobile.Tests/AndroidReleaseTests.cs, A_pull_request_never_reaches_the_job_that_signs, asserts the build-apk job carries exactly `if: github.event_name != 'pull_request'`. No workflow, csproj or docs change.
+
+Guarded by tests, shown by mutation runs of the real workflow file in a copy of the tree (Windows, Git Bash present): (a) condition removed, (b) widened to != 'schedule', (c) narrowed to == 'workflow_dispatch'. Each gave 60 passed, 1 failed (the new test). Baseline and restored copy: 61/61. Workflow in this tree unchanged.
+
+Web solution filter: build 0 errors, tests 595/595 (422 service, 112 UI, 61 Mobile), 0 skipped.
+
+Not checked: GitHub Actions itself, Linux run of this revision. The other mutations from earlier reviews were not rerun.
+
+### 2026-12-03: #286 acceptance 3 (Android) re-review of 0f68d68 (UI's revision f6df76a): APPROVE; build-apk condition is guarded; safeguard inventory recorded
+**Status:** Current verdict for #286 acceptance 3 (Android), at 0f68d68; supersedes the Tester REJECTs of 5016e9e and bc24805. Advisories and carried-over items below are not decisions by Frank.
+**By:** tester
+**What:** #286 acceptance 3 (Android) re-review of 0f68d68 (UI's revision f6df76a): APPROVE; build-apk condition is guarded; safeguard inventory recorded
+**References:** #286, ui, core, mobile, lead
+**Why:** Reviewed feature/286-android-build at 0f68d68 (test change f6df76a by UI). Newest #286 comment checked: 2026-12-03T18:39:37Z (Frank's decision on the Android build), re-read just before the verdict.
+
+VERDICT: APPROVE. The clearing condition is met.
+- On a copy (Windows, Git Bash present): build-apk condition removed, widened to != 'schedule', narrowed to == 'workflow_dispatch' each turn A_pull_request_never_reaches_the_job_that_signs red. Seven further variants of it are also red (|| true, always(), == 'push', && != 'workflow_dispatch', commented out, moved off the job, and pull_request_target added, which the trigger test catches). Copy restored: 61/61.
+- Since bc24805 only AndroidReleaseTests.cs (+6 lines) and .squad records changed. Workflow and csproj unchanged since the first review (5016e9e).
+- Web slnf 595/595 (422 service, 112 UI, 61 Mobile), 0 skipped, build 0 errors: Windows, and a Linux SDK 10.0.404 container as non-root with CI variables and the build-dotnet.yml commands. Mobile tests 10 more runs there, all green; green on a CRLF copy on Windows.
+- Mutations: the 48 earlier ones, 42 red; 22 new ones, 11 red.
+
+INVENTORY (build-android-apk.yml and Mobile csproj; Lead's proposal)
+Guarded (a test turns red): triggers; compile-check if, compile command, no secrets; build-apk if; signing output; choice of signing key (missing secrets, test mode); tag/version match and version format; decode step condition and keystore path; publish env and -c Release; signature and version code check and its env; continue-on-error anywhere; release needs and if; a second "contents: write"; version code formula and display version; signing property group condition and its five properties. HostContractTests also pins ApplicationId, minimum Android version and TrimMode.
+Unguarded, all advisory (outside the clearing condition; neither the issue nor Frank's decision asks for them):
+1. build-apk if extended on a folded second line (|| always()) stays green; the other job if: assertions compare text the same way (by reading). Not one of the three required mutations and an unlikely edit.
+2. if: false on the version, publish or signature check step, and ignored keytool failure: by reading, a later step fails the run before upload.
+3. Upload path changed to publish/ (the check step still has to pass first); if-no-files-found: ignore.
+4. Permissions: write-all at top level or on build-apk; top-level permissions block removed.
+5. Secret hygiene: persist-credentials: true; password in job-wide env; keystore removal step or its if: always() removed; umask 077 removed.
+6. Test APK retention 7 days to 90; release create without --verify-tag.
+7. By reading, not mutated: if: on the Choose step; signing settings added outside the csproj property groups (Directory.Build.props, targets) are not evaluated by the tests; action versions are major tags, not commit SHAs.
+
+Carried over from the first review, unchanged: merge #311 before the first Android tag (the install guide describes Export all and Import); the release job publishes immediately and the docs do not say so.
+Not verified: GitHub Actions itself, installing or upgrading the APK on a device.
