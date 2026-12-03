@@ -71,3 +71,8 @@
 - With DAB stopped, a failing request takes 20 to 45 s to surface; wait for the error bar, not a fixed few seconds.
 - Mobile builds without installs for `net10.0-windows10.0.19041.0` and `net10.0-android` from a `git archive` of `src database medias docs`.
 - playwright-core is reusable via `createRequire` from `.squad/.scratch/ui-286`. Scripts in `.squad/.scratch/tester-300/`.
+
+### 2026-12-03: #300 re-review of 9c17fd9: APPROVE
+
+- A narrow test-only revision: diff against the rejected commit, repeat the clearing mutation, restore from a scratch copy and compare `git hash-object` with HEAD, then run `src/2d6-dungeon-web.slnf`.
+- `squad` is on PATH here; there is no `.squad/squad.mjs`.
