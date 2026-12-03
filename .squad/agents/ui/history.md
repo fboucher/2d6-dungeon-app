@@ -27,3 +27,8 @@
 
 - Pages of the MAUI host can be render-tested without workloads: `2d6-dungeon.Mobile.Tests` (Razor SDK) links the app's `_Imports.razor` and the page as `RazorComponent`, and the framework's `HtmlRenderer` renders it. The linked page gets namespace `c5m._2d6Dungeon.Mobile.Tests.Pages`.
 - In the Bash tool, a heredoc script lost doubled backslashes; use the Edit tool for files with Windows-style paths.
+
+### 2026-12-03: #300 Play page Save without an adventure
+
+- In PlayBoard.razor, controls that need `currentAdventure` belong inside the loaded (`else`) branch; `PlaySaveTests` relies on no fluent-button being on the screen otherwise.
+- A browser probe can run as one node script that starts the DAB stand-in and published web apps as its own children (`services__dab__http__0` points the app at the stand-in), so only its own processes are stopped. playwright-core is reused through `createRequire` from `.squad/.scratch/ui-286`.

@@ -115,6 +115,24 @@
       "overrides": [],
       "updatedAt": "2026-11-30T01:17:54.592Z",
       "successor": "ui"
+    },
+    {
+      "subject": "issue-300",
+      "paths": [
+        "src/2d6-dungeon.UI.Tests/PlaySaveTests.cs",
+        "src/2d6-dungeon.UI/Components/Shared/PlayBoard.razor",
+        "src/2d6-dungeon.UI.Tests/FakeD6Service.cs",
+        "src/2d6-dungeon.UI.Tests/ComponentHost.cs"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui"
+      ],
+      "reviewer": "tester",
+      "reason": "PlaySaveTests unknown-ID test fakes HttpRequestException; real provider throws InvalidOperationException (ADR 0001). Clears when the fake throws it, the comment is corrected, and narrowing the catch fails the test.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T17:46:57.514Z",
+      "successor": "core"
     }
   ]
 }

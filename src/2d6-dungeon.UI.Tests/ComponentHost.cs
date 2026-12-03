@@ -80,6 +80,9 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
             .Select(attributes => attributes["value"].AttributeValue?.ToString() ?? string.Empty)
             .ToList());
 
+    /// <summary>How many elements of a name are on the screen.</summary>
+    public Task<int> Count(string element) => renderer.Dispatcher.InvokeAsync(() => Elements(element).Count);
+
     /// <summary>The text and static markup on the screen, in the order of the page.</summary>
     public Task<string> Markup() => renderer.Dispatcher.InvokeAsync(() => string.Concat(
         Walk(componentId!.Value)
