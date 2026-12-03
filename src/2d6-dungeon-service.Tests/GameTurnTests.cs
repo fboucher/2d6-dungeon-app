@@ -14,8 +14,7 @@ namespace _2d6_dungeon_service.Tests;
 /// 
 /// Mocking Strategy:
 /// - Uses MockD6Service to inject test implementations of ID6Service
-/// - Mocks static DiceResult.RollDie delegate for deterministic dice rolls
-/// - Uses try-finally blocks to reset mocks after each test to prevent side effects
+/// - Sets GameTurn.RollDie on the test's own instance for deterministic dice rolls
 /// </summary>
 public class GameTurnTests
 {
@@ -335,24 +334,18 @@ public class GameTurnTests
     {
         // Arrange
         var mockD6Service = new MockD6Service();
+        var rollDieCount = 0;
         var gameTurn = new GameTurn
         {
             d6Service = mockD6Service,
             NextAction = ActionType.RollRoomDefinition,
-            CurrentRoom = new MappedRoom { Width = 4, Height = 5 } // Area = 20
+            CurrentRoom = new MappedRoom { Width = 4, Height = 5 }, // Area = 20
+            RollDie = () => ++rollDieCount == 1 ? 5 : 2 // Re-roll will be 5 and 2 (roll = 52)
         };
 
         var diceResult = new DiceResult { PrimaryDice = 3, SecondaryDice = 4 }; // Initial Roll = 34
         var dungeon = new Dungeon();
         dungeon.MarkUniqueUsed(100, 1); // 100 is already used!
-
-        // Mock RollDie for the re-roll
-        var rollDieCount = 0;
-        DiceResult.RollDie = () =>
-        {
-            rollDieCount++;
-            return rollDieCount == 1 ? 5 : 2; // Re-roll will be 5 and 2 (roll = 52)
-        };
 
         var rollRoomCalls = new List<(int roll, string size)>();
         mockD6Service.RollRoomFunc = (roll, size) =>
@@ -368,27 +361,15 @@ public class GameTurnTests
             }
         };
 
-        try
-        {
-            // Act
-            var result = await gameTurn.ContinueTurn(diceResult, dungeon);
+        // Act
+        var result = await gameTurn.ContinueTurn(diceResult, dungeon);
 
-            // Assert
-            Assert.True(dungeon.HasUsedUnique(101, 1));
-            Assert.Equal("Unused Room", result.CurrentRoom!.Description);
-            Assert.Equal(2, rollRoomCalls.Count); // Initial 34, then re-roll 52
-            Assert.Equal(34, rollRoomCalls[0].roll);
-            Assert.Equal(52, rollRoomCalls[1].roll);
-        }
-        finally
-        {
-            // Reset the static delegate back to default
-            DiceResult.RollDie = () =>
-            {
-                var die = new System.Collections.Generic.List<int> { 1, 2, 3, 4, 5, 6 };
-                return die.OrderBy(x => Guid.NewGuid()).First<int>();
-            };
-        }
+        // Assert
+        Assert.True(dungeon.HasUsedUnique(101, 1));
+        Assert.Equal("Unused Room", result.CurrentRoom!.Description);
+        Assert.Equal(2, rollRoomCalls.Count); // Initial 34, then re-roll 52
+        Assert.Equal(34, rollRoomCalls[0].roll);
+        Assert.Equal(52, rollRoomCalls[1].roll);
     }
 
     [Fact]
@@ -400,7 +381,8 @@ public class GameTurnTests
         {
             d6Service = mockD6Service,
             NextAction = ActionType.RollRoomDefinition,
-            CurrentRoom = new MappedRoom { Width = 4, Height = 5 }
+            CurrentRoom = new MappedRoom { Width = 4, Height = 5 },
+            RollDie = () => 4 // Deterministic re-rolls: always roll 44
         };
 
         var diceResult = new DiceResult { PrimaryDice = 3, SecondaryDice = 4 };
@@ -409,9 +391,6 @@ public class GameTurnTests
         // Mark all rooms as used
         dungeon.MarkUniqueUsed(100, 1);
         dungeon.MarkUniqueUsed(200, 1);
-
-        // Setup deterministic re-rolls to return 4 every time (roll = 44)
-        DiceResult.RollDie = () => 4;
 
         var rollCount = 0;
         mockD6Service.RollRoomFunc = (roll, size) =>
@@ -427,26 +406,64 @@ public class GameTurnTests
             });
         };
 
-        try
-        {
-            // Act
-            var result = await gameTurn.ContinueTurn(diceResult, dungeon);
+        // Act
+        var result = await gameTurn.ContinueTurn(diceResult, dungeon);
 
-            // Assert
-            Assert.Equal(6, rollCount); // 1 initial + 5 re-rolls
-            Assert.True(dungeon.HasUsedUnique(200, 1));
-            Assert.Equal("Room 200", result.CurrentRoom!.Description);
-        }
-        finally
-        {
-            // Reset the static delegate back to default
-            DiceResult.RollDie = () =>
-            {
-                var die = new System.Collections.Generic.List<int> { 1, 2, 3, 4, 5, 6 };
-                return die.OrderBy(x => Guid.NewGuid()).First<int>();
-            };
-        }
+        // Assert
+        Assert.Equal(6, rollCount); // 1 initial + 5 re-rolls
+        Assert.True(dungeon.HasUsedUnique(200, 1));
+        Assert.Equal("Room 200", result.CurrentRoom!.Description);
     }
+
+    [Fact]
+    public async Task ContinueTurn_ReRoll_ShouldUseOnlyItsOwnDieWhileAnotherTurnRolls()
+    {
+        // Regression for #302: a second turn runs in the middle of the first one's room lookup.
+        var firstReRoll = 0;
+        var secondReRoll = 0;
+        var dungeon = new Dungeon();
+        dungeon.MarkUniqueUsed(100, 1);
+
+        var second = ReRollingTurn(die: 6, roll =>
+        {
+            if (roll != 34) secondReRoll = roll;
+            return Task.CompletedTask;
+        });
+        var first = ReRollingTurn(die: 2, async roll =>
+        {
+            if (roll == 34)
+                await second.ContinueTurn(new DiceResult { PrimaryDice = 3, SecondaryDice = 4 }, dungeon);
+            else
+                firstReRoll = roll;
+        });
+
+        await first.ContinueTurn(new DiceResult { PrimaryDice = 3, SecondaryDice = 4 }, dungeon);
+
+        Assert.Equal(22, firstReRoll);
+        Assert.Equal(66, secondReRoll);
+    }
+
+    [Fact]
+    public void RollDie_ByDefault_ShouldBeTheRealDie()
+    {
+        Assert.Equal(DiceResult.DefaultRollDie, new GameTurn().RollDie);
+    }
+
+    // A turn whose first room (roll 34) is a used unique one, so it re-rolls once with its own die.
+    private static GameTurn ReRollingTurn(int die, Func<int, Task> onRollRoom) => new GameTurn
+    {
+        d6Service = new MockD6Service
+        {
+            RollRoomFunc = async (roll, size) =>
+            {
+                await onRollRoom(roll);
+                return new Room { id = roll == 34 ? 100 : roll, roll = roll, is_unique = roll == 34 };
+            }
+        },
+        NextAction = ActionType.RollRoomDefinition,
+        CurrentRoom = new MappedRoom { Width = 4, Height = 5 },
+        RollDie = () => die
+    };
 
     [Fact]
     public void SetDungeonEntranceDoor_EnteredThroughCurtain_EntranceShouldBeCurtain()

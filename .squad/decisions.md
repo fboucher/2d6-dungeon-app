@@ -815,3 +815,32 @@ Advisories (not asked by the issue or decisions):
 Side effect to tell Frank: avdmanager create avd rewrote config.ini of both existing AVDs (Android_Emulator_35 and the API 30 tablet) at 2026-11-29 19:02:18; hashes changed. No earlier copy was saved, so the content difference is unknown. Nothing was restored or edited by hand.
 
 Unverified: Android 12/API 31, Android 16 orientation, physical devices, real finger typing, cloud backup restore, WebView 84-123 (dropped), iOS (#309), Windows target, web Docker image this round, GitHub Actions.
+
+### 2026-12-03: #302: dice are injected per call and per GameTurn; the static DiceResult.RollDie is removed
+**By:** core
+**What:** #302: dice are injected per call and per GameTurn; the static DiceResult.RollDie is removed
+**References:** #302, core
+**Why:** DiceResult.Roll1Dice/Roll2Dice take an optional Func<int>; GameTurn.RollDie is init-only and used for the unique-room re-roll. Both default to DiceResult.DefaultRollDie (algorithm unchanged). The static settable DiceResult.RollDie is removed; only tests used it.
+
+Rejected: AsyncLocal override (keeps ambient state, and a setter that silently applies to one async flow is surprising); xUnit collection or disabling parallelization (hides the shared state; out of scope per the agent brief).
+
+Rule: tests pass dice in; do not add shared static dice state (documented in src/2d6-dungeon-service.Tests/TESTING.md). A branch that assigns DiceResult.RollDie will no longer compile; origin/feature/286-save-export-import adds no such use.
+
+### 2026-12-03: #302 review of ea1041b, 935a0c6, d1dacf1: APPROVE (static DiceResult.RollDie removed; production defaults unchanged; advisories only)
+**By:** tester
+**What:** #302 review of ea1041b, 935a0c6, d1dacf1: APPROVE (static DiceResult.RollDie removed; production defaults unchanged; advisories only)
+**References:** #302, core, feature/302-flaky-dice-tests, #286
+**Why:** Independent review gate, author Core, branch feature/302-flaky-dice-tests at d1dacf1 over origin/epic/278-offline-mobile-app (7fd0dac). Judged against the #302 acceptance criteria and the Agent Brief (newest comment checked: 2026-11-28T18:42:18Z, 2 comments in total, rechecked just before the verdict).
+
+Verdict: APPROVE. No required changes.
+
+Verified:
+- DiceResult.RollDie is gone; no mutable static dice state in product or tests. Roll1Dice/Roll2Dice default to DefaultRollDie (unchanged); GameTurn.RollDie is init-only per instance with the same default. All UI callers pass no argument. GameTurn is not serialized (Adventure.GameTurn is private).
+- Linux SDK 10.0.404 container: head 0 of 60 full service runs failed (425 tests) and 0 of 150 DiceResultTests+GameTurnTests runs; base control 5 of 60 failed. Windows: 0 of 30.
+- Web solution filter builds (0 errors) and tests pass on Windows and Linux: service 425, UI 112, Mobile 29.
+- Trial merge with origin/feature/286-save-export-import (d14e504) in a scratch clone: no conflicts; build 0 errors; service 734, UI 133, Mobile 35 pass (Linux; Windows too, Mobile after one rerun for a test host connection timeout under load).
+- Mutations (scratch copy): re-roll ignoring the instance die, static die behind or beside GameTurn.RollDie, constant GameTurn default, Roll1Dice/Roll2Dice ignoring the argument, and rolling once for both dice all fail tests.
+
+Advisory (neither the issue nor a recorded decision asks for it): RollDice_WithoutADie_ShouldRollOneToSix only range-checks three values. A constant default, a 0..5 default (caught only by chance) or a per-call die cached statically inside Roll2Dice survives the suite. The shipped code has none of these.
+
+Not verified: the web app in a browser (UI call sites are unchanged source), the MAUI app build (not in the filter; it has no calls to the changed members), Aspire AppHost run.
