@@ -815,3 +815,66 @@ Advisories (not asked by the issue or decisions):
 Side effect to tell Frank: avdmanager create avd rewrote config.ini of both existing AVDs (Android_Emulator_35 and the API 30 tablet) at 2026-11-29 19:02:18; hashes changed. No earlier copy was saved, so the content difference is unknown. Nothing was restored or edited by hand.
 
 Unverified: Android 12/API 31, Android 16 orientation, physical devices, real finger typing, cloud backup restore, WebView 84-123 (dropped), iOS (#309), Windows target, web Docker image this round, GitHub Actions.
+
+### 2026-12-03T20-59-38: #298: content refresh delivered; procedure runs the three files inside the MySQL container; release note rule lives in docs/content-refresh.md. Pending independent review.
+**By:** core
+**What:** #298: content refresh delivered; procedure runs the three files inside the MySQL container; release note rule lives in docs/content-refresh.md. Pending independent review.
+**References:** #298, #278, docs/adr/0001-offline-data-storage.md, docs/content-refresh.md, tester, lead
+**Why:** Status: implemented on feature/298-refresh-content, not pushed, pending Tester review.
+
+1. database/upgrade/refresh-content.sql is the ADR 0001 DROP statement; database/upgrade/row-counts.sql (read only) added. The database image copies database/upgrade/ to /upgrade/.
+2. docs/content-refresh.md is the maintained procedure. It differs from the ADR sketch: each file is a separate mysql call chained with && inside the container (a missing file stops the run instead of appending duplicate rows), backups use --result-file and docker compose cp (no shell redirection), --set-gtid-purged=OFF (Aspire runs mysql:9.7 with GTIDs on).
+3. GitHub release notes are written at publish time and there is no changelog file; the text to add is in the "For maintainers" section of the doc. No release or tag created.
+4. ContentRefreshTests (web filter, no database) guard the drop list, the schema table set, database/scripts/ holding exactly two files, the image COPY, the documented command chain and row counts. A new init script or content table must update them.
+
+Findings for follow-up (not fixed, outside #298):
+- Adventurers and adventures saved with armour by v0.5.2 or older do not load in the current web app (dice_set stored as a number, now a string).
+- Azure templates in src/AppHost/infra mount no database volume (read, not run): a sqlsvr2d6 restart or redeploy can lose saves.
+- Aspire's persistent MySQL container keeps its data in an anonymous volume and stale script copies.
+
+### 2026-12-03T21-28-34: #298 review of 0212e0e and 56c625f: REJECT (restore instructions in docs/content-refresh.md)
+**Status:** Superseded by the later #298 re-review of a489345 (APPROVE, 2026-12-03T22-19-16) below.
+**By:** tester
+**What:** #298 review of 0212e0e and 56c625f: REJECT (restore instructions in docs/content-refresh.md)
+**References:** #298, #278, docs/content-refresh.md, docs/adr/0001-offline-data-storage.md, core, lead
+**Why:** Verdict: REJECT. Script, image, saves, repeatability, recovery and automated tests meet the bar; the documented restore does not.
+
+Required changes (docs/content-refresh.md only):
+1. Aspire restore does not work. The only substitution given is `docker exec SQL_CONTAINER` for `docker compose exec -T database`. Followed from the repository root, `docker compose cp db2d6-backup.sql database:...` fails (no such service container) so the host backup never reaches the Aspire container; the exec then silently restores whatever older /tmp file is there, or fails with "No such file" after the container was replaced (the case the doc warns about); `docker compose stop` and `up -d` act on the published-images compose file. Clearing condition: Aspire restore commands that copy the host backup into SQL_CONTAINER and restore it, with AppHost stop/start instead of docker compose, proven on a replaced container.
+2. Restoring a backup made before the refresh of a v0.5.2-or-older install, then `docker compose up -d`, runs the new app on the old content: creating an adventurer fails with 400 (reproduced). Clearing condition: the restore section says what to do next (run the refresh again, or return IMAGE_TAG/checkout to the old version).
+
+Claimed findings:
+- Finding 1 CONFIRMED with a real v0.5.2 UI-made save: adventure stays on "Loading adventure..."; picking that adventurer for a new adventure throws and an unhandled NullReferenceException follows. Armour is a required field in v0.5.2 creation, so every adventurer made there is affected. Pre-existing (no app code in this branch); does not affect #298 criteria. Needs its own issue.
+- Finding 2 CONFIRMED by reading: src/AppHost/infra/sqlsvr2d6.tmpl.yaml mounts its only share at /docker-entrypoint-initdb.d, none at /var/lib/mysql. Not run on Azure. Pre-existing; documented and marked unverified; needs its own issue.
+
+Advisories: Azure section has no restore commands and no step to deploy the new version; `docker ps --filter name=sqlsvr2d6` can list more than one container; backup file is overwritten on each run; no test catches a Dockerfile RUN cp, or a compose/AppHost mount, that puts database/upgrade into the init folder; the first release shipping this procedure should mention it to v0.5.2-or-older players even without a content change.
+
+Evidence: published-images procedure followed verbatim in PowerShell from published v0.5.2 images with UI-made saves to HEAD images (compose project tester298): row counts as documented, saves and save DDL byte-identical, content equal to a fresh install, repeat, 2-data-alone, drop-only, stopped database and killed client all recovered. Checkout path verified from v0.5.2 (saves identical, web 200). Aspire commands run against a stand-in MySQL container; AppHost not run. Web filter 570/570 on Windows and Linux; ContentRefreshTests pass with LF and CRLF; 26 of 27 mutations red (survivor: Dockerfile RUN cp).
+
+### 2026-12-03T21-54-50: Retrospective (#298 rejection): restore commands were documented for installs they were never run on; proposed change: run every documented command block literally before review
+**By:** lead
+**What:** Retrospective (#298 rejection): restore commands were documented for installs they were never run on; proposed change: run every documented command block literally before review
+**References:** #298, docs/content-refresh.md, core, tester, lead
+**Why:** Ceremony: Retrospective, after Tester's REJECT of 0212e0e and 56c625f. Facilitator: lead.
+
+What happened (facts): docs/content-refresh.md gave one restore block (published images) plus a name substitution for Aspire. For Aspire the substitution left docker compose commands that did not copy the host backup into the container. The block also ended by starting the app on restored old content; with a v0.5.2-or-older backup, creating an adventurer returns 400.
+
+Cause: the restore section was not run as written for each install type it claimed to cover. Instructions derived by substitution ("use X instead of Y") were never executed, and the check stopped at the data being restored, not at the app working afterwards.
+
+Proposed change (one): for runbook-style docs, before review the author runs every command block literally, once per install type it claims, to the end state a user needs (app usable), and writes a separate block per install type instead of substitution notes.
+
+No amendments or waivers.
+
+### 2026-12-03T22-19-16: #298 re-review of a489345: APPROVE (both clearing conditions met)
+**By:** tester
+**What:** #298 re-review of a489345: APPROVE (both clearing conditions met)
+**References:** #298, docs/content-refresh.md, lead, core
+**Why:** Verdict: APPROVE.
+
+1. Aspire restore: CLEARED. Real AppHost from a scratch clone (throwaway UserSecretsId, deleted after): v0.5.2 with a UI-made adventurer and adventure, then the doc's Aspire steps 1-3 verbatim, then a489345. The AppHost replaced the mysql:9.6 container with a mysql:9.7 one (0 save bytes, no /upgrade). The Aspire restore block verbatim printed Backup restored, saves byte-identical; step 3, 4 and 5 gave the documented counts, and a new adventurer and adventure were created in the UI.
+2. Next step after restoring a v0.5.2-or-older backup: CLEARED. Verified from v0.5.2 backups on published images (local registry) and the checkout compose: restore block, then the referenced steps; saves byte-identical, counts as documented, new adventurer and adventure created. DAB and web app stayed stopped between restore and restart; no documented path refreshes with them running.
+
+Only docs/content-refresh.md and .squad records changed since 56c625f. Web solution filter: 570/570 on Windows.
+
+Advisory (not blocking): the restore section has no Azure block (Azure is marked unverified). The two pre-existing findings (armour saves from v0.5.2 do not load; no database volume in the Azure templates) still need their own issues.
+Not run: Azure.
