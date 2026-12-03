@@ -815,3 +815,105 @@ Advisories (not asked by the issue or decisions):
 Side effect to tell Frank: avdmanager create avd rewrote config.ini of both existing AVDs (Android_Emulator_35 and the API 30 tablet) at 2026-11-29 19:02:18; hashes changed. No earlier copy was saved, so the content difference is unknown. Nothing was restored or edited by hand.
 
 Unverified: Android 12/API 31, Android 16 orientation, physical devices, real finger typing, cloud backup restore, WebView 84-123 (dropped), iOS (#309), Windows target, web Docker image this round, GitHub Actions.
+
+### 2026-12-03T17-22-53: #300: Play page hides Save (rather than disabling it) until an adventure is loaded. Pending independent review.
+**By:** ui
+**What:** #300: Play page hides Save (rather than disabling it) until an adventure is loaded. Pending independent review.
+**References:** #300, #281
+**Why:** Status: committed locally on feature/300-play-save-crash, pending independent review. Not pushed.
+
+- Save is rendered only in the loaded branch of PlayBoard.razor, so it is absent while loading, after a failed load (unknown ID, any load error) and after a rejected newer-version save. Hidden, not disabled: no handler exists to reach, and no extra guard or wording is needed. No user-facing wording added.
+- Newest issue comment checked: none (#300 had no comments).
+- Verified: web slnf build 0 errors, 566/566 tests (Windows); headless Edge before/after on published web builds with a DAB stand-in. The mobile app, which shares this page, was not built or run.
+- Findings left unfixed (outside #300): an unknown ID or non-version load error stays on "Loading adventure..." with no message; an adventure with no current room (e.g. empty save blob) still renders, Pick a Door ends the session with NullReferenceException and Save writes the placeholder state; a failing save write on a loaded adventure ends the session (HttpRequestException). The last two were reproduced in the browser on the fixed build.
+
+### 2026-12-03T17-43-39: #300 review of c9a4e9a and 89e0f70: REJECT (one required change: the unknown-ID test fakes an exception the app never gets; product fix verified)
+**Status:** Superseded by the Tester APPROVE of 9c17fd9 (2026-12-03T17-46-50). The REJECT no longer stands.
+**By:** tester
+**What:** #300 review of c9a4e9a and 89e0f70: REJECT (one required change: the unknown-ID test fakes an exception the app never gets; product fix verified)
+**References:** #300, #281, #278, docs/adr/0001-offline-data-storage.md, ui
+**Why:** Verdict: REJECT feature/300-play-save-crash at 89e0f70 (author UI, reviewer Tester). #300 has no comments (checked at start and before the verdict; updatedAt 2026-11-28T14:55:17Z).
+
+Product fix: both acceptance criteria met on real MySQL 8.0 + DAB + web (compose project tester300, removed afterwards), headless Edge, base 7fd0dac compared.
+- Base: Save on unknown ID and on a rejected SchemaVersion 2 save ends the circuit (NullReferenceException in AdventureSave). Head: no Save button, no error bar, no unhandled exception, direct load and in-app navigation, including /play/0 and /play/-1. Newer row unchanged.
+- Head: normal load, Save, toast, note persisted and shown after reload; Save position same as base (32x32 at 74,58).
+- 2d6-dungeon-web.slnf: build 0 errors, 566/566 (Windows). Mobile builds for net10.0-windows and net10.0-android (0 errors); the app was not run.
+
+Required change (src/2d6-dungeon.UI.Tests/PlaySaveTests.cs, An_unknown_adventure_offers_no_save):
+- The fake throws HttpRequestException("Not Found") and the comment says the web provider throws that for an ID with no row. It does not. DAB answers 200 with an empty list and D6Service.GetAdventure throws InvalidOperationException (ADR 0001, "Provider behaviour" table; Storage.Sql throws the same type; server log: "Oops! --> Sequence contains no elements").
+- Mutation: narrowing PlayBoard's `catch (Exception ex)` to `catch (HttpRequestException ex)` leaves 3/3 tests green, while a real unknown ID would then throw out of OnInitializedAsync (the #300 case "no unhandled error"). With InvalidOperationException in the fake the same mutation fails the test; unmutated it passes.
+- Fix: throw InvalidOperationException in the fake and correct the comment.
+- Related: UI's browser check used a DAB stand-in that answers 404 for an unknown GET, unlike real DAB.
+
+Other mutations killed: original bug, Save shown while loading, on rejected save, hidden only on rejected, button removed, save not written, generic catch removed.
+
+UI's three findings: all confirmed on head and base; none is within #300's criteria (not one of the two cases, or an adventure is loaded). Separate issues recommended, none filed:
+1. Unknown ID or load failure stays on "Loading adventure..." with no message (no unhandled error).
+2. Adventure row with no blob renders as loaded; Pick a Door ends the circuit (SelectDoorDialog.razor:54 NullReferenceException); Save writes an empty dungeon. Edit Room does not crash.
+3. A failed save write on a loaded adventure ends the circuit (D6Service.AdventureSave, HttpRequestException; about 20-30 s with DAB stopped).
+
+Revision: reviewer protocol locks UI out of the next revision; coordinator picks another author unless Frank overrides.
+
+### 2026-12-03T17-45-27: #300 retrospective (Tester REJECT at 89e0f70): fakes and stand-ins must match the real provider; use the real stack when Docker is up (proposals)
+**By:** lead
+**What:** #300 retrospective (Tester REJECT at 89e0f70): fakes and stand-ins must match the real provider; use the real stack when Docker is up (proposals)
+**References:** #300, #286, docs/adr/0001-offline-data-storage.md, ui, tester, core, c9a4e9a, e741378
+**Why:** Status: focused Retrospective facilitated by Lead from the records. Nothing amended or waived; the REJECT, the lockout of UI and Core's revision stand. Action items 3-5 are proposals, not Frank's decisions. No tests or browser runs were repeated; no participant was consulted live.
+
+Facts
+- Product fix: Tester verified both acceptance criteria on real MySQL + DAB. The only required change is the test.
+- PlaySaveTests.An_unknown_adventure_offers_no_save throws HttpRequestException and its comment says the web provider does. ADR 0001 "Provider behaviour": DAB answers 200 with an empty list and GetAdventure throws InvalidOperationException. Narrowing PlayBoard's catch to HttpRequestException left 3/3 green.
+- The repo already had the correct behaviour: service FakeDataApi returns an empty list, and D6ServiceStorageTests.Get_WithAnUnknownId_ThrowsInvalidOperationException pins it.
+- UI's browser stand-in (.squad/.scratch/ui-300) answers 404 for an unknown GET. The scratch ui-286/fakedab.mjs does the same and the code matches closely (copying is inferred). A 404 makes the client throw HttpRequestException, so the browser run agreed with the wrong test.
+- UI disclosed the stand-in, not why the real stack was not used. Per the ceremony brief, the coordinator's prompt offered the stand-in as an acceptable alternative while Docker was running (Lead did not see the prompt).
+
+Root cause
+1. Provider behaviour was assumed, not checked against ADR 0001 or the existing service test, then stated as fact in a comment. UI.
+2. Test fake and browser stand-in shared the assumption, so the second check was not independent.
+3. The brief allowed a weaker environment when the real one was available. Coordinator. Lead's own #283 note ("a small Node mock is enough") and UI's #286 note (on the #286 branch) recommend mocks without saying they do not prove failure-path behaviour.
+
+Against the #286 retrospective (d14e504, only on feature/286-save-export-import; NOT in this branch's decisions.md)
+- Repeat: "comments claiming framework behaviour are verified or removed" (proposed there, same failure here).
+- Same class: a test seam that does not behave like the real layer under it.
+- Items 1-2 (Mobile fix, Tester re-review) done. Item 3 partly: Frank answered the iOS and Docker questions; workflow and distribution still open; the GitHub Windows statement was not checked. Item 4 not checked. Item 5 not yet due (#309).
+
+Actions
+1. Core (assigned): fake throws InvalidOperationException, correct the comment, show that narrowing the catch fails the test.
+2. Tester: re-review, repeating that mutation.
+3. Coordinator: check Docker before briefing; if it runs, require the real stack for browser checks. A stand-in is a fallback, with the reason and what it cannot prove stated.
+4. Authors: a fake or stand-in for a provider failure cites ADR 0001's table (or FakeDataApi). Correct the 404-on-unknown-GET in a scratch stand-in before reusing it.
+5. Coordinator: make the #286 records visible to work on other branches (merge, or cite them in briefs).
+
+### 2026-12-03T17-45-30: #300 revision (b247984): unknown-adventure test now fakes InvalidOperationException, as both providers throw; awaiting Tester re-review
+**By:** core
+**What:** #300 revision (b247984): unknown-adventure test now fakes InvalidOperationException, as both providers throw; awaiting Tester re-review
+**References:** #300, tester, ui, docs/adr/0001-offline-data-storage.md
+**Why:** Revision of Tester's REJECT of 89e0f70 (UI locked out; Core assigned).
+
+Change: only src/2d6-dungeon.UI.Tests/PlaySaveTests.cs, test An_unknown_adventure_offers_no_save: the fake throws InvalidOperationException and the comment cites ADR 0001 "Provider behaviour". No product code changed.
+
+Providers checked: Storage.Http D6Service.GetAdventure calls First on the empty list DAB returns; Storage.Sql SqliteD6Service.GetAdventure throws InvalidOperationException explicitly.
+
+Clearing condition: with PlayBoard.razor's catch (Exception ex) narrowed to catch (HttpRequestException ex), PlaySaveTests gave 1 failed (the unknown-ID test), 2 passed. PlayBoard.razor restored (same blob hash 99c8b08). Unmutated: 2d6-dungeon-web.slnf build 0 errors (13 warnings), 566/566 tests pass, PlaySaveTests 3/3.
+
+Tester's three other findings were not addressed.
+
+### 2026-12-03T17-46-50: #300 re-review of b247984 and 9c17fd9: APPROVE (clearing condition met)
+**Status:** Current verdict for #300, at 9c17fd9. Supersedes the Tester REJECT of 89e0f70 (2026-12-03T17-43-39).
+**By:** tester
+**What:** #300 re-review of b247984 and 9c17fd9: APPROVE (clearing condition met)
+**References:** #300, core, docs/adr/0001-offline-data-storage.md
+**Why:** Verdict: APPROVE feature/300-play-save-crash at 9c17fd9 (revision author Core, reviewer Tester). Clears the REJECT of 89e0f70.
+
+Issue: gh shows #300 with no comments (updatedAt 2026-11-28T14:55:17Z); the two acceptance criteria are unchanged.
+
+Scope since 89e0f70: only src/2d6-dungeon.UI.Tests/PlaySaveTests.cs (comment and fake exception, 2 lines) plus .squad records (core and tester history, lockouts.json). No product code changed, so the 89e0f70 real-stack and mobile build results were not repeated and still apply.
+
+Clearing condition:
+- The fake throws InvalidOperationException("Sequence contains no elements"). Storage.Http reaches it through First on an empty list; Storage.Sql throws the same type explicitly (ADR 0001 "Provider behaviour").
+- The comment now says both providers throw it.
+- Mutation repeated: PlayBoard.razor catch (Exception ex) narrowed to catch (HttpRequestException ex): PlaySaveTests 1 failed (unknown-ID test, InvalidOperationException), 2 passed. File restored, blob 99c8b08 as at HEAD and 89e0f70; unmutated 3/3.
+
+2d6-dungeon-web.slnf (Windows): build 0 errors, 13 warnings; tests 566/566 (Mobile 29, service 422, UI 115).
+
+The three separate findings from the first review remain outside #300; no issues filed.
