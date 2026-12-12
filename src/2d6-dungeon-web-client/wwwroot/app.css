@@ -279,6 +279,13 @@ body.dungeon-theme fluent-button {
     }
 }
 
+/* Dice Throw - the copies flying over the page, see scripts/diceThrow.js */
+.dice-thrown {
+    position: fixed;
+    z-index: 1000000;
+    pointer-events: none;
+}
+
 /* Dice Flip Animation - for shift buttons (single rotation) */
 .dice-flip-up {
     animation: diceFlipUp 0.3s ease-in-out;
