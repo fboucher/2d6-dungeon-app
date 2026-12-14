@@ -2,7 +2,7 @@
 @inject IJSRuntime JSRuntime
 @implements IAsyncDisposable
 
-<span class="thrown-dice">
+<span class="@(IsThrowing ? "thrown-dice in-flight" : "thrown-dice")">
     <Dice @ref="primaryRef" color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="primary" Hidden="IsHidden(primary)" Animate="true" AnimateType="animationType" />
     @if (Slots > 1)
     {
@@ -22,6 +22,9 @@
     [Parameter]
     public DiceThrowOptions Options { get; set; } = new();
 
+    [CascadingParameter]
+    private FluentDialog? Dialog { get; set; }
+
     /// <summary>True while the dice are in the air. Disable what would roll again or change the result.</summary>
     public bool IsThrowing { get; private set; }
 
@@ -32,6 +35,8 @@
     private Dice? primaryRef;
     private Dice? secondaryRef;
     private int throwNumber = 0;    // tells a finished Throw whether it is still the current one
+
+    private bool dialogIgnoredOverlay = false;
 
     private bool IsHidden(int face) => IsThrowing || (face == 0 && !ShowBlank);
 
@@ -50,14 +55,14 @@
         animationType = Dice.AnimationType.Throw;
         primary = roll.PrimaryDice;
         secondary = roll.SecondaryDice;
-        IsThrowing = true;
+        SetThrowing(true);
         StateHasChanged();    // empty the slots before the dice leave
 
         await CallScript(() => DiceThrow.StartAsync(JSRuntime, owner, Options, DiceToThrow()).AsTask());
 
         if (thisThrow != throwNumber) return false;
 
-        IsThrowing = false;
+        SetThrowing(false);
         StateHasChanged();    // show the values before the dice that flew in are removed
         await CallScript(() => DiceThrow.ClearAsync(JSRuntime, owner).AsTask());
 
@@ -92,8 +97,27 @@
         if (!IsThrowing) return;
 
         throwNumber++;
-        IsThrowing = false;
+        SetThrowing(false);
         await CallScript(() => DiceThrow.CancelAsync(JSRuntime, owner).AsTask());
+    }
+
+    // Inside a dialog, Escape and a click outside are ignored until the dice land.
+    // Its header and footer buttons are blocked in app.css.
+    private void SetThrowing(bool throwing)
+    {
+        IsThrowing = throwing;
+
+        if (Dialog?.Instance?.Parameters is not { } parameters) return;
+
+        if (throwing)
+        {
+            dialogIgnoredOverlay = parameters.PreventDismissOnOverlayClick;
+            parameters.PreventDismissOnOverlayClick = true;
+        }
+        else
+        {
+            parameters.PreventDismissOnOverlayClick = dialogIgnoredOverlay;
+        }
     }
 
     private IEnumerable<ThrownDie> DiceToThrow()

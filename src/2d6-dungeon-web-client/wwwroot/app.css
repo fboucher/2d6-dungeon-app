@@ -285,6 +285,12 @@ body.dungeon-theme fluent-button {
     gap: 4px;
 }
 
+/* A dialog can't be closed, nor a wizard step changed, while the dice are in the air */
+fluent-dialog:has(.thrown-dice.in-flight) :is(.fluent-dialog-header, .fluent-dialog-footer, .fluent-wizard-buttons) fluent-button {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 /* Dice Throw - the copies flying over the page, see scripts/diceThrow.js */
 .dice-thrown {
     position: fixed;
