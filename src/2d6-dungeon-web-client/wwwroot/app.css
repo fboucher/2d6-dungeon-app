@@ -279,6 +279,12 @@ body.dungeon-theme fluent-button {
     }
 }
 
+/* Dice Throw - the slots where the dice land, see ThrownDice.razor */
+.thrown-dice {
+    display: inline-flex;
+    gap: 4px;
+}
+
 /* Dice Throw - the copies flying over the page, see scripts/diceThrow.js */
 .dice-thrown {
     position: fixed;

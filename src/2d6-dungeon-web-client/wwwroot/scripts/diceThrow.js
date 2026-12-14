@@ -1,16 +1,18 @@
-// Dice Throw: the dice fly in from a corner of the window, bounce off edges and land on their slots.
+// Dice Throw: the dice fly in from outside the window, bounce off at least one edge and land on their slots.
 // The flying dice are copies drawn over the page; the slots themselves are shown and hidden by Blazor.
 
 (function () {
     const soundSettingKey = 'diceSoundEffects';
     const flightShare = 0.82;       // part of a die's time spent flying, the rest is the settling hop
     const startScale = 1.7;
+    const wallMargin = 0.65;        // distance from a die's centre to the wall it hits, in dice
     const spinDegrees = 720;
     const faceChangeMs = 80;
     const reducedMotionMs = 600;    // same length as the in-place roll animation
 
     let current = null;             // the throw in progress
     let flyingDice = [];            // images added to the page, removed by clear()
+    let flyingOwner = null;         // who threw them
     let audioContext = null;
     const sounds = new Map();
 
@@ -85,7 +87,11 @@
     // Reflects the target through each wall, then aims at those images in turn,
     // so every bounce leaves the wall at the angle it arrived.
     function pathPoints(start, target, bounces, walls) {
-        const images = [target];
+        // A slot scrolled out of the window would put the bounces outside it too.
+        const images = [{
+            x: Math.min(walls.Right, Math.max(walls.Left, target.x)),
+            y: Math.min(walls.Bottom, Math.max(walls.Top, target.y))
+        }];
         for (let i = bounces.length - 1; i >= 0; i--) {
             images.unshift(mirror(images[0], bounces[i], walls));
         }
@@ -104,6 +110,47 @@
         });
         points.push(target);
         return points;
+    }
+
+    // The point outside the window the dice come from: one per Throw, as they leave the same hand.
+    function pickStart(startEdge) {
+        return {
+            edge: startEdge || (Math.random() < 0.5 ? 'Bottom' : 'Right'),
+            // Towards the bottom right corner, where someone at the table would throw from.
+            along: 0.4 + Math.random() * 0.5
+        };
+    }
+
+    function startPoint(origin, index, size) {
+        const width = document.documentElement.clientWidth;
+        const height = document.documentElement.clientHeight;
+        const outside = size * startScale * 0.75;      // clears the corners of a spinning die
+        const spread = index * size * startScale;      // side by side
+        switch (origin.edge) {
+            case 'Left': return { x: -outside, y: height * origin.along - spread };
+            case 'Right': return { x: width + outside, y: height * origin.along - spread };
+            case 'Top': return { x: width * origin.along - spread, y: -outside };
+            default: return { x: width * origin.along - spread, y: height + outside };
+        }
+    }
+
+    const oppositeEdge = { Left: 'Right', Right: 'Left', Top: 'Bottom', Bottom: 'Top' };
+
+    // Every die bounces at least once, where it can be seen: not as soon as it enters, nor right on its slot.
+    function pickBounces(requested, origin, start, target, size) {
+        if (requested.length > 0 && requested[0] !== origin.edge) return requested;
+
+        const walls = wallsFor(size * wallMargin);
+        const visible = Object.keys(walls).filter(edge => {
+            if (edge === origin.edge) return false;
+            const bounce = pathPoints(start, target, [edge], walls)[1];
+            const inWindow = bounce.x >= walls.Left - 1 && bounce.x <= walls.Right + 1
+                && bounce.y >= walls.Top - 1 && bounce.y <= walls.Bottom + 1;
+            return inWindow
+                && Math.hypot(bounce.x - start.x, bounce.y - start.y) > 5 * size
+                && Math.hypot(bounce.x - target.x, bounce.y - target.y) > size;
+        });
+        return [visible[Math.floor(Math.random() * visible.length)] || oppositeEdge[origin.edge]];
     }
 
     function segmentLengths(points) {
@@ -178,14 +225,7 @@
 
         const flown = u / flightShare;
         const progress = 1 - Math.pow(1 - flown, 1.5);   // slows down as it arrives
-        const walls = wallsFor(size * 0.65);
-        const inset = size * startScale / 2;
-        const corner = wallsFor(inset);
-        const start = {
-            x: thrown.startCorner.endsWith('Left') ? corner.Left : corner.Right,
-            y: thrown.startCorner.startsWith('Top') ? corner.Top : corner.Bottom
-        };
-        const points = pathPoints(start, target, die.bounces, walls);
+        const points = pathPoints(startPoint(thrown.origin, die.index, size), target, die.bounces, wallsFor(size * wallMargin));
 
         place(die, pointAlong(points, progress), size);
         const scale = startScale - (startScale - 1) * progress;
@@ -196,8 +236,7 @@
         if (local >= 0) {
             const lengths = segmentLengths(points);
             const total = lengths.reduce((sum, length) => sum + length, 0);
-            const firstImpact = die.bounces.length === 0 ? 0 : lengths[0] / total;
-            if (progress >= firstImpact) playSound(thrown);
+            if (progress >= lengths[0] / total) playSound(thrown);
         }
         return true;
     }
@@ -216,28 +255,33 @@
         } else {
             thrown.cancelled = true;
             thrown.source?.stop();
-            clear();
+            removeDice();
         }
         thrown.resolve(landed);
     }
 
-    function start(dice, options) {
-        cancel();
-        clear();
+    function start(owner, dice, options) {
+        if (current) finish(current, false);
+        removeDice();
 
         const slots = dice.map(die => document.getElementById(die.elementId));
-        if (slots.some(slot => !slot)) return Promise.resolve(true);
+        if (slots.length === 0 || slots.some(slot => !slot)) return Promise.resolve(true);
+
+        flyingOwner = owner;
+        slots.forEach(slot => slot.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const total = reducedMotion ? reducedMotionMs : options.durationMs;
         const stagger = reducedMotion ? 0 : options.staggerMs;
         const duration = Math.max(1, total - stagger * (dice.length - 1));
+        const origin = pickStart(options.startEdge);
 
         return new Promise(resolve => {
             const thrown = {
                 resolve,
                 reducedMotion,
-                startCorner: options.startCorner,
+                owner,
+                origin,
                 sound: loadSound(options.soundUrl),
                 dice: dice.map((die, i) => {
                     for (let face = 1; face <= 6; face++) new Image().src = faceUrl(die.color, face);
@@ -250,7 +294,11 @@
                     document.body.appendChild(image);
                     flyingDice.push(image);
 
-                    return { ...die, image, slot: slots[i], delay: stagger * i, duration };
+                    const slot = slots[i].getBoundingClientRect();
+                    const target = { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 };
+                    const bounces = pickBounces(options.bounces, origin, startPoint(origin, i, slot.width), target, slot.width);
+
+                    return { ...die, image, slot: slots[i], index: i, delay: stagger * i, duration, bounces };
                 })
             };
             current = thrown;
@@ -273,13 +321,18 @@
         });
     }
 
-    function clear() {
+    function removeDice() {
         flyingDice.forEach(image => image.remove());
         flyingDice = [];
+        flyingOwner = null;
     }
 
-    function cancel() {
-        if (current) finish(current, false);
+    function clear(owner) {
+        if (flyingOwner === owner) removeDice();
+    }
+
+    function cancel(owner) {
+        if (current?.owner === owner) finish(current, false);
     }
 
     window.diceThrow = { start, clear, cancel, isSoundEnabled, setSoundEnabled };
