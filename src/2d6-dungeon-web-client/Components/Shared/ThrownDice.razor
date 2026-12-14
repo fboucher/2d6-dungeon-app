@@ -1,0 +1,148 @@
+@* One or two dice that land in this spot when they are rolled. The room they need is kept from the start. *@
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<span class="@(IsThrowing ? "thrown-dice in-flight" : "thrown-dice")">
+    <Dice @ref="primaryRef" color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="primary" Hidden="IsHidden(primary)" Animate="true" AnimateType="animationType" />
+    @if (Slots > 1)
+    {
+        <Dice @ref="secondaryRef" color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="secondary" Hidden="IsHidden(secondary)" Animate="true" AnimateType="animationType" />
+    }
+</span>
+
+@code {
+    /// <summary>The most dice thrown here: 1 or 2.</summary>
+    [Parameter]
+    public int Slots { get; set; } = 2;
+
+    /// <summary>Shows blank dice before the first Roll, instead of nothing.</summary>
+    [Parameter]
+    public bool ShowBlank { get; set; } = false;
+
+    [Parameter]
+    public DiceThrowOptions Options { get; set; } = new();
+
+    [CascadingParameter]
+    private FluentDialog? Dialog { get; set; }
+
+    /// <summary>True while the dice are in the air. Disable what would roll again or change the result.</summary>
+    public bool IsThrowing { get; private set; }
+
+    private readonly string owner = Guid.NewGuid().ToString("N");
+    private int primary = 0;
+    private int secondary = 0;
+    private Dice.AnimationType animationType = Dice.AnimationType.Throw;
+    private Dice? primaryRef;
+    private Dice? secondaryRef;
+    private int throwNumber = 0;    // tells a finished Throw whether it is still the current one
+
+    private bool dialogIgnoredOverlay = false;
+
+    private bool IsHidden(int face) => IsThrowing || (face == 0 && !ShowBlank);
+
+    /// <summary>
+    /// Throws the dice of a Roll. Await it, then reveal whatever the Roll changes.
+    /// </summary>
+    /// <returns>
+    /// True once the dice show their values, even if they could not be animated.
+    /// False when the Throw was cancelled: there is nothing to reveal.
+    /// </returns>
+    public async Task<bool> ThrowAsync(DiceResult roll)
+    {
+        if (IsThrowing) return false;
+
+        var thisThrow = ++throwNumber;
+        animationType = Dice.AnimationType.Throw;
+        primary = roll.PrimaryDice;
+        secondary = roll.SecondaryDice;
+        SetThrowing(true);
+        StateHasChanged();    // empty the slots before the dice leave
+
+        await CallScript(() => DiceThrow.StartAsync(JSRuntime, owner, Options, DiceToThrow()).AsTask());
+
+        if (thisThrow != throwNumber) return false;
+
+        SetThrowing(false);
+        StateHasChanged();    // show the values before the dice that flew in are removed
+        await CallScript(() => DiceThrow.ClearAsync(JSRuntime, owner).AsTask());
+
+        if (primary > 0 && primary == secondary && primaryRef != null && secondaryRef != null)
+        {
+            await primaryRef.CelebrateDoublesWith(secondaryRef.DiceId);
+        }
+        return true;
+    }
+
+    /// <summary>Shows other values without a Throw, flipping the dice that change. Used by a Shift.</summary>
+    public void Show(int primaryFace, int secondaryFace)
+    {
+        if (IsThrowing) return;
+
+        animationType = Dice.AnimationType.Flip;
+        primary = primaryFace;
+        secondary = secondaryFace;
+        StateHasChanged();
+    }
+
+    /// <summary>Takes the dice away, cancelling a Throw in progress.</summary>
+    public async Task ClearAsync()
+    {
+        primary = secondary = 0;
+        await CancelAsync();
+        StateHasChanged();
+    }
+
+    private async Task CancelAsync()
+    {
+        if (!IsThrowing) return;
+
+        throwNumber++;
+        SetThrowing(false);
+        await CallScript(() => DiceThrow.CancelAsync(JSRuntime, owner).AsTask());
+    }
+
+    // Inside a dialog, Escape and a click outside are ignored until the dice land.
+    // Its header and footer buttons are blocked in app.css.
+    private void SetThrowing(bool throwing)
+    {
+        IsThrowing = throwing;
+
+        if (Dialog?.Instance?.Parameters is not { } parameters) return;
+
+        if (throwing)
+        {
+            dialogIgnoredOverlay = parameters.PreventDismissOnOverlayClick;
+            parameters.PreventDismissOnOverlayClick = true;
+        }
+        else
+        {
+            parameters.PreventDismissOnOverlayClick = dialogIgnoredOverlay;
+        }
+    }
+
+    private IEnumerable<ThrownDie> DiceToThrow()
+    {
+        if (primaryRef != null && primary > 0)
+        {
+            yield return new ThrownDie(primaryRef.DiceId, Dice.DiceColor.red, primary);
+        }
+        if (secondaryRef != null && secondary > 0)
+        {
+            yield return new ThrownDie(secondaryRef.DiceId, Dice.DiceColor.purple, secondary);
+        }
+    }
+
+    // Without the script or the browser there is no animation: the values are simply shown.
+    private static async Task CallScript(Func<Task> call)
+    {
+        try
+        {
+            await call();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await CancelAsync();
+}

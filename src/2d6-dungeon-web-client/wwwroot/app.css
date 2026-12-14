@@ -279,6 +279,26 @@ body.dungeon-theme fluent-button {
     }
 }
 
+/* Dice Throw - the slots where the dice land, see ThrownDice.razor */
+.thrown-dice {
+    display: inline-flex;
+    gap: 4px;
+}
+
+/* Dice and the outcome shown under them. Give it the height it needs once revealed,
+   so the dice don't move right after landing. */
+.roll-outcome {
+    width: 100%;
+    margin-top: 10px;
+    text-align: center;
+}
+
+/* A dialog can't be closed, nor a wizard step changed, while the dice are in the air */
+fluent-dialog:has(.thrown-dice.in-flight) :is(.fluent-dialog-header, .fluent-dialog-footer, .fluent-wizard-buttons) fluent-button {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 /* Dice Throw - the copies flying over the page, see scripts/diceThrow.js */
 .dice-thrown {
     position: fixed;

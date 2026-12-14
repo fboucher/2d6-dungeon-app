@@ -2,22 +2,26 @@ using Microsoft.JSInterop;
 
 namespace c5m._2d6Dungeon.web.Components.Shared;
 
-/// <summary>A corner of the visible window.</summary>
-public enum WindowCorner { TopLeft, TopRight, BottomLeft, BottomRight }
-
-/// <summary>An edge of the visible window that a thrown die can bounce off.</summary>
+/// <summary>An edge of the visible window.</summary>
 public enum WindowEdge { Left, Top, Right, Bottom }
 
 /// <summary>A die to throw.</summary>
 /// <param name="ElementId">Id of the image where the die lands, see <see cref="Dice.DiceId"/>.</param>
 /// <param name="Color">Color of the die.</param>
 /// <param name="Face">Value the die shows when it lands. The Throw never decides it.</param>
-/// <param name="Bounces">Window edges the die bounces off, in order. None means a straight flight.</param>
-public record ThrownDie(string ElementId, Dice.DiceColor Color, int Face, params WindowEdge[] Bounces);
+public record ThrownDie(string ElementId, Dice.DiceColor Color, int Face);
 
+/// <summary>How a screen wants its dice thrown. The defaults suit most screens.</summary>
 public record DiceThrowOptions
 {
-    public WindowCorner StartCorner { get; init; } = WindowCorner.BottomRight;
+    /// <summary>Edge the dice enter from, starting outside the window. Null picks the bottom or the right one at random.</summary>
+    public WindowEdge? StartEdge { get; init; }
+
+    /// <summary>
+    /// Edges every die bounces off, in order. When empty, each die bounces off a random one:
+    /// a die always touches at least one edge.
+    /// </summary>
+    public IReadOnlyList<WindowEdge> Bounces { get; init; } = [];
 
     /// <summary>Time from the start of the Throw until the last die has landed.</summary>
     public int DurationMs { get; init; } = 1200;
@@ -30,31 +34,26 @@ public record DiceThrowOptions
 }
 
 /// <summary>
-/// Presents a Roll as dice thrown across the window (see wwwroot/scripts/diceThrow.js).
-/// Keep the landing dice hidden (<see cref="Dice.Hidden"/>) while <see cref="StartAsync"/> runs,
-/// show them, then call <see cref="ClearAsync"/> to remove the dice that flew in.
+/// Calls to wwwroot/scripts/diceThrow.js. Screens use the <see cref="ThrownDice"/> component instead.
+/// The owner identifies who started a Throw, so that one component never removes the dice of another.
 /// </summary>
 public static class DiceThrow
 {
     /// <returns>True when the dice have landed, false when the Throw was cancelled.</returns>
-    public static ValueTask<bool> StartAsync(IJSRuntime js, DiceThrowOptions options, params ThrownDie[] dice) =>
+    public static ValueTask<bool> StartAsync(IJSRuntime js, string owner, DiceThrowOptions options, IEnumerable<ThrownDie> dice) =>
         js.InvokeAsync<bool>("diceThrow.start",
-            dice.Select(die => new
-            {
-                die.ElementId,
-                Color = die.Color.ToString(),
-                die.Face,
-                Bounces = die.Bounces.Select(edge => edge.ToString())
-            }),
+            owner,
+            dice.Select(die => new { die.ElementId, Color = die.Color.ToString(), die.Face }),
             new
             {
-                StartCorner = options.StartCorner.ToString(),
+                StartEdge = options.StartEdge?.ToString(),
+                Bounces = options.Bounces.Select(edge => edge.ToString()),
                 options.DurationMs,
                 options.StaggerMs,
                 options.SoundUrl
             });
 
-    public static ValueTask ClearAsync(IJSRuntime js) => js.InvokeVoidAsync("diceThrow.clear");
+    public static ValueTask ClearAsync(IJSRuntime js, string owner) => js.InvokeVoidAsync("diceThrow.clear", owner);
 
-    public static ValueTask CancelAsync(IJSRuntime js) => js.InvokeVoidAsync("diceThrow.cancel");
+    public static ValueTask CancelAsync(IJSRuntime js, string owner) => js.InvokeVoidAsync("diceThrow.cancel", owner);
 }
