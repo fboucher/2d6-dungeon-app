@@ -12,7 +12,7 @@
     <FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Style="margin-bottom: 20px;">
         <FluentLabel Typo="Typography.H3">Resolve Locked Door (@Content.Direction)</FluentLabel>
         <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="5">
-            @if (Content.Exit.IsLocked)
+            @if (shownLocked)
             {
                 <FluentBadge Appearance="Appearance.Accent">LOCKED</FluentBadge>
             }
@@ -21,7 +21,7 @@
                 <FluentBadge Style="background-color: #2E5A2E; color: white;">UNLOCKED</FluentBadge>
             }
 
-            @if (Content.Exit.IsDamaged)
+            @if (shownDamaged)
             {
                 <FluentBadge Style="background-color: #7C3AED; color: white;">LOCK DAMAGED</FluentBadge>
             }
@@ -38,36 +38,36 @@
                         Lockpicking
                     </FluentLabel>
 
-                    @if (Content.Exit.IsDamaged)
+                    @if (shownDamaged && !lockpickingAttempted)
                     {
                         <div style="background-color: rgba(124, 58, 237, 0.1); border-left: 4px solid #7C3AED; padding: 12px; border-radius: 4px; margin-bottom: 10px;">
                             <FluentLabel Color="@Color.Custom" CustomColor="#7C3AED" Weight="FontWeight.Bold">Lock is Damaged</FluentLabel>
                             <FluentLabel Typo="Typography.Body">The lock mechanism is permanently jammed and cannot be picked. You must wait for a patrol to bypass the door.</FluentLabel>
                         </div>
                     }
-                    else if (Content.Exit.LockQuality == null)
+                    else if (showQualityStep)
                     {
                         <!-- Step 1: Define Lock Quality -->
                         <FluentLabel Typo="Typography.Body">Roll to define the door's lock quality before picking it.</FluentLabel>
                         
-                        <FluentNumberField @bind-Value="Content.Exit.LockModifier" Label="Lock Modifier:" Style="width: 120px;" />
+                        <FluentNumberField @bind-Value="Content.Exit.LockModifier" Disabled="@(isRolling || qualityRevealed)" Label="Lock Modifier:" Style="width: 120px;" />
                         
-                        <FluentButton Appearance="Appearance.Accent" OnClick="RollLockQuality" IconStart="@(new Icons.Regular.Size16.Cube())">
+                        <FluentButton Appearance="Appearance.Accent" OnClick="RollLockQuality" IconStart="@(new Icons.Regular.Size16.Cube())" Disabled="@(isRolling || qualityRevealed)">
                             Roll Lock Quality
                         </FluentButton>
 
-                        @if (qualityDiceResult.PrimaryDice > 0)
-                        {
-                            <div style="margin-top: 10px; text-align: center;">
-                                <Dice color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="@qualityDiceResult.PrimaryDice" Animate="true" />
-                                <Dice color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="@qualityDiceResult.SecondaryDice" Animate="true" />
+                        <div class="roll-outcome" style="min-height: 160px;">
+                            <ThrownDice @ref="qualityDice" />
+                            @if (qualityRevealed)
+                            {
                                 <div style="margin-top: 8px;">
                                     <FluentLabel Typo="Typography.Body" Weight="FontWeight.Bold">
                                         Quality: @qualityDiceResult.PrimaryDice + @qualityDiceResult.SecondaryDice @(Content.Exit.LockModifier != 0 ? $"{(Content.Exit.LockModifier > 0 ? "+" : "")}{Content.Exit.LockModifier}" : "") = @Content.Exit.LockQuality
                                     </FluentLabel>
                                 </div>
-                            </div>
-                        }
+                                <FluentButton Appearance="Appearance.Accent" OnClick="StartLockpicking" Style="margin-top: 10px;">Continue to lockpicking</FluentButton>
+                            }
+                        </div>
                     }
                     else
                     {
@@ -80,6 +80,7 @@
                         <FluentSelect TOption="string"
                                       Value="@selectedKitId"
                                       ValueChanged="@OnKitSelectedIdChanged"
+                                      Disabled="@(isRolling || lockpickingAttempted)"
                                       Label="Select Lockpick Kit:"
                                       Style="width: 100%;">
                             <FluentOption Value="no-kit">No Kit (+0)</FluentOption>
@@ -95,6 +96,7 @@
                             <FluentNumberField @bind-Value="customModifier" 
                                                @bind-Value:after="OnCustomModifierChanged"
                                                Label="Custom Kit Modifier:" 
+                                               Disabled="@(isRolling || lockpickingAttempted)"
                                                Style="width: 120px;" />
                         }
 
@@ -104,15 +106,14 @@
                             <div><strong>Total Modifier:</strong> +@(Content.Adventure.Adventurer.Precision + kitModifier)</div>
                         </div>
 
-                        <FluentButton Appearance="Appearance.Accent" OnClick="RollToPick" IconStart="@(new Icons.Regular.Size16.Key())" Disabled="lockpickingAttempted">
+                        <FluentButton Appearance="Appearance.Accent" OnClick="RollToPick" IconStart="@(new Icons.Regular.Size16.Key())" Disabled="@(isRolling || lockpickingAttempted)">
                             Roll to Pick
                         </FluentButton>
 
-                        @if (pickDiceResult.PrimaryDice > 0)
-                        {
-                            <div style="margin-top: 10px; text-align: center;">
-                                <Dice color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="@pickDiceResult.PrimaryDice" Animate="true" />
-                                <Dice color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="@pickDiceResult.SecondaryDice" Animate="true" />
+                        <div class="roll-outcome" style="min-height: 210px;">
+                            <ThrownDice @ref="pickDice" />
+                            @if (pickRevealed)
+                            {
                                 <div style="margin-top: 8px;">
                                     <FluentLabel Typo="Typography.Body" Weight="FontWeight.Bold" Color="@(pickSuccess ? Color.Success : Color.Error)">
                                         @pickResultText
@@ -121,13 +122,12 @@
                                         Roll: @pickDiceResult.PrimaryDice + @pickDiceResult.SecondaryDice + @Content.Adventure.Adventurer.Precision (Precision) + @kitModifier (Kit) = @pickTotal
                                     </FluentLabel>
                                 </div>
-                            </div>
-                        }
-
-                        @if (pickSuccess)
-                        {
-                            <FluentButton Appearance="Appearance.Lightweight" OnClick="CloseDialog" Style="margin-top: 10px;">Proceed</FluentButton>
-                        }
+                                @if (pickSuccess)
+                                {
+                                    <FluentButton Appearance="Appearance.Lightweight" OnClick="CloseDialog" Style="margin-top: 10px;">Proceed</FluentButton>
+                                }
+                            }
+                        </div>
                     }
                 </FluentStack>
             </FluentCard>
@@ -146,7 +146,7 @@
 
                     <div style="background-color: var(--neutral-fill-subtle-rest); padding: 12px; border-radius: 4px;">
                         <FluentLabel Typo="Typography.Body" Weight="FontWeight.Bold">Select Rest Option:</FluentLabel>
-                        <FluentRadioGroup Name="rations" @bind-Value="rationChoice">
+                        <FluentRadioGroup Name="rations" @bind-Value="rationChoice" Disabled="@(isRolling || patrolAttempted)">
                             <FluentRadio Value="@("use")" Disabled="@(!canUseRations)">
                                 Use 1 Ration (Consumes 1 ration, heals +2 HP)
                                 <FluentBadge Style="margin-left: 5px;">Rations: @Content.Adventure.Adventurer.Rations</FluentBadge>
@@ -157,21 +157,17 @@
                         </FluentRadioGroup>
                     </div>
 
-                    <FluentButton Appearance="Appearance.Accent" OnClick="RollPatrol" IconStart="@(new Icons.Regular.Size16.Clock())" Disabled="patrolAttempted">
+                    <FluentButton Appearance="Appearance.Accent" OnClick="RollPatrol" IconStart="@(new Icons.Regular.Size16.Clock())" Disabled="@(isRolling || patrolAttempted)">
                         Wait for Patrol
                     </FluentButton>
 
-                    @if (patrolDiceResult.PrimaryDice > 0)
-                    {
-                        <div style="margin-top: 10px; text-align: center;">
-                            <Dice color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="@patrolDiceResult.PrimaryDice" Animate="true" />
-                            @if (patrolDiceResult.SecondaryDice > 0)
-                            {
-                                <Dice color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="@patrolDiceResult.SecondaryDice" Animate="true" />
-                            }
+                    <div class="roll-outcome" style="min-height: 290px;">
+                        <ThrownDice @ref="patrolDice" Slots="1" />
+                        @if (patrolRevealed)
+                        {
                             <div style="margin-top: 8px; text-align: left; padding: 10px; background-color: var(--neutral-fill-subtle-rest); border-radius: 4px;">
                                 <div style="font-weight: bold; margin-bottom: 5px; color: var(--accent-fill-rest);">
-                                    Patrol Roll: @(patrolDiceResult.SecondaryDice > 0 ? (patrolDiceResult.PrimaryDice + patrolDiceResult.SecondaryDice) : patrolDiceResult.PrimaryDice)
+                                    Patrol Roll: @patrolDiceResult.PrimaryDice
                                 </div>
                                 <div style="font-size: 13px; line-height: 1.4; margin-bottom: 5px;">
                                     @patrolResultText
@@ -180,15 +176,11 @@
                                     @patrolLog
                                 </div>
                             </div>
-                        </div>
-                    }
-
-                    @if (showPatrolFinishedButton)
-                    {
-                        <FluentButton Appearance="Appearance.Accent" OnClick="CloseDialog" Style="margin-top: 10px; width: 100%;">
-                            @(Content.CombatInitiated ? "Enter Combat" : "Proceed")
-                        </FluentButton>
-                    }
+                            <FluentButton Appearance="Appearance.Accent" OnClick="CloseDialog" Style="margin-top: 10px; width: 100%;">
+                                @(Content.CombatInitiated ? "Enter Combat" : "Proceed")
+                            </FluentButton>
+                        }
+                    </div>
                 </FluentStack>
             </FluentCard>
         </FluentGridItem>
@@ -205,6 +197,20 @@
     private DiceResult qualityDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
     private DiceResult pickDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
     private DiceResult patrolDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
+
+    private ThrownDice? qualityDice;
+    private ThrownDice? pickDice;
+    private ThrownDice? patrolDice;
+
+    // Outcomes are applied and saved as soon as the dice are rolled, so reloading the page can't undo them.
+    // What the dialog shows follows only once the dice have landed.
+    private bool isRolling = false;
+    private bool shownLocked;
+    private bool shownDamaged;
+    private bool showQualityStep;
+    private bool qualityRevealed = false;
+    private bool pickRevealed = false;
+    private bool patrolRevealed = false;
 
     private List<LockpickKit> parsedKits = new();
     private LockpickKit? selectedKit;
@@ -223,10 +229,12 @@
     private bool patrolAttempted = false;
     private string patrolResultText = string.Empty;
     private string patrolLog = string.Empty;
-    private bool showPatrolFinishedButton = false;
 
     protected override void OnInitialized()
     {
+        ShowDoorState();
+        showQualityStep = Content.Exit.LockQuality == null;
+
         parsedKits = ParseLockpickKits(Content.Adventure.Adventurer.SmallItems);
         if (canUseRations)
         {
@@ -306,38 +314,69 @@
         }
     }
 
-    private void RollLockQuality()
+    private void ShowDoorState()
     {
+        shownLocked = Content.Exit.IsLocked;
+        shownDamaged = Content.Exit.IsDamaged;
+    }
+
+    /// <param name="applyOutcome">Applies and saves the outcome while the dice are in the air.</param>
+    /// <param name="reveal">Shows the outcome once they have landed.</param>
+    private async Task Roll(ThrownDice? dice, DiceResult roll, Func<Task> applyOutcome, Action reveal)
+    {
+        isRolling = true;
+        try
+        {
+            var landing = dice?.ThrowAsync(roll) ?? Task.FromResult(true);
+            await applyOutcome();
+            if (!await landing) return;
+
+            ShowDoorState();
+            reveal();
+        }
+        finally
+        {
+            isRolling = false;
+        }
+    }
+
+    private async Task RollLockQuality()
+    {
+        if (isRolling || Content.Exit.LockQuality != null) return;
+
         qualityDiceResult = DiceResult.Roll2Dice();
         Content.Exit.LockQuality = qualityDiceResult.PrimaryDice + qualityDiceResult.SecondaryDice + Content.Exit.LockModifier;
+
+        await Roll(qualityDice, qualityDiceResult, SaveAdventure, () => qualityRevealed = true);
+    }
+
+    private void StartLockpicking()
+    {
+        showQualityStep = false;
     }
 
     private async Task RollToPick()
     {
-        if (Content.Exit.LockQuality == null) return;
+        if (isRolling || Content.Exit.LockQuality == null) return;
 
         lockpickingAttempted = true;
         pickDiceResult = DiceResult.Roll2Dice();
         
         int precision = Content.Adventure.Adventurer.Precision;
         pickTotal = pickDiceResult.PrimaryDice + pickDiceResult.SecondaryDice + precision + kitModifier;
+        pickSuccess = pickTotal >= Content.Exit.LockQuality.Value;
 
-        if (pickTotal >= Content.Exit.LockQuality.Value)
+        if (pickSuccess)
         {
-            pickSuccess = true;
             Content.Exit.IsLocked = false;
             Content.Unlocked = true;
             pickResultText = "Success! The lock clicks open.";
-            ToastService.ShowToast(ToastIntent.Success, "Door unlocked successfully!");
             Content.Adventure.AppendJournal($"Successfully picked the lock of the door to the {Content.Direction}.");
-            await SaveAdventure();
         }
         else
         {
-            pickSuccess = false;
             Content.Exit.IsDamaged = true;
             pickResultText = "Failure! The lock jams and is permanently damaged.";
-            ToastService.ShowToast(ToastIntent.Error, "Failed to pick the lock. It is now damaged.");
 
             // Decrement uses
             if (selectedKit != null)
@@ -345,8 +384,20 @@
                 DecrementKitUses(selectedKit);
             }
             Content.Adventure.AppendJournal($"Failed to pick the lock of the door to the {Content.Direction}. The lock was damaged.");
-            await SaveAdventure();
         }
+
+        await Roll(pickDice, pickDiceResult, SaveAdventure, () =>
+        {
+            pickRevealed = true;
+            if (pickSuccess)
+            {
+                ToastService.ShowToast(ToastIntent.Success, "Door unlocked successfully!");
+            }
+            else
+            {
+                ToastService.ShowToast(ToastIntent.Error, "Failed to pick the lock. It is now damaged.");
+            }
+        });
     }
 
     private void DecrementKitUses(LockpickKit kit)
@@ -369,8 +420,28 @@
 
     private async Task RollPatrol()
     {
+        if (isRolling) return;
+
         patrolAttempted = true;
-        
+
+        // Patrol tables are 1D6 (1 to 6)
+        patrolDiceResult = DiceResult.Roll1Dice();
+
+        Action showToast = () => { };
+        await Roll(patrolDice, patrolDiceResult,
+            async () => showToast = await ApplyPatrol(patrolDiceResult.PrimaryDice),
+            () =>
+            {
+                patrolRevealed = true;
+                showToast();
+            });
+    }
+
+    // Returns the toast to show once the dice have landed.
+    private async Task<Action> ApplyPatrol(int rollTotal)
+    {
+        Action showToast;
+
         var adventurer = Content.Adventure.Adventurer;
         if (rationChoice == "use" && adventurer.Rations >= 1)
         {
@@ -386,10 +457,6 @@
 
         var floorLevel = Content.Adventure.Dungeon.FloorLevel;
         string tableCode = $"l{floorLevel}p";
-
-        // Patrol tables are 1D6 (1 to 6)
-        patrolDiceResult = DiceResult.Roll1Dice();
-        int rollTotal = patrolDiceResult.PrimaryDice;
 
         var table = await D6Service.GetTableData(tableCode);
         var row = table?.Rows.FirstOrDefault(r => r.Roll == rollTotal.ToString());
@@ -430,7 +497,7 @@
             Content.Unlocked = true;
             
             patrolLog += $"Hostile encounter initiated! Fighting {encounterText}.";
-            ToastService.ShowToast(ToastIntent.Warning, $"Hostile patrol: Face a {encounterText}!");
+            showToast = () => ToastService.ShowToast(ToastIntent.Warning, $"Hostile patrol: Face a {encounterText}!");
             journalLog += $" Hostile patrol encountered: {encounterText}!";
         }
         else
@@ -439,13 +506,13 @@
             Content.Unlocked = true;
             
             patrolLog += "Non-hostile encounter. The door is now unlocked.";
-            ToastService.ShowToast(ToastIntent.Success, "A non-hostile patrol bypassed the door and unlocked it!");
+            showToast = () => ToastService.ShowToast(ToastIntent.Success, "A non-hostile patrol bypassed the door and unlocked it!");
             journalLog += " Non-hostile patrol passed and unlocked the door.";
         }
 
         Content.Adventure.AppendJournal(journalLog);
         await SaveAdventure();
-        showPatrolFinishedButton = true;
+        return showToast;
     }
 
     private async Task<Creature?> GetCreatureForPatrol(string name)
