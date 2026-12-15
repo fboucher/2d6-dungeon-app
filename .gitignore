@@ -508,5 +508,9 @@ REPOSITORY_DESIGN.md
 # squad:claude
 .claude/worktrees/
 
+# Android signing keys never belong in the repository
+*.keystore
+*.jks
+
 # Backup written by the content refresh procedure (docs/content-refresh.md): holds player saves
 db2d6-backup.sql
