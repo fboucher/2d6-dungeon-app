@@ -30,6 +30,8 @@ public static class OfflineServices
         services.AddSingleton(SaveDatabase.AtPath(Path.Combine(appDataDirectory, SaveDatabaseFileName)));
         services.AddSingleton<SqliteD6Service>();
         services.AddSingleton<ID6Service>(provider => provider.GetRequiredService<SqliteD6Service>());
+        // Settings and both pickers import through this; the same instance, so one database owner
+        services.AddSingleton<ISaveImporter>(provider => provider.GetRequiredService<SqliteD6Service>());
 
         return services;
     }

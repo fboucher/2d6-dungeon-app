@@ -12,7 +12,7 @@ namespace c5m._2d6Dungeon;
 /// SQLite has no asynchronous I/O, so every operation runs on the thread pool. Objects passed in are encoded
 /// before the call returns (the UI may keep changing them) and receive their new ID back on the caller's context.
 /// </summary>
-public class SqliteD6Service : ID6Service
+public class SqliteD6Service : ID6Service, ISaveImporter
 {
 
     #region == Service =====
@@ -179,6 +179,63 @@ public class SqliteD6Service : ID6Service
             // The adventure itself loaded; an unreadable adventurer row only means nothing is restored.
             logger.LogWarning(ex, "Adventurer {AdventurerId} could not be read; the adventure is loaded without repair", adventurerId);
         }
+    }
+
+    #endregion
+
+
+
+    #region == Import =====
+
+    /// <summary>
+    /// Creates every record of the bundle as new, in one transaction: all or nothing. It does not use
+    /// <see cref="AdventurerCreate"/> or <see cref="AdventureSave"/> (docs/adr/0001-offline-data-storage.md, "Import write path").
+    /// Row IDs may skip after a failed import (AUTOINCREMENT).
+    /// </summary>
+    public async Task<SaveImportResult> ImportAsync(SaveBundle bundle)
+    {
+        try
+        {
+            return await WithSaves(connection => Import(connection, bundle));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "A save import failed and was rolled back");
+            return SaveImportResult.Failure($"The saves could not be written to the device ({ex.Message}). Nothing was imported.");
+        }
+    }
+
+    private static SaveImportResult Import(SqliteConnection connection, SaveBundle bundle)
+    {
+        using var transaction = connection.BeginTransaction();
+
+        var adventurerIds = new List<int>();
+        var newIdOf = new Dictionary<int, int>();
+        foreach (var entry in bundle.Adventurers)
+        {
+            // A copy, so the bundle is left as it was read
+            var copy = SaveCodec.DecodeAdventurer(SaveCodec.Encode(entry.Character));
+            copy.Id = SaveQueries.InsertEmptyAdventurer(connection, transaction);
+            SaveQueries.UpdateAdventurer(connection, transaction, copy.Id, new AdventurerDTO(copy));
+
+            adventurerIds.Add(copy.Id);
+            newIdOf[entry.Ref] = copy.Id;
+        }
+
+        var adventureIds = new List<int>();
+        foreach (var entry in bundle.Adventures)
+        {
+            var copy = SaveCodec.DecodeAdventure(SaveCodec.Encode(entry.Game));
+            copy.Adventurer.Id = newIdOf[entry.AdventurerRef];
+            copy.Id = SaveQueries.InsertEmptyAdventure(connection, transaction);
+            SaveQueries.UpdateAdventure(connection, transaction, copy.Id,
+                new AdventureDTO(copy) { last_saved_datetime = entry.LastSavedDateTime });
+
+            adventureIds.Add(copy.Id);
+        }
+
+        transaction.Commit();
+        return SaveImportResult.Success(adventurerIds, adventureIds);
     }
 
     #endregion

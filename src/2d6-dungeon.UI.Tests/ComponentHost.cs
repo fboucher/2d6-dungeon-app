@@ -1,3 +1,4 @@
+using c5m._2d6Dungeon.UI.Files;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
@@ -31,6 +32,8 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
         collection.AddSingleton<IJSRuntime>(Scripts);
         collection.AddSingleton<NavigationManager>(new FakeNavigationManager());
         collection.AddSingleton<ID6Service>(Data);
+        collection.AddSingleton<IFileExchange>(Files);
+        collection.AddSingleton<ISaveImporter>(Importer);
         services = collection.BuildServiceProvider();
         renderer = new TestRenderer(services);
 
@@ -49,6 +52,23 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
     public FakeScripts Scripts { get; } = new();
 
     public FakeD6Service Data { get; } = new();
+
+    public FakeFileExchange Files { get; } = new();
+
+    public IServiceProvider Services => services;
+
+    /// <summary>Whether a click on the element with this class stops there, as the row of a grid must not see it.</summary>
+    public Task<bool> StopsClicks(string cssClass) => renderer.Dispatcher.InvokeAsync(() =>
+        Elements("span").Any(attributes =>
+            attributes.TryGetValue("class", out var value) && Equals(value.AttributeValue, cssClass)
+            && attributes.ContainsKey("__internal_stopPropagation_onclick")));
+
+    /// <summary>Whether a button has this title.</summary>
+    public Task<bool> HasButton(string title) => renderer.Dispatcher.InvokeAsync(() =>
+        Elements("fluent-button").Any(attributes =>
+            attributes.TryGetValue("title", out var value) && Equals(value.AttributeValue, title)));
+
+    public FakeSaveImporter Importer { get; } = new();
 
     /// <summary>Gives the component its parameters; completes when nothing is left to load.</summary>
     public Task Render(params (string Name, object? Value)[] parameters) => renderer.Dispatcher.InvokeAsync(() =>

@@ -32,3 +32,10 @@
 
 - In PlayBoard.razor, controls that need `currentAdventure` belong inside the loaded (`else`) branch; `PlaySaveTests` relies on no fluent-button being on the screen otherwise.
 - A browser probe can run as one node script that starts the DAB stand-in and published web apps as its own children (`services__dab__http__0` points the app at the stand-in), so only its own processes are stopped. playwright-core is reused through `createRequire` from `.squad/.scratch/ui-286`.
+### 2026-12-02: #286 save export/import UI
+
+- Contract in `UI/Files` (IFileExchange, PickedFile, FileSaveResult) committed first; web uses BrowserFileExchange + a real `<InputFile>` inside a styled `<label>` (re-keyed per import so the same file can be picked again). Components that need `IFileExchange` and `ISaveImporter` (Settings, both pickers) fail to render in a host that does not register them: Mobile must.
+- Fluent data grid rows are `[role=row]`, not `fluent-data-grid-row`. A child `<span @onclick:stopPropagation>` keeps a row-button click from opening the row (FluentButton `stopPropagation="true"` as used on the old buttons is just an unmatched attribute).
+- UI.Tests have no bUnit: the custom TestRenderer finds components with `Components<T>()` and buttons by `title`; added fakes `FakeFileExchange`/`FakeSaveImporter` and previews on `FakeD6Service`.
+- Browser check without Docker: a 30-line Node fake of DAB (in-memory adventurer/adventure CRUD, `value` envelope) on port 5199 and `services__dab__http__0=http://localhost:5199` for the web client; `npm i playwright-core` in the scratch folder. Stop only the PIDs listening (git-bash `$!` is not the Windows PID).
+- In git-bash `sed -i` on a CRLF file stripped every CR; check `git diff --stat` after sed.

@@ -2,6 +2,7 @@ using Microsoft.FluentUI.AspNetCore.Components;
 using c5m._2d6Dungeon.web.Components;
 using c5m._2d6Dungeon;
 using c5m._2d6Dungeon.UI;
+using c5m._2d6Dungeon.UI.Files;
 using c5m._2d6Dungeon.UI.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,8 @@ builder.Services.AddHttpClient<D6Service>(client =>
     client.BaseAddress = new("https+http://dab");
 });
 builder.Services.AddScoped<ID6Service>(sp => sp.GetRequiredService<D6Service>());
+builder.Services.AddScoped<ISaveImporter>(sp => sp.GetRequiredService<D6Service>());
+builder.Services.AddBrowserFileExchange();
 
 var app = builder.Build();
 

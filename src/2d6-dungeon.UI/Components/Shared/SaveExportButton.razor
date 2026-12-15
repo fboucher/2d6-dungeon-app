@@ -1,0 +1,87 @@
+@using c5m._2d6Dungeon
+@using c5m._2d6Dungeon.UI.Files
+@inject ID6Service D6Service
+@inject IFileExchange FileExchange
+
+@* The wrapper keeps a click on this button from reaching the grid row it sits in. *@
+<span class="save-transfer" @onclick:stopPropagation="true">
+    <FluentButton Title="@Title"
+                  Disabled="@running"
+                  IconStart="@(new Icons.Regular.Size16.ArrowDownload())"
+                  OnClick="Export">@Text</FluentButton>
+</span>
+
+@code {
+    /// <summary>What an export holds.</summary>
+    public enum ExportScope
+    {
+        /// <summary>One adventure together with its adventurer.</summary>
+        Adventure,
+
+        /// <summary>One adventurer.</summary>
+        Adventurer,
+
+        /// <summary>Every save (a backup).</summary>
+        All,
+    }
+
+    [Parameter, EditorRequired] public ExportScope Scope { get; set; }
+
+    /// <summary>The adventure or adventurer; not used by <see cref="ExportScope.All"/>.</summary>
+    [Parameter] public int Id { get; set; }
+
+    /// <summary>Text of the button; leave it out for an icon-only button in a table row.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The tooltip and accessible name.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<TransferNotice?> OnFinished { get; set; }
+
+    private bool running;
+
+    private async Task Export()
+    {
+        if (running)
+        {
+            return;
+        }
+
+        running = true;
+        TransferNotice? notice;
+        try
+        {
+            var file = Scope switch
+            {
+                ExportScope.Adventure => await SaveExporter.ExportAdventureAsync(D6Service, Id),
+                ExportScope.Adventurer => await SaveExporter.ExportAdventurerAsync(D6Service, Id),
+                _ => await SaveExporter.ExportAllAsync(D6Service),
+            };
+
+            var saved = await FileExchange.SaveAsync(file.FileName, SaveExportFile.ContentType, file.Bytes);
+            notice = saved.Outcome switch
+            {
+                FileSaveOutcome.Saved => TransferNotice.Info(
+                    $"Exported {Count(file.AdventurerCount, "adventurer")} and {Count(file.AdventureCount, "adventure")} to {file.FileName}."),
+                FileSaveOutcome.Cancelled => null,
+                _ => TransferNotice.Error(saved.Reason),
+            };
+        }
+        catch (SaveFileException ex)
+        {
+            notice = TransferNotice.Error(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            notice = TransferNotice.Error($"The export failed ({ex.Message}). Nothing was exported.");
+        }
+        finally
+        {
+            running = false;
+        }
+
+        await OnFinished.InvokeAsync(notice);
+    }
+
+    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+}
