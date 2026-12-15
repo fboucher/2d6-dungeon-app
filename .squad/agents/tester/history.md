@@ -71,3 +71,37 @@
 - Surviving mutations: constant or 0..5 default in Roll1Dice/Roll2Dice, a die cached statically inside Roll2Dice.
 - A new public member on a domain type: check it against SaveCodec serialization (`Adventure.GameTurn` is private, so GameTurn is not serialized).
 - Two loop containers plus a Windows build can time out a vstest host connection ("Failed to negotiate protocol"); rerun that project once load drops.
+### 2026-12-03: #300 review of 89e0f70: REJECT (unknown-ID test fakes the wrong exception)
+
+- Real DAB answers an unknown-ID GET with 200 and an empty list, so `GetAdventure` throws `InvalidOperationException` (ADR 0001 provider table). Check every fake or DAB stand-in against that table; narrow the production catch to the faked type as a mutation.
+- Compose probe: override file with `ports: !override` and own `container_name`s; DAB exits on a fresh volume (#303), `docker start` it. `docker compose down -v --rmi local` removes the project's built image.
+- With DAB stopped, a failing request takes 20 to 45 s to surface; wait for the error bar, not a fixed few seconds.
+- Mobile builds without installs for `net10.0-windows10.0.19041.0` and `net10.0-android` from a `git archive` of `src database medias docs`.
+- playwright-core is reusable via `createRequire` from `.squad/.scratch/ui-286`. Scripts in `.squad/.scratch/tester-300/`.
+
+### 2026-12-03: #300 re-review of 9c17fd9: APPROVE
+
+- A narrow test-only revision: diff against the rejected commit, repeat the clearing mutation, restore from a scratch copy and compare `git hash-object` with HEAD, then run `src/2d6-dungeon-web.slnf`.
+- `squad` is on PATH here; there is no `.squad/squad.mjs`.
+### 2026-12-02: #286 tests and review of ba0cd54..7b72f02: REJECT (browser oversize message)
+
+- Tests in `2d6-dungeon-service.Tests` (SaveFileKit, ImportTargets: one test body runs on in-memory SQLite, temp-file SQLite and FakeDataApi). Mutation driver `.squad/.scratch/tester-286/mutate.py` runs on a copy (`copy/`), 58 mutations, all killed but R29.
+- The Bash tool rewrites `\n` in heredocs; write scripts with the Write/Edit tools. Python replace calls with backslashes in a heredoc corrupt the file.
+- Device: `adb -s emulator-5586`, `tapname` helper dumps uiautomator and taps by text (scrolls the SAF list); CDP via `cdp.mjs` copied from tester-284. Debug APK needs `-p:EmbedAssembliesIntoApk=true`; builds take 7 minutes with other work running and cause "System UI isn't responding" on the emulator.
+- Browser without Docker: the ui-286 `fakedab.mjs` (port copied to 5299) + `dotnet run --no-build --no-launch-profile` of the web client with `services__dab__http__0`, Edge via playwright-core from ui-286/node_modules. Stop only the PIDs listening.
+- Blazor InputFile `OpenReadStream(max)` throws its own message above max: check what the player sees for oversize files in the browser, not only in unit tests.
+
+### 2026-12-02: #286 re-review of ad60f8a: APPROVE
+
+- Oversize browser file fix verified in headless Edge: count websocket `framesent` bytes per import to prove nothing large is uploaded (about 300 bytes for 21/30 MB, 21 MB for exactly 20 MB). Scripts `.squad/.scratch/tester-286/web/w3.mjs` to `w5.mjs`.
+- A fake of `IBrowserFile` must enforce `maxAllowedSize`; mutating the component on a copy (old max+1, `>=`, zero length, always open) killed the new tests every time.
+- `setInputFiles([])` or a chooser `setFiles([])` fires a change with no file; `args.File` throws "No file was supplied" (pre-existing). Real cancel on the fresh keyed input fires no change.
+- Docker daemon still down: web stack items stay UNMET; fakedab stands in for ids and size limits.
+
+### 2026-12-03: #286 real MySQL + DAB checks at d14e504: all pass, APPROVE stands
+
+- Real stack with the branch web image: `.squad/.scratch/tester-286/stack/dc.sh` (project tester286, ports 3386/5386/8386); scripts in `real/` (`lib.mjs`), provider console tool `xtool/` (SQLite import/export, importer past the reader).
+- On a fresh volume the compose healthcheck passes during MySQL's temporary init server, so DAB exits; `docker compose start dab` once MySQL listens on TCP.
+- The web host's standard resilience handler retries POST/PUT/DELETE; with DAB down each failed request costs about 23 to 30 s. Time long clean-up paths.
+- DAB writes MySQL through XA: killing DAB mid-write can leave a prepared transaction locking the row (`xa recover convert xid`, `xa rollback`). Clear it before bulk deletes.
+- Force server failures with throwaway triggers (`signal sqlstate '45000'`, `sleep`). Use `--default-character-set=utf8mb4` in the mysql client for non-BMP names.

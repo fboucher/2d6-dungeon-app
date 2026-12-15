@@ -1,8 +1,10 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
 using AndroidX.Core.View;
+using c5m._2d6Dungeon.Mobile.Files;
 using View = Android.Views.View;
 
 namespace c5m._2d6Dungeon.Mobile;
@@ -22,6 +24,12 @@ public class MainActivity : MauiAppCompatActivity
         // covers the bottom of the page. So the activity's content is padded here.
         var content = FindViewById(Android.Resource.Id.Content)!;
         ViewCompat.SetOnApplyWindowInsetsListener(content, new AboveKeyboard());
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        DeviceFileExchange.OnActivityResult(requestCode, resultCode, data);
     }
 
     private sealed class AboveKeyboard : Java.Lang.Object, IOnApplyWindowInsetsListener

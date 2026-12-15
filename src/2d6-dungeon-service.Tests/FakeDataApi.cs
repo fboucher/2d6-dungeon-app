@@ -24,6 +24,9 @@ internal class FakeDataApi : HttpMessageHandler
     /// <summary>Requests for which this returns a status are answered with it.</summary>
     public Func<HttpRequestMessage, HttpStatusCode?>? Fail { get; set; }
 
+    /// <summary>Requests for which this returns a response are answered with it, before any row is touched.</summary>
+    public Func<HttpRequestMessage, HttpResponseMessage?>? Override { get; set; }
+
     public List<string> Requests { get; } = new();
 
     public D6Service CreateService() =>
@@ -42,6 +45,9 @@ internal class FakeDataApi : HttpMessageHandler
     /// <summary>Changes the column only, as a repair made in the database would.</summary>
     public void SetAdventurerLink(int adventureId, int adventurerId) => tables["adventure"][adventureId]["adventurer_id"] = adventurerId;
 
+    /// <summary>Changes the saved date column only.</summary>
+    public void SetDate(int adventureId, string value) => tables["adventure"][adventureId]["last_saved_datetime"] = value;
+
     /// <summary>Every non-empty save blob sent by a POST or PUT.</summary>
     public List<string> WrittenBlobs { get; } = new();
 
@@ -59,6 +65,9 @@ internal class FakeDataApi : HttpMessageHandler
 
         if (Fail?.Invoke(request) is { } status)
             return new HttpResponseMessage(status);
+
+        if (Override?.Invoke(request) is { } custom)
+            return custom;
 
         // "api/{table}" or "api/{table}/id/{id}"
         var segments = request.RequestUri.AbsolutePath.Trim('/').Split('/');
