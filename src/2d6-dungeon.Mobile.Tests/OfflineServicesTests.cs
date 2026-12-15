@@ -55,6 +55,40 @@ public sealed class OfflineServicesTests : IDisposable
         Assert.NotNull(services.GetRequiredService<LibraryConfiguration>());
     }
 
+    // Settings and both pickers inject ISaveImporter: without the forward they fail to render on the device
+    [Fact]
+    public async Task The_importer_is_the_offline_provider_and_writes_to_the_save_database()
+    {
+        await using var app = Start();
+        Assert.Null(await Prepare(app));
+
+        await using (var scope = app.CreateAsyncScope())
+        {
+            var importer = scope.ServiceProvider.GetRequiredService<ISaveImporter>();
+            Assert.Same(app.GetRequiredService<SqliteD6Service>(), importer);
+
+            var hero = new Adventurer("Imported Hero");
+            var game = new Adventure { Name = "Imported adventure", Adventurer = hero };
+            var result = await importer.ImportAsync(new SaveBundle(
+                [new SaveBundleAdventurer(1, hero)], [new SaveBundleAdventure(1, "2026-12-02 10:00", game)]));
+
+            Assert.True(result.Succeeded, result.Error);
+        }
+
+        await using var restarted = Start();
+        var data = restarted.GetRequiredService<ID6Service>();
+        Assert.Equal(1, await data.GetSaveGameCount());
+        Assert.Equal("Imported adventure", (await data.GetAdventure(1)).Name);
+    }
+
+    [Fact]
+    public async Task An_importer_is_not_registered_twice()
+    {
+        await using var app = Start();
+
+        Assert.Single(app.GetServices<ISaveImporter>());
+    }
+
     [Fact]
     public async Task An_adventure_saved_before_a_restart_loads_after_it()
     {

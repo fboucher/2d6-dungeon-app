@@ -63,3 +63,26 @@
 - Compare latency-sensitive input on web through a TCP delay proxy; localhost hides the loss.
 - API 35 tablets have `ignoreOrientationRequest` true: a landscape lock shows as a letterbox in portrait. `wm set-ignore-orientation-request false` is the control (restore it).
 - `explore.mjs` stops after 250 steps; loop it until the locked door dialog appears.
+
+### 2026-12-02: #286 tests and review of ba0cd54..7b72f02: REJECT (browser oversize message)
+
+- Tests in `2d6-dungeon-service.Tests` (SaveFileKit, ImportTargets: one test body runs on in-memory SQLite, temp-file SQLite and FakeDataApi). Mutation driver `.squad/.scratch/tester-286/mutate.py` runs on a copy (`copy/`), 58 mutations, all killed but R29.
+- The Bash tool rewrites `\n` in heredocs; write scripts with the Write/Edit tools. Python replace calls with backslashes in a heredoc corrupt the file.
+- Device: `adb -s emulator-5586`, `tapname` helper dumps uiautomator and taps by text (scrolls the SAF list); CDP via `cdp.mjs` copied from tester-284. Debug APK needs `-p:EmbedAssembliesIntoApk=true`; builds take 7 minutes with other work running and cause "System UI isn't responding" on the emulator.
+- Browser without Docker: the ui-286 `fakedab.mjs` (port copied to 5299) + `dotnet run --no-build --no-launch-profile` of the web client with `services__dab__http__0`, Edge via playwright-core from ui-286/node_modules. Stop only the PIDs listening.
+- Blazor InputFile `OpenReadStream(max)` throws its own message above max: check what the player sees for oversize files in the browser, not only in unit tests.
+
+### 2026-12-02: #286 re-review of ad60f8a: APPROVE
+
+- Oversize browser file fix verified in headless Edge: count websocket `framesent` bytes per import to prove nothing large is uploaded (about 300 bytes for 21/30 MB, 21 MB for exactly 20 MB). Scripts `.squad/.scratch/tester-286/web/w3.mjs` to `w5.mjs`.
+- A fake of `IBrowserFile` must enforce `maxAllowedSize`; mutating the component on a copy (old max+1, `>=`, zero length, always open) killed the new tests every time.
+- `setInputFiles([])` or a chooser `setFiles([])` fires a change with no file; `args.File` throws "No file was supplied" (pre-existing). Real cancel on the fresh keyed input fires no change.
+- Docker daemon still down: web stack items stay UNMET; fakedab stands in for ids and size limits.
+
+### 2026-12-03: #286 real MySQL + DAB checks at d14e504: all pass, APPROVE stands
+
+- Real stack with the branch web image: `.squad/.scratch/tester-286/stack/dc.sh` (project tester286, ports 3386/5386/8386); scripts in `real/` (`lib.mjs`), provider console tool `xtool/` (SQLite import/export, importer past the reader).
+- On a fresh volume the compose healthcheck passes during MySQL's temporary init server, so DAB exits; `docker compose start dab` once MySQL listens on TCP.
+- The web host's standard resilience handler retries POST/PUT/DELETE; with DAB down each failed request costs about 23 to 30 s. Time long clean-up paths.
+- DAB writes MySQL through XA: killing DAB mid-write can leave a prepared transaction locking the row (`xa recover convert xid`, `xa rollback`). Clear it before bulk deletes.
+- Force server failures with throwaway triggers (`signal sqlstate '45000'`, `sleep`). Use `--default-character-set=utf8mb4` in the mysql client for non-BMP names.
