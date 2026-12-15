@@ -507,3 +507,6 @@ REPOSITORY_DESIGN.md
 .squad-workstream
 # squad:claude
 .claude/worktrees/
+
+# Backup written by the content refresh procedure (docs/content-refresh.md): holds player saves
+db2d6-backup.sql

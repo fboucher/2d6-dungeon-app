@@ -149,6 +149,21 @@
       "overrides": [],
       "updatedAt": "2026-12-03T17:46:57.514Z",
       "successor": "core"
+    },
+    {
+      "subject": "issue-298",
+      "paths": [
+        "docs/content-refresh.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "tester",
+      "reason": "Restore docs: Aspire restore commands do not work; restoring a v0.5.2-or-older backup leaves the new app on old content with no next step. Clears with working Aspire restore proven on a replaced container, and the next step stated.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T22:19:20.313Z",
+      "successor": "lead"
     }
   ]
 }
