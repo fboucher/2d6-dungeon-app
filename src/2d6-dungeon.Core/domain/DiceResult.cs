@@ -18,29 +18,27 @@ public class DiceResult
         return die.OrderBy(x => Guid.NewGuid()).First<int>(); 
     }
 
-    public static Func<int> RollDie { get; set; } = DefaultRollDie;
-
-    private static int RollDice()
+    /// <summary>Rolls two dice. <paramref name="rollDie"/> replaces the real die for this call only.</summary>
+    public static DiceResult Roll2Dice (Func<int>? rollDie = null)
     {
-        return RollDie();
-    }
-    public static DiceResult Roll2Dice ()
-    {
+        rollDie ??= DefaultRollDie;
         var result = new DiceResult();
         result.DiceRolled = DiceRolled.TwoD6;
-        result.PrimaryDice = RollDice();
-        result.SecondaryDice = RollDice();
+        result.PrimaryDice = rollDie();
+        result.SecondaryDice = rollDie();
         result.IsOneDiceOne = ((result.PrimaryDice == 1 && result.SecondaryDice != 1) || (result.PrimaryDice != 1 && result.SecondaryDice == 1)) ? true: false;
         result.IsDouble = (result.PrimaryDice == result.SecondaryDice) ? true: false;
         result.IsDoubleSix = (result.PrimaryDice == 6 && result.SecondaryDice == 6) ? true: false;
         return result;
     }
 
-    public static DiceResult Roll1Dice()
+    /// <summary>Rolls one die. <paramref name="rollDie"/> replaces the real die for this call only.</summary>
+    public static DiceResult Roll1Dice(Func<int>? rollDie = null)
     {
+        rollDie ??= DefaultRollDie;
         var result = new DiceResult();
         result.DiceRolled = DiceRolled.OneD6;
-        result.PrimaryDice = RollDice();
+        result.PrimaryDice = rollDie();
         result.SecondaryDice = 0;
         return result;
     }
