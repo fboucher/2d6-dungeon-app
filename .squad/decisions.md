@@ -986,3 +986,391 @@ Unguarded, all advisory (outside the clearing condition; neither the issue nor F
 
 Carried over from the first review, unchanged: merge #311 before the first Android tag (the install guide describes Export all and Import); the release job publishes immediately and the docs do not say so.
 Not verified: GitHub Actions itself, installing or upgrading the APK on a device.
+### 2026-12-03T20-59-38: #298: content refresh delivered; procedure runs the three files inside the MySQL container; release note rule lives in docs/content-refresh.md. Pending independent review.
+**By:** core
+**What:** #298: content refresh delivered; procedure runs the three files inside the MySQL container; release note rule lives in docs/content-refresh.md. Pending independent review.
+**References:** #298, #278, docs/adr/0001-offline-data-storage.md, docs/content-refresh.md, tester, lead
+**Why:** Status: implemented on feature/298-refresh-content, not pushed, pending Tester review.
+
+1. database/upgrade/refresh-content.sql is the ADR 0001 DROP statement; database/upgrade/row-counts.sql (read only) added. The database image copies database/upgrade/ to /upgrade/.
+2. docs/content-refresh.md is the maintained procedure. It differs from the ADR sketch: each file is a separate mysql call chained with && inside the container (a missing file stops the run instead of appending duplicate rows), backups use --result-file and docker compose cp (no shell redirection), --set-gtid-purged=OFF (Aspire runs mysql:9.7 with GTIDs on).
+3. GitHub release notes are written at publish time and there is no changelog file; the text to add is in the "For maintainers" section of the doc. No release or tag created.
+4. ContentRefreshTests (web filter, no database) guard the drop list, the schema table set, database/scripts/ holding exactly two files, the image COPY, the documented command chain and row counts. A new init script or content table must update them.
+
+Findings for follow-up (not fixed, outside #298):
+- Adventurers and adventures saved with armour by v0.5.2 or older do not load in the current web app (dice_set stored as a number, now a string).
+- Azure templates in src/AppHost/infra mount no database volume (read, not run): a sqlsvr2d6 restart or redeploy can lose saves.
+- Aspire's persistent MySQL container keeps its data in an anonymous volume and stale script copies.
+
+### 2026-12-03T21-28-34: #298 review of 0212e0e and 56c625f: REJECT (restore instructions in docs/content-refresh.md)
+**Status:** Superseded by the later #298 re-review of a489345 (APPROVE, 2026-12-03T22-19-16) below.
+**By:** tester
+**What:** #298 review of 0212e0e and 56c625f: REJECT (restore instructions in docs/content-refresh.md)
+**References:** #298, #278, docs/content-refresh.md, docs/adr/0001-offline-data-storage.md, core, lead
+**Why:** Verdict: REJECT. Script, image, saves, repeatability, recovery and automated tests meet the bar; the documented restore does not.
+
+Required changes (docs/content-refresh.md only):
+1. Aspire restore does not work. The only substitution given is `docker exec SQL_CONTAINER` for `docker compose exec -T database`. Followed from the repository root, `docker compose cp db2d6-backup.sql database:...` fails (no such service container) so the host backup never reaches the Aspire container; the exec then silently restores whatever older /tmp file is there, or fails with "No such file" after the container was replaced (the case the doc warns about); `docker compose stop` and `up -d` act on the published-images compose file. Clearing condition: Aspire restore commands that copy the host backup into SQL_CONTAINER and restore it, with AppHost stop/start instead of docker compose, proven on a replaced container.
+2. Restoring a backup made before the refresh of a v0.5.2-or-older install, then `docker compose up -d`, runs the new app on the old content: creating an adventurer fails with 400 (reproduced). Clearing condition: the restore section says what to do next (run the refresh again, or return IMAGE_TAG/checkout to the old version).
+
+Claimed findings:
+- Finding 1 CONFIRMED with a real v0.5.2 UI-made save: adventure stays on "Loading adventure..."; picking that adventurer for a new adventure throws and an unhandled NullReferenceException follows. Armour is a required field in v0.5.2 creation, so every adventurer made there is affected. Pre-existing (no app code in this branch); does not affect #298 criteria. Needs its own issue.
+- Finding 2 CONFIRMED by reading: src/AppHost/infra/sqlsvr2d6.tmpl.yaml mounts its only share at /docker-entrypoint-initdb.d, none at /var/lib/mysql. Not run on Azure. Pre-existing; documented and marked unverified; needs its own issue.
+
+Advisories: Azure section has no restore commands and no step to deploy the new version; `docker ps --filter name=sqlsvr2d6` can list more than one container; backup file is overwritten on each run; no test catches a Dockerfile RUN cp, or a compose/AppHost mount, that puts database/upgrade into the init folder; the first release shipping this procedure should mention it to v0.5.2-or-older players even without a content change.
+
+Evidence: published-images procedure followed verbatim in PowerShell from published v0.5.2 images with UI-made saves to HEAD images (compose project tester298): row counts as documented, saves and save DDL byte-identical, content equal to a fresh install, repeat, 2-data-alone, drop-only, stopped database and killed client all recovered. Checkout path verified from v0.5.2 (saves identical, web 200). Aspire commands run against a stand-in MySQL container; AppHost not run. Web filter 570/570 on Windows and Linux; ContentRefreshTests pass with LF and CRLF; 26 of 27 mutations red (survivor: Dockerfile RUN cp).
+
+### 2026-12-03T21-54-50: Retrospective (#298 rejection): restore commands were documented for installs they were never run on; proposed change: run every documented command block literally before review
+**By:** lead
+**What:** Retrospective (#298 rejection): restore commands were documented for installs they were never run on; proposed change: run every documented command block literally before review
+**References:** #298, docs/content-refresh.md, core, tester, lead
+**Why:** Ceremony: Retrospective, after Tester's REJECT of 0212e0e and 56c625f. Facilitator: lead.
+
+What happened (facts): docs/content-refresh.md gave one restore block (published images) plus a name substitution for Aspire. For Aspire the substitution left docker compose commands that did not copy the host backup into the container. The block also ended by starting the app on restored old content; with a v0.5.2-or-older backup, creating an adventurer returns 400.
+
+Cause: the restore section was not run as written for each install type it claimed to cover. Instructions derived by substitution ("use X instead of Y") were never executed, and the check stopped at the data being restored, not at the app working afterwards.
+
+Proposed change (one): for runbook-style docs, before review the author runs every command block literally, once per install type it claims, to the end state a user needs (app usable), and writes a separate block per install type instead of substitution notes.
+
+No amendments or waivers.
+
+### 2026-12-03T22-19-16: #298 re-review of a489345: APPROVE (both clearing conditions met)
+**By:** tester
+**What:** #298 re-review of a489345: APPROVE (both clearing conditions met)
+**References:** #298, docs/content-refresh.md, lead, core
+**Why:** Verdict: APPROVE.
+
+1. Aspire restore: CLEARED. Real AppHost from a scratch clone (throwaway UserSecretsId, deleted after): v0.5.2 with a UI-made adventurer and adventure, then the doc's Aspire steps 1-3 verbatim, then a489345. The AppHost replaced the mysql:9.6 container with a mysql:9.7 one (0 save bytes, no /upgrade). The Aspire restore block verbatim printed Backup restored, saves byte-identical; step 3, 4 and 5 gave the documented counts, and a new adventurer and adventure were created in the UI.
+2. Next step after restoring a v0.5.2-or-older backup: CLEARED. Verified from v0.5.2 backups on published images (local registry) and the checkout compose: restore block, then the referenced steps; saves byte-identical, counts as documented, new adventurer and adventure created. DAB and web app stayed stopped between restore and restart; no documented path refreshes with them running.
+
+Only docs/content-refresh.md and .squad records changed since 56c625f. Web solution filter: 570/570 on Windows.
+
+Advisory (not blocking): the restore section has no Azure block (Azure is marked unverified). The two pre-existing findings (armour saves from v0.5.2 do not load; no database volume in the Azure templates) still need their own issues.
+Not run: Azure.
+### 2026-12-03: #302: dice are injected per call and per GameTurn; the static DiceResult.RollDie is removed
+**By:** core
+**What:** #302: dice are injected per call and per GameTurn; the static DiceResult.RollDie is removed
+**References:** #302, core
+**Why:** DiceResult.Roll1Dice/Roll2Dice take an optional Func<int>; GameTurn.RollDie is init-only and used for the unique-room re-roll. Both default to DiceResult.DefaultRollDie (algorithm unchanged). The static settable DiceResult.RollDie is removed; only tests used it.
+
+Rejected: AsyncLocal override (keeps ambient state, and a setter that silently applies to one async flow is surprising); xUnit collection or disabling parallelization (hides the shared state; out of scope per the agent brief).
+
+Rule: tests pass dice in; do not add shared static dice state (documented in src/2d6-dungeon-service.Tests/TESTING.md). A branch that assigns DiceResult.RollDie will no longer compile; origin/feature/286-save-export-import adds no such use.
+
+### 2026-12-03: #302 review of ea1041b, 935a0c6, d1dacf1: APPROVE (static DiceResult.RollDie removed; production defaults unchanged; advisories only)
+**By:** tester
+**What:** #302 review of ea1041b, 935a0c6, d1dacf1: APPROVE (static DiceResult.RollDie removed; production defaults unchanged; advisories only)
+**References:** #302, core, feature/302-flaky-dice-tests, #286
+**Why:** Independent review gate, author Core, branch feature/302-flaky-dice-tests at d1dacf1 over origin/epic/278-offline-mobile-app (7fd0dac). Judged against the #302 acceptance criteria and the Agent Brief (newest comment checked: 2026-11-28T18:42:18Z, 2 comments in total, rechecked just before the verdict).
+
+Verdict: APPROVE. No required changes.
+
+Verified:
+- DiceResult.RollDie is gone; no mutable static dice state in product or tests. Roll1Dice/Roll2Dice default to DefaultRollDie (unchanged); GameTurn.RollDie is init-only per instance with the same default. All UI callers pass no argument. GameTurn is not serialized (Adventure.GameTurn is private).
+- Linux SDK 10.0.404 container: head 0 of 60 full service runs failed (425 tests) and 0 of 150 DiceResultTests+GameTurnTests runs; base control 5 of 60 failed. Windows: 0 of 30.
+- Web solution filter builds (0 errors) and tests pass on Windows and Linux: service 425, UI 112, Mobile 29.
+- Trial merge with origin/feature/286-save-export-import (d14e504) in a scratch clone: no conflicts; build 0 errors; service 734, UI 133, Mobile 35 pass (Linux; Windows too, Mobile after one rerun for a test host connection timeout under load).
+- Mutations (scratch copy): re-roll ignoring the instance die, static die behind or beside GameTurn.RollDie, constant GameTurn default, Roll1Dice/Roll2Dice ignoring the argument, and rolling once for both dice all fail tests.
+
+Advisory (neither the issue nor a recorded decision asks for it): RollDice_WithoutADie_ShouldRollOneToSix only range-checks three values. A constant default, a 0..5 default (caught only by chance) or a per-call die cached statically inside Roll2Dice survives the suite. The shipped code has none of these.
+
+Not verified: the web app in a browser (UI call sites are unchanged source), the MAUI app build (not in the filter; it has no calls to the changed members), Aspire AppHost run.
+### 2026-12-03T17-22-53: #300: Play page hides Save (rather than disabling it) until an adventure is loaded. Pending independent review.
+**By:** ui
+**What:** #300: Play page hides Save (rather than disabling it) until an adventure is loaded. Pending independent review.
+**References:** #300, #281
+**Why:** Status: committed locally on feature/300-play-save-crash, pending independent review. Not pushed.
+
+- Save is rendered only in the loaded branch of PlayBoard.razor, so it is absent while loading, after a failed load (unknown ID, any load error) and after a rejected newer-version save. Hidden, not disabled: no handler exists to reach, and no extra guard or wording is needed. No user-facing wording added.
+- Newest issue comment checked: none (#300 had no comments).
+- Verified: web slnf build 0 errors, 566/566 tests (Windows); headless Edge before/after on published web builds with a DAB stand-in. The mobile app, which shares this page, was not built or run.
+- Findings left unfixed (outside #300): an unknown ID or non-version load error stays on "Loading adventure..." with no message; an adventure with no current room (e.g. empty save blob) still renders, Pick a Door ends the session with NullReferenceException and Save writes the placeholder state; a failing save write on a loaded adventure ends the session (HttpRequestException). The last two were reproduced in the browser on the fixed build.
+
+### 2026-12-03T17-43-39: #300 review of c9a4e9a and 89e0f70: REJECT (one required change: the unknown-ID test fakes an exception the app never gets; product fix verified)
+**Status:** Superseded by the Tester APPROVE of 9c17fd9 (2026-12-03T17-46-50). The REJECT no longer stands.
+**By:** tester
+**What:** #300 review of c9a4e9a and 89e0f70: REJECT (one required change: the unknown-ID test fakes an exception the app never gets; product fix verified)
+**References:** #300, #281, #278, docs/adr/0001-offline-data-storage.md, ui
+**Why:** Verdict: REJECT feature/300-play-save-crash at 89e0f70 (author UI, reviewer Tester). #300 has no comments (checked at start and before the verdict; updatedAt 2026-11-28T14:55:17Z).
+
+Product fix: both acceptance criteria met on real MySQL 8.0 + DAB + web (compose project tester300, removed afterwards), headless Edge, base 7fd0dac compared.
+- Base: Save on unknown ID and on a rejected SchemaVersion 2 save ends the circuit (NullReferenceException in AdventureSave). Head: no Save button, no error bar, no unhandled exception, direct load and in-app navigation, including /play/0 and /play/-1. Newer row unchanged.
+- Head: normal load, Save, toast, note persisted and shown after reload; Save position same as base (32x32 at 74,58).
+- 2d6-dungeon-web.slnf: build 0 errors, 566/566 (Windows). Mobile builds for net10.0-windows and net10.0-android (0 errors); the app was not run.
+
+Required change (src/2d6-dungeon.UI.Tests/PlaySaveTests.cs, An_unknown_adventure_offers_no_save):
+- The fake throws HttpRequestException("Not Found") and the comment says the web provider throws that for an ID with no row. It does not. DAB answers 200 with an empty list and D6Service.GetAdventure throws InvalidOperationException (ADR 0001, "Provider behaviour" table; Storage.Sql throws the same type; server log: "Oops! --> Sequence contains no elements").
+- Mutation: narrowing PlayBoard's `catch (Exception ex)` to `catch (HttpRequestException ex)` leaves 3/3 tests green, while a real unknown ID would then throw out of OnInitializedAsync (the #300 case "no unhandled error"). With InvalidOperationException in the fake the same mutation fails the test; unmutated it passes.
+- Fix: throw InvalidOperationException in the fake and correct the comment.
+- Related: UI's browser check used a DAB stand-in that answers 404 for an unknown GET, unlike real DAB.
+
+Other mutations killed: original bug, Save shown while loading, on rejected save, hidden only on rejected, button removed, save not written, generic catch removed.
+
+UI's three findings: all confirmed on head and base; none is within #300's criteria (not one of the two cases, or an adventure is loaded). Separate issues recommended, none filed:
+1. Unknown ID or load failure stays on "Loading adventure..." with no message (no unhandled error).
+2. Adventure row with no blob renders as loaded; Pick a Door ends the circuit (SelectDoorDialog.razor:54 NullReferenceException); Save writes an empty dungeon. Edit Room does not crash.
+3. A failed save write on a loaded adventure ends the circuit (D6Service.AdventureSave, HttpRequestException; about 20-30 s with DAB stopped).
+
+Revision: reviewer protocol locks UI out of the next revision; coordinator picks another author unless Frank overrides.
+
+### 2026-12-03T17-45-27: #300 retrospective (Tester REJECT at 89e0f70): fakes and stand-ins must match the real provider; use the real stack when Docker is up (proposals)
+**By:** lead
+**What:** #300 retrospective (Tester REJECT at 89e0f70): fakes and stand-ins must match the real provider; use the real stack when Docker is up (proposals)
+**References:** #300, #286, docs/adr/0001-offline-data-storage.md, ui, tester, core, c9a4e9a, e741378
+**Why:** Status: focused Retrospective facilitated by Lead from the records. Nothing amended or waived; the REJECT, the lockout of UI and Core's revision stand. Action items 3-5 are proposals, not Frank's decisions. No tests or browser runs were repeated; no participant was consulted live.
+
+Facts
+- Product fix: Tester verified both acceptance criteria on real MySQL + DAB. The only required change is the test.
+- PlaySaveTests.An_unknown_adventure_offers_no_save throws HttpRequestException and its comment says the web provider does. ADR 0001 "Provider behaviour": DAB answers 200 with an empty list and GetAdventure throws InvalidOperationException. Narrowing PlayBoard's catch to HttpRequestException left 3/3 green.
+- The repo already had the correct behaviour: service FakeDataApi returns an empty list, and D6ServiceStorageTests.Get_WithAnUnknownId_ThrowsInvalidOperationException pins it.
+- UI's browser stand-in (.squad/.scratch/ui-300) answers 404 for an unknown GET. The scratch ui-286/fakedab.mjs does the same and the code matches closely (copying is inferred). A 404 makes the client throw HttpRequestException, so the browser run agreed with the wrong test.
+- UI disclosed the stand-in, not why the real stack was not used. Per the ceremony brief, the coordinator's prompt offered the stand-in as an acceptable alternative while Docker was running (Lead did not see the prompt).
+
+Root cause
+1. Provider behaviour was assumed, not checked against ADR 0001 or the existing service test, then stated as fact in a comment. UI.
+2. Test fake and browser stand-in shared the assumption, so the second check was not independent.
+3. The brief allowed a weaker environment when the real one was available. Coordinator. Lead's own #283 note ("a small Node mock is enough") and UI's #286 note (on the #286 branch) recommend mocks without saying they do not prove failure-path behaviour.
+
+Against the #286 retrospective (d14e504, only on feature/286-save-export-import; NOT in this branch's decisions.md)
+- Repeat: "comments claiming framework behaviour are verified or removed" (proposed there, same failure here).
+- Same class: a test seam that does not behave like the real layer under it.
+- Items 1-2 (Mobile fix, Tester re-review) done. Item 3 partly: Frank answered the iOS and Docker questions; workflow and distribution still open; the GitHub Windows statement was not checked. Item 4 not checked. Item 5 not yet due (#309).
+
+Actions
+1. Core (assigned): fake throws InvalidOperationException, correct the comment, show that narrowing the catch fails the test.
+2. Tester: re-review, repeating that mutation.
+3. Coordinator: check Docker before briefing; if it runs, require the real stack for browser checks. A stand-in is a fallback, with the reason and what it cannot prove stated.
+4. Authors: a fake or stand-in for a provider failure cites ADR 0001's table (or FakeDataApi). Correct the 404-on-unknown-GET in a scratch stand-in before reusing it.
+5. Coordinator: make the #286 records visible to work on other branches (merge, or cite them in briefs).
+
+### 2026-12-03T17-45-30: #300 revision (b247984): unknown-adventure test now fakes InvalidOperationException, as both providers throw; awaiting Tester re-review
+**By:** core
+**What:** #300 revision (b247984): unknown-adventure test now fakes InvalidOperationException, as both providers throw; awaiting Tester re-review
+**References:** #300, tester, ui, docs/adr/0001-offline-data-storage.md
+**Why:** Revision of Tester's REJECT of 89e0f70 (UI locked out; Core assigned).
+
+Change: only src/2d6-dungeon.UI.Tests/PlaySaveTests.cs, test An_unknown_adventure_offers_no_save: the fake throws InvalidOperationException and the comment cites ADR 0001 "Provider behaviour". No product code changed.
+
+Providers checked: Storage.Http D6Service.GetAdventure calls First on the empty list DAB returns; Storage.Sql SqliteD6Service.GetAdventure throws InvalidOperationException explicitly.
+
+Clearing condition: with PlayBoard.razor's catch (Exception ex) narrowed to catch (HttpRequestException ex), PlaySaveTests gave 1 failed (the unknown-ID test), 2 passed. PlayBoard.razor restored (same blob hash 99c8b08). Unmutated: 2d6-dungeon-web.slnf build 0 errors (13 warnings), 566/566 tests pass, PlaySaveTests 3/3.
+
+Tester's three other findings were not addressed.
+
+### 2026-12-03T17-46-50: #300 re-review of b247984 and 9c17fd9: APPROVE (clearing condition met)
+**Status:** Current verdict for #300, at 9c17fd9. Supersedes the Tester REJECT of 89e0f70 (2026-12-03T17-43-39).
+**By:** tester
+**What:** #300 re-review of b247984 and 9c17fd9: APPROVE (clearing condition met)
+**References:** #300, core, docs/adr/0001-offline-data-storage.md
+**Why:** Verdict: APPROVE feature/300-play-save-crash at 9c17fd9 (revision author Core, reviewer Tester). Clears the REJECT of 89e0f70.
+
+Issue: gh shows #300 with no comments (updatedAt 2026-11-28T14:55:17Z); the two acceptance criteria are unchanged.
+
+Scope since 89e0f70: only src/2d6-dungeon.UI.Tests/PlaySaveTests.cs (comment and fake exception, 2 lines) plus .squad records (core and tester history, lockouts.json). No product code changed, so the 89e0f70 real-stack and mobile build results were not repeated and still apply.
+
+Clearing condition:
+- The fake throws InvalidOperationException("Sequence contains no elements"). Storage.Http reaches it through First on an empty list; Storage.Sql throws the same type explicitly (ADR 0001 "Provider behaviour").
+- The comment now says both providers throw it.
+- Mutation repeated: PlayBoard.razor catch (Exception ex) narrowed to catch (HttpRequestException ex): PlaySaveTests 1 failed (unknown-ID test, InvalidOperationException), 2 passed. File restored, blob 99c8b08 as at HEAD and 89e0f70; unmutated 3/3.
+
+2d6-dungeon-web.slnf (Windows): build 0 errors, 13 warnings; tests 566/566 (Mobile 29, service 422, UI 115).
+
+The three separate findings from the first review remain outside #300; no issues filed.
+### 2026-12-02: #286 design review: save export/import design, ownership split, criterion-to-environment table, open questions for Frank
+**Status:** Lead's design from the Design Review, a team plan. Frank has not yet answered its questions 1-3 (iOS part of acceptance 3, Android PR build artifact, distribution); defaults apply for the rest.
+**By:** lead
+**What:** #286 design review: save export/import design, ownership split, criterion-to-environment table, open questions for Frank
+**References:** #286, #278, #284, docs/adr/0001-offline-data-storage.md, docs/adr/0002-shared-ui-library.md
+**Why:** Design Review (focused) for #286, read against the 2026-11-28T13:40:22Z owner comment and the code on feature/286-save-export-import. Scope approved by Frank: Save export/import (criteria 1 and 2) and, only if cheap and verifiable, an Android build on PRs with an unsigned/debug-key APK artifact. Signing, distribution, store, release publishing, iOS in CI are NOT decided and out of scope.
+
+1. FILE AND RULES
+Envelope exactly as ADR 0001: format "2d6-dungeon-save", formatVersion 1, adventurers[{ref,name,level,xp,serialiazedObj}], adventures[{adventurerRef,name,level,last_saved_datetime,serialiazedObj}]. Written with Utf8JsonWriter and read with JsonDocument (no reflection; trim-safe); blobs only via SaveCodec. UTF-8 no BOM on write, BOM tolerated on read.
+Export scopes: one adventure (+ its adventurer once, ref = row id), one adventurer, all (backup). Built in Core on ID6Service only (previews, GetAdventure, GetAdventurer), so web and offline share one path and ID6Service is unchanged. Adventure with adventurer_id 0 or missing row: adventurerRef 0, embedded adventurer travels in the blob. Export-all aborts naming any unreadable save (default; a silent partial backup is worse). Accepted consequence: an exported standalone adventurer shows what the app loads (0 rations -> 3 per ADR answer 5, MaxHP raised); adventure blobs keep 0 rations.
+Import (Core SaveBundleReader, before any write; reject the whole file, every message ends "Nothing was imported."): size cap 20 MB; valid JSON; format exact; formatVersion missing/<1/non-integer = invalid, >1 = "written by a newer version"; at least one record; null entries invalid; duplicate adventurer refs invalid; every blob: Base64, SaveCodec decode (JsonException, FormatException, UnsupportedSaveVersionException mapped to messages naming "Adventure 2 ('Name')"), root Adventurer/Dungeon non-null. No game-rule validation (Weapon null, no scrolls, 0 rations pass). Added by this design, to be confirmed by the reviewer: reject name > 255 chars or last_saved_datetime > 50 chars, because the web columns are varchar(255)/varchar(50) and the same file must import into both providers (storage limit, not a game rule).
+Then: ApplyEmbedded on adventurers and on each adventure's Adventurer (no Rations change); adventurerRef 0 or not in file -> new adventurer from a copy of the embedded one, one per adventure, never matched by name; RestoreLostMembers for linked adventures. Bundle handed to providers has resolved refs.
+Providers always create new records, adventurers first. File ids are ignored (collision handling = always new). New id goes in the row, in the blob Id, in adventures.adventurer_id and in embedded Adventurer.Id. Columns come from the decoded object; last_saved_datetime kept from the file (empty -> SaveTimestamp.Now()). Importing the same file twice makes duplicates; the UI says so.
+SaveImportResult: Succeeded, Error, AdventurerIds, AdventureIds (file order), LeftBehind (rows that could not be removed). Storage failures become a failed result, not an exception.
+Providers: SqliteD6Service implements ISaveImporter: one transaction through WithSaves, insert empty row, set id, update; rollback on any error (ids may skip, AUTOINCREMENT). D6Service (Storage.Http) implements ISaveImporter: POST columns with empty blob, read id, PUT full row via HttpClient (not AdventureSave: it overwrites the date); on failure delete created adventures then adventurers, report rows not deleted; not atomic.
+
+2. WHERE THINGS LIVE
+Core (c5m._2d6Dungeon, src/2d6-dungeon.Core/Saves/): ISaveImporter, SaveBundle, SaveImportResult, SaveFileException, SaveBundleReader, SaveExporter (+SaveExportFile: file name, bytes, counts; file name ASCII slug + invariant timestamp).
+Storage.Sql: SqliteD6Service.cs (+SaveQueries.cs only if needed). Storage.Http: D6Service.cs.
+UI (src/2d6-dungeon.UI, host-agnostic, no storage ref, no render mode, no ExcludeFromInteractiveRouting, no new @page): UI/Files/IFileExchange (bool CanPickFromCode; SaveAsync(name, contentType, bytes) -> Saved/Cancelled/Failed(reason); PickAsync -> PickedFile? with Name, Length, OpenRead), PickedFile, BrowserFileExchange (JS download through DotNetStreamReference; wwwroot/scripts/fileExchange.js), AddBrowserFileExchange(). Components: SaveTransferPanel on Settings.razor (Export all, Import), an Export row button and an Import button in AdventurerPicker and AdventurePicker (list refreshes after import), shared import flow component. Web import uses a real <InputFile> (a click made after a Blazor Server round trip can lose browser user activation, so no JS input.click()); MAUI uses PickAsync because CanPickFromCode is true. Buttons disabled while running. Web host Program.cs: register ISaveImporter (forward to D6Service) and the browser exchange.
+Mobile: MAUI IFileExchange for Android (default: Storage Access Framework create-document for export, FilePicker for import; no new NuGet package, no storage permission; Windows target may return Failed "not supported"; CommunityToolkit FileSaver or Share sheet are fallbacks that need Frank's OK for a dependency), registration in MauiProgram.cs, ISaveImporter forwarded in OfflineServices.AddOfflineGame, Mobile.Tests registration test, optional CI workflow.
+Order: (0) Core and UI each land their contract types first (compile-only) so others build against them; (1) Core envelope + exporter + both providers; Tester writes tests from this design in parallel; (2) UI after Core types exist, against fakes; (3) Mobile after the IFileExchange types exist; (4) CI workflow last, separable commit; (5) verification runs.
+
+3. RISKS
+Web must keep working: no ID6Service change, no new project (Dockerfile untouched), UI.Tests ComponentHost and FakeD6Service need new registrations (Tester); web slnf must build and test. Trimming: constraints 1-3 of ADR 0001 stand; reading and writing the envelope without reflection; Release Android build must be exercised, not only Debug. Null Weapon: imports, shows "None", repaired when linked. 0 rations: adventure keeps 0 through import, export, import; standalone row loads 3. Large files: 20 MB cap checked on length and while reading; MySQL longtext fine; Android backup limit 25 MB is unrelated. Malformed JSON: all failures are messages, none is a stack trace; also wrong top-level type, null arrays, huge counts. Adventure whose adventurer is missing: unlinked path. Newer formatVersion or blob SchemaVersion: rejected, data untouched. Content ids from a newer app (rooms not in this app's content): not detectable at import (no game-rule validation); note in risks, not fixed. Import into web while DAB is down: failed result, nothing created. Double click/duplicate import: guarded in UI, duplicates on repeat import by design. Android: providers that return non-.json mime types, so picker must accept any file and validate by content; cancel is not an error; cloud-backed documents untested. "Unsigned" APK: Release builds from MAUI are signed with the generic debug key; label it test-only, never release-signed. CombatState inside blobs is discarded on load (existing).
+
+4. CRITERION -> ENVIRONMENT
+Legend: U unit; S in-memory/temp-file SQLite (SaveStore); F FakeDataApi; W web stack (MySQL + DAB in Docker, web client in a browser); E emulator 2d6_Tablet_API35 -read-only, airplane mode, adb push/pull; G GitHub Actions.
+A1 export Adventurer and/or Adventure to .json: U+S+F (content), W (browser download opens as the file), E (SAF save, adb pull).
+A1 import back into Mobile or Web: S, F, W, E; plus both cross directions (E export -> W import; W export -> E import).
+A2 validates structure: U (malformed list in section 3), plus W and E show the message.
+A2 ID collisions create a new record: S, F, W (real AUTO_INCREMENT), E.
+A3 workflow compiles Android on PRs, produces APK artifact: G only. Local approximation (does not verify the workflow): Release build of net10.0-android on the Windows PC, and a YAML parse.
+A3 iOS compile: NOT verifiable (no Mac; also out of scope).
+ADR envelope versioned + export adventure with adventurer: U, S, F.
+ADR ISaveImporter in both providers: U/S/F; W for the real DAB.
+ADR no game-rule validation: U (Weapon null, no scrolls, 0 rations), S, F.
+ADR always new records, ids and blob Id set: S, F, W.
+ADR SQLite all-or-nothing: S/temp file with a failing trigger (or constraint) on the Nth insert.
+ADR web not atomic, cleanup, LeftBehind: F (Fail hook), W (a name over 255 chars sent to DAB if MySQL runs strict; the reader normally blocks it, so Tester may call the provider directly).
+ADR unlinked adventure creates adventurer; lost-member repair at import: U, S, F.
+ADR formatVersion/SchemaVersion newer rejected: U, plus W/E message.
+ADR test with a current web blob, one with Weapon null, one with 0 rations, in BOTH providers: web blob made in W (Tester creates it in the running web app), fixtures adventure-v1.txt and adventure-v1-lost-weapon.txt exist, a 0-rations fixture is missing (Tester adds); import in S and in F and in W.
+ADR trimming (Release builds): E with a Release APK (export, import, reload).
+ADR 0002 host-agnostic UI: UI.Tests HostAgnosticTests; page works on the tablet profile landscape: E.
+Frank requirement, web functional: W, web slnf build and tests (Windows; Linux CI only for PRs to main), docker image build unchanged.
+Not verifiable by any permitted environment: iOS compile in CI and iOS file handling; the workflow and the APK artifact (needs a push and a PR, which agents may not do; Frank or coordinator must trigger); installing the artifact on a real device; Android 12 and other API levels; third-party document providers (Drive, OneDrive, Samsung My Files) and vendor file pickers; browsers other than the one used in W (Safari, Firefox download and upload behaviour); real-world large saves; cloud backup restore of an imported save; a crash mid web import leaving rows (only simulated); future-version files other than synthetic ones.
+
+5. SPLIT
+Core: Core/Saves types, reader, exporter, both providers. Not: UI, Mobile, Storage package changes, ID6Service members, SaveCodec options, AdventurerCreate/AdventureSave on the import path, trim settings, ADRs.
+UI: IFileExchange types, BrowserFileExchange, JS, Settings panel, picker buttons, web Program.cs registrations, UI.Tests (ComponentHost fakes). Not: Core/Storage/Mobile, render modes, MAUI APIs, Dockerfile, Mobile About wording (approved text).
+Mobile: Android IFileExchange, MauiProgram, OfflineServices registration, Mobile.Tests, manifest only if needed, workflow file. Not: Core/UI files, new packages without Frank, TrimMode, allowBackup, signing secrets, release publishing, iOS, extra Android permissions.
+Tester: tests from this design in 2d6-dungeon-service.Tests (reader, exporter, S, F cases, fixtures) and UI.Tests fakes if UI asks; runs W and E verification. Not: product code, and not the reviewer of tests it wrote.
+Independent review: Tester reviews all product code (Core, UI, Mobile) and runs W and E; Lead reviews Tester's tests and conformance to this design and the ADRs. Reviewer must check: the 20-point list of rules in section 1 each has a failing-then-passing test; no import path through AdventurerCreate/AdventureSave; last_saved_datetime kept; both providers on the 0-rations and Weapon-null blobs; all-or-nothing proved by fault injection, not by reading; cross-direction E<->W run; Release build run; messages tested verbatim (user-facing text rule from #284); web slnf green and web stack smoke; no ADR/requirement amended; unverified items listed explicitly as not criteria-met.
+
+QUESTIONS FOR FRANK (defaults in brackets)
+1. May the coordinator push the branch and open a draft PR so the Android workflow can run once? [yes after review; if no, the workflow is not delivered, since untested]
+2. iOS part of criterion 3: leave out of #286 for now? [yes, stays deferred with #309]
+3. Android APK: debug-key, labelled test-only, kept as a run artifact for 7 days, no keystore secret, no release? [yes]
+4. Distribution channel: none decided; downloads from the Actions run only? [yes]
+5. Android export dialog: platform code (SAF, no package) vs CommunityToolkit.Maui FileSaver vs share sheet? [platform code]
+6. Export-all aborts when one save is unreadable? [yes]
+7. Import size cap 20 MB? [yes]
+8. Reject names over 255 characters at import (web column limit)? [yes]
+9. Any mention of export/backup in the Mobile About text or documentation needs your approved wording. [no text change in this issue]
+10. Android 12 and other API levels stay unverified, as for #284? [yes]
+11. Windows target: export/import reports "not supported" (local debugging only)? [yes]
+
+### 2026-12-02: #286 Core choices where the design left room
+
+**Status:** Core's implementation choices where the design left room, pending independent review. Not Frank's decisions.
+**By:** core
+**What:** #286 Core choices where the design left room
+**References:** #286, #278
+**Why:** Contract: SaveBundle holds SaveBundleAdventurer(Ref, Character) and SaveBundleAdventure(AdventurerRef, LastSavedDateTime, Game); every adventure points to a bundle adventurer (new ones appended with unused refs for unlinked adventures). SaveBundleReader.Read(ReadOnlyMemory<byte>) and ReadAsync(Stream) throw SaveFileException. SaveExporter returns SaveExportFile(FileName, Bytes, counts) and throws SaveFileException ("... Nothing was exported."). Name rule checks envelope and decoded names (255) and last_saved_datetime (50). Missing adventurers/adventures member = empty list; null/non-array is invalid; empty date becomes SaveTimestamp.Now(). Providers import copies (decode of encode), so the bundle is not mutated. HTTP failure cleanup deletes newest first, adventures then adventurers; LeftBehind entries read "adventure 5".
+
+#### 2026-12-02: #286 UI: IFileExchange shape and import flow
+
+**Status:** UI's implementation choices, pending independent review. Not Frank's decisions.
+**By:** ui
+**What:** #286 UI: IFileExchange shape and import flow
+**References:** #286, #278
+**Why:** IFileExchange (c5m._2d6Dungeon.UI.Files): bool CanPickFromCode; Task<FileSaveResult> SaveAsync(fileName, contentType, byte[]) where FileSaveResult(Outcome Saved|Cancelled|Failed, Reason) with factories; Task<PickedFile?> PickAsync() (null = cancelled; NotSupportedException when CanPickFromCode is false). PickedFile(Name, Length, Func<CancellationToken,Task<Stream>>) exposes OpenReadAsync (design said OpenRead; async because MAUI FileResult.OpenReadAsync is async). Web: BrowserFileExchange (scoped, AddBrowserFileExchange) downloads via DotNetStreamReference and scripts/fileExchange.js; import is a real InputFile inside a label, re-keyed after each file so the same file can be chosen twice. Shared components: SaveExportButton, SaveImportButton, SaveTransferNotice, SaveTransferPanel (Settings), TransferNotice. Settings and both pickers now inject IFileExchange and ISaveImporter: the MAUI host must register both or those pages fail to render (Mobile's work).
+
+#### 2026-12-02: #286 Mobile: DeviceFileExchange for Android and Windows
+
+**Status:** Mobile's implementation choices, pending independent review. Not Frank's decisions.
+**By:** mobile
+**What:** #286 Mobile: DeviceFileExchange for Android and Windows
+**References:** #286, #278
+**Why:** DeviceFileExchange (Mobile/Files, partial class, one registration for every target in MauiProgram). CanPickFromCode is true on BOTH targets: false would make the UI show a browser InputFile that does not work in MAUI, so the Windows debug target imports through FilePicker too and only SaveAsync says "Exporting saves is not supported on Windows. Use the Android app." Import: FilePicker.PickAsync with no FileTypes (any file; content validated by Core). PickedFile.Length is read by opening the file once. Export (Android): Intent.ActionCreateDocument with file name and content type; MainActivity.OnActivityResult hands the result to a static pending TaskCompletionSource; write via ContentResolver.OpenOutputStream "wt"; cancel gives Cancelled; any exception gives Failed(message) plus best-effort DocumentsContract.DeleteDocument of the empty file. No permission, no package. ISaveImporter is forwarded from SqliteD6Service in OfflineServices.AddOfflineGame. Known limit: if Android kills the activity while the dialog is open, the pending save never completes (not reproduced).
+
+#### 2026-12-02: #286 review of ba0cd54..7b72f02 (tests at ac262c8): REJECT (one required change: oversize file message in the browser import)
+
+**Status:** Tester's verdict, REJECT of 7b72f02, in force until a later verdict supersedes it. Not Frank's decision.
+**By:** tester
+**What:** #286 review of ba0cd54..7b72f02 (tests at ac262c8): REJECT (one required change: oversize file message in the browser import)
+**References:** #286, #278
+**Why:** Verdict REJECT, one blocking finding. Newest issue comment checked: 2026-12-02T13:28:20Z (design summary; Frank has not answered its 3 questions).
+
+BLOCKING 1: In the browser (SaveImportButton.ImportBrowserFile) a file over 20 MB is refused by Blazor OpenReadStream(MaxFileBytes+1), not by SaveBundleReader. Real browser run: a 21 MB and a 30 MB file show "The file X could not be read (Supplied file with size 22020096 bytes exceeds the maximum of 20971521 bytes.). Nothing was imported." instead of the designed "The file is larger than 20 MB, so it is not a 2d6 Dungeon save file. Nothing was imported." (Android shows the designed one). The code comment claims the reader refuses it with its own message; that is false except for a file exactly 1 byte over. Requirement: design section 1 (20 MB cap, messages verbatim, W shows the validation message), section 4 A2. Clears it: web path must give the reader's message for any size over the cap (for example check browserFile.Size > MaxFileBytes and let the reader/ReadAsync produce the message, or open the stream with a larger limit so ReadAsync stops at 20 MB), plus a test, and a browser re-run with a 21 MB and 30 MB file; 20 MB exactly must still import.
+
+Confirmed (not blocking): Mobile's Windows choice (import through FilePicker, export "not supported") differs from the posted default "export/import not supported" on Windows; it is recorded, reasoned, Windows is debug-only and unverified at runtime (builds). Coordinator must say so on GitHub. Advisories: stale previous notice stays after a cancelled import; name limit counts UTF-16 units (255 emoji rejected though MySQL varchar(255) counts characters); R29 mutation (decode catch list narrowed to JsonException) survives, the extra catches have no known trigger.
+
+UNMET / UNVERIFIED: acceptance 3 (Android and iOS CI workflow, APK artifact, iOS): not delivered, needs Frank's answers and a pushed PR; does not block the export/import part. Docker Desktop was down at start and at the end: real MySQL + DAB items UNMET (AUTO_INCREMENT collisions, over-length name cleanup against strict MySQL, DAB request size for a 20 MB blob, docker image build). Run instead against a Node fake of DAB, labelled as such. Not verified: Windows runtime, Android 12 and other APIs, third-party document providers, activity killed during the save dialog, iOS.
+
+Evidence: web slnf build 0 errors; tests Mobile 35, UI 129, service 727 all pass. Release APK (trimmed, no IL warnings) and Debug APK on 2d6_Tablet_API35 (-read-only, airplane, serial emulator-5586): import fixtures, bad files verbatim, 20 MB exact accepted, adventurer picker export, cancel, double tap, export all, 0 rations and Weapon null open in game, cross direction both ways (with fake DAB). 58 mutations on a copy, all killed except R29.
+
+#### 2026-12-02: #286 retrospective: oversize file message in the browser import (Tester REJECT at 7b72f02)
+
+**Status:** Lead's focused retrospective, a record of findings. Its "what should change" items and action items are proposals, not Frank's decisions; none started.
+**By:** lead
+**What:** #286 retrospective: oversize file message in the browser import (Tester REJECT at 7b72f02)
+**References:** #286, #284, #285, #278
+**Why:** Status: Retrospective (focused), facilitated by Lead from the records (Tester verdict in the inbox, design review entry, UI/Core/Mobile choice entries, issue 286 comments, #284/#285 retrospective guidance). Participants by role: UI (author of the rejected component), Tester, Mobile. No code, test, ADR or GitHub change; nothing waived or amended.
+
+WHAT HAPPENED (facts)
+- Design section 1 set a 20 MB cap with messages verbatim: "The file is larger than 20 MB, so it is not a 2d6 Dungeon save file. Nothing was imported." Core's SaveBundleReader produces it.
+- UI's SaveImportButton.ImportBrowserFile opens the browser file with OpenReadStream(MaxFileBytes + 1) and comments that the reader then refuses it with its own message. Blazor's InputFile throws its own exception for any file over that limit, so the reader never runs; the user sees "The file X could not be read (Supplied file with size ... exceeds the maximum ...). Nothing was imported." Only a file exactly 1 byte over reaches the reader.
+- UI's component tests drive the flow with a PickedFile whose stream goes straight to the reader (the MAUI path), so the InputFile limit is never exercised. UI's history records a browser check against a Node fake of DAB, but no oversize run through the real InputFile is recorded (the premise that UI ran 21 MB in a browser is not found in the records).
+- Tester found it in a real browser at 21 MB and 30 MB; Android shows the designed message. Tester rejected at 7b72f02 with one blocking item; UI is locked out; Mobile makes the fix. All else held (727 service tests, 58 mutations, 1 survivor R29 advisory).
+
+ROOT CAUSE
+1. A code comment stated framework behaviour as fact that nobody ran: reasoned from the reader, not observed through the component. Same class as #284 finding 3.
+2. The test seam sits below the real difference between hosts. Both import paths share Import(PickedFile), but the size limit lives in the browser-only wrapper that creates the stream. The test covered the shared half, so it passed for both hosts and proved one.
+3. Design gap (Lead): section 4 verified A2 messages by environment ("W and E show the message"), not per input class per host path. "Messages verbatim" bound the text, but the table did not require the oversize case to be run in W, and the design chose a real InputFile without noting that InputFile enforces its own read limit.
+4. Coordinator: the UI assignment carried no per-path list of rejection messages to check in a browser. Frank's three questions (posted with the design) are still unanswered and were not re-asked as work reached review, so acceptance 3 is still open. Not established: whether the coordinator re-read the issue before the UI commit.
+5. What worked: Tester measured in a real browser at two sizes plus the exact boundary, and kept unmet/unverified items (Docker down, Windows, Android 12) separate from the blocker. The criterion-to-environment table and newest-comment citation from the #284/#285 retros were followed by Lead and Tester.
+
+WHAT SHOULD CHANGE (proposed, none started)
+- For each user-facing rejection message the design table names, per host path, one input that triggers it, and the author runs it in that host before handoff, citing the run.
+- Evidence from a shared-flow test does not stand in for a limit in a host-specific wrapper: test at the wrapper, or move the check into the shared path.
+- Comments claiming framework behaviour are verified or removed.
+- Coordinator re-asks Frank's open questions when work reaches review and lists which acceptance criteria are open pending him.
+
+ACTION ITEMS (proposed)
+1. Mobile: make any browser file over 20 MB give the reader's message, with a wrapper-level test; cap and message text unchanged; exactly 20 MB must still import (Tester gave two approaches).
+2. Tester: re-review with a browser re-run at 21 MB, 30 MB and exactly 20 MB. Docker items stay UNMET until Docker runs.
+3. Coordinator: ask Frank again the three open questions (iOS part of acceptance 3, Android PR artifact, distribution); state on GitHub that on Windows import works and only export says "not supported" (deviation from the posted default).
+4. Coordinator: tell Frank avdmanager create avd rewrote config.ini of both existing AVDs (2026-11-29 19:02:18; content change unknown; nothing restored).
+5. Lead: add a per-host-path, per-rejection-message row to design tables from now on, starting with #309.
+
+#### 2026-12-02: #286 web import over 20 MB: do not open the file, let the reader refuse it
+
+**Status:** Mobile's revision answering the Tester REJECT of 7b72f02, pending independent re-review. Not Frank's decision.
+**By:** Mobile
+**What:** #286 web import over 20 MB: do not open the file, let the reader refuse it
+**References:** #286
+**Why:** Blazor OpenReadStream(max) throws its own message when file.Size > max, so max+1 cannot work. SaveImportButton now passes the reader a seekable size-only stream for files over MaxFileBytes (nothing uploaded), and opens exactly-20 MB files with OpenReadStream(MaxFileBytes). The reader's message is reused, not duplicated. Test fakes must enforce maxAllowedSize.
+
+#### 2026-12-02: #286 re-review of ad60f8a: APPROVE (browser import over 20 MB)
+
+**Status:** Tester's current verdict, APPROVE at ad60f8a; it supersedes the REJECT of 7b72f02. Not Frank's decision. Advisory and unmet items below are not decisions.
+**By:** tester
+**What:** #286 re-review of ad60f8a: APPROVE (browser import over 20 MB)
+**References:** #286, ad60f8a
+**Why:** Browser import gives the reader's message for 20 MB + 1 byte, 21 MB and 30 MB; nothing large is sent to the circuit (about 300 bytes of websocket traffic); exactly 20 MB imports. Verified in headless Edge with the web client and the DAB stand-in. New test fake SizedBrowserFile enforces maxAllowedSize like Blazor; 5 mutations of SaveImportButton on a copy all fail the tests, control passes. Web slnf: 35 + 133 + 731 tests pass. Android path untouched by ad60f8a. Unmet: Docker daemon unreachable (real MySQL/DAB ids, over-255 name cleanup, DAB size limit, web image build), Windows runtime, Android 12, iOS, acceptance 3 CI workflow (awaits Frank). Advisory: a synthetic empty change event throws "No file was supplied" at args.File (pre-existing, circuit recovers).
+
+#### 2026-12-02: #286 Lead review of Tester's tests and conformance: APPROVE
+
+**Status:** Lead's test and conformance review (15444b3, ac262c8, ad60f8a), APPROVE. Not Frank's decision. Items under "Not verified" are unmet, not criteria met; the Windows deviation is for the coordinator to tell Frank.
+**By:** lead
+**What:** #286 Lead review of Tester's tests and conformance: APPROVE
+**References:** #286, #278, #302, docs/adr/0001-offline-data-storage.md
+**Why:** Reviewed 15444b3, ac262c8, ad60f8a (service tests, UI SaveTransferTests, fixture, FakeDataApi) against the design and ADR 0001. Verdict: APPROVE the tests and the conformance; no required change. Evidence: service tests 731/731 and UI tests 133/133 green on two consecutive runs (service 11-14 s, UI 4-6 s). Every design rule in section 1 has an assertion with verbatim messages (reader check order, 20 MB boundary on Read and ReadAsync, 255/50 limits in envelope and blob, no game-rule validation, unlinked adventures, ids ignored, columns from decoded object, date kept, 0 rations kept in adventure and 3 on standalone, null Weapon). SQLite all-or-nothing proved by a failing trigger on the Nth insert/update (in-memory and temp file); web cleanup order, LeftBehind and non-throwing failures proved with FakeDataApi Fail/Override; round trips in all provider pairs; UI oversize message at limit+1, 21 MB, 30 MB, and exactly 20 MB still imports. FakeDataApi changes are additive hooks; it does not enforce MySQL column limits, so the 255-char DAB check is not covered. No shared static state; temp dirs are GUID-named and removed; culture test restores culture; Now() test brackets before/after. Conformance: Core, UI and Mobile choices are consistent with the design; no ADR amended. Windows deviation (import works, only export says not supported; design default for question 11 said both) is disclosed and debug-only: tell Frank, not blocking. Not verified, not criteria-met: web stack with real MySQL/DAB (Docker off); fixture adventure-v1-zero-rations.txt is hand-built, not captured from the running web app; acceptance 3 (Android PR workflow, APK) and Frank's questions 1-3 open; iOS, Windows runtime, other Android versions.
+
+#### 2026-12-03: #286: iOS part of acceptance 3 moves to #309; real MySQL/DAB checks may run
+
+**By:** coordinator
+**What:** #286: iOS part of acceptance 3 moves to #309; real MySQL/DAB checks may run
+**Why:** 2026-12-03, Frank: (1) "yes": leave the iOS part of #286 acceptance 3 to #309. (4) "Docker Desktop is started": run the unmet real MySQL + Data API Builder checks.
+Still undecided: the Android build workflow (Frank asked what fboucher/notebookmark does) and the distribution channel (Frank asked for an explanation). No workflow work until he answers.
+
+#### 2026-12-03T16-27-07: #286 real MySQL + DAB checks at d14e504: all six pass; APPROVE of PR #311 stands (no REJECT); advisories recorded
+
+**By:** tester
+**What:** #286 real MySQL + DAB checks at d14e504: all six pass; APPROVE of PR #311 stands (no REJECT); advisories recorded
+**References:** #286, #311, #309, d14e504
+**Why:** Tester verdict, not Frank's decision. Newest issue comment checked (start and end): 2026-12-03T15:58:22Z (Frank's answers). No product, test or config change; no commit, no push. Judged against #286 acceptance 1 and 2 and the 2026-12-02 design.
+
+Stack: own compose project tester286 (src/docker-compose.yml with port/name override), mysql:8.0 (8.0.46, STRICT_TRANS_TABLES), data-api-builder:latest (2.1.7), the branch web image, headless Edge.
+
+PASS 1 export (one adventure + adventurer, one adventurer, all) and import through the web UI.
+PASS 2 ID collisions: new AUTO_INCREMENT ids, existing rows unchanged (md5), repeat import duplicates, adventures and blobs link to the new ids, content equal apart from ids.
+PASS 3 names: 255 accepted and stored (ASCII, CJK, 127 emoji + 1), 256 and 128 emoji rejected with the message, nothing written; date 51 rejected. Past the reader, strict MySQL refuses 256 chars (DAB 500) and the importer cleans up. Trigger-forced failures: clean-up and LeftBehind matched the database; DAB killed mid-import: 5 rows left, exactly the 5 reported.
+PASS 4 large: 20.9 MB file of 5865 adventures imported (461 s); one 20.9 MB adventure imported, exported (20,946,469 bytes) and re-imported. A synthetic blob of '~' (about 47 MB on the wire) is refused: "could not be written to the server (Error while copying content to a stream.). Nothing was imported.", nothing left.
+PASS 5 SQLite exports and the zero-rations / null-Weapon files import into the web; web exports import into SQLite.
+PASS 6 web image builds (0 errors), app serves and works; web slnf tests 35 + 731 + 133 pass; local mysql-parity 18/18.
+
+Advisories (none blocks; no work started):
+A. Export all has no size guard: with synthetic large saves it wrote 41,990,456 bytes, which import then rejects as over 20 MB. Frank should know a very large backup cannot be re-imported.
+B. A large web import shows only a disabled button (7.7 min for 5865 adventures); clean-up with DAB down takes about 23 s per created row (the pre-existing standard resilience handler retries every request) and the report appears only at the end.
+C. The LeftBehind notice lists the ids twice (D6Service puts them in Error, SaveImportButton appends them again).
+D. Killing DAB mid-write left a prepared XA transaction in MySQL locking one of the reported rows (delete from the app timed out until XA ROLLBACK). DAB/MySQL behaviour, not this branch.
+E. Pre-existing: compose healthcheck passes during MySQL's init server, so DAB exited on a fresh volume and needed `docker compose start dab`. File unchanged by this branch.
+
+Not checked: browsers other than Edge, Linux host, Production environment, tab closed or two imports at once during a web import, other DAB versions, device/emulator rerun, Windows runtime, Android 12, iOS (#309), acceptance 3 workflow (awaits Frank).

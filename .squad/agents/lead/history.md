@@ -34,3 +34,11 @@
 - To prove tests fail on the old code, `git archive` the old head into the scratchpad, copy the new test files in and run `dotnet test` there; the working tree stays untouched.
 - Browser measurement: compose project with an override (own container names and ports, `MYSQL_DATABASE=db2d6`), published head and base on separate ports, scripts in `.squad/.scratch/lead-285/`. At 1920x1080 to 800x500 the entrance room leaves the map without moving the view; that is the decided behaviour.
 - Never put a bare `cat > file` without input in a shell command: it waits on stdin and the whole command hangs.
+
+### 2026-12-03: #298 revision after Tester's REJECT (docs/content-refresh.md only)
+
+- Restore is now one block per install type, each followed by "refresh again"; verified from v0.5.2 on published images (local registry on a throwaway port so `docker compose pull` works), the checkout compose and a real AppHost run from a clone with a throwaway UserSecretsId.
+- Upgrading the AppHost from v0.5.2 (mysql:9.6) to HEAD (mysql:9.7) replaces the persistent container and removes its volume: a natural replaced-container test.
+- DAB must be (re)started after a refresh from v0.5.2: refreshing while it runs leaves adventurer creation broken until restart.
+- Running the AppHost headless: build, then `dotnet AppHost.dll` with ASPNETCORE_URLS, ASPIRE_ALLOW_UNSECURED_TRANSPORT=true and DOTNET_ENVIRONMENT=Development; stop only that PID. Remove its sqlsvr2d6-* container and aspire-persistent-network afterwards.
+- Precision on the DAB line above: observed once (refresh run while DAB and web app were running, then creation failed); the clean run with both stopped worked. That a restart alone fixes it was not tested.
