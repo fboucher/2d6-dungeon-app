@@ -14,6 +14,9 @@ public class GameTurn
 
     public ID6Service? d6Service;
 
+    /// <summary>The die this turn re-rolls with; tests replace it on their own instance.</summary>
+    public Func<int> RollDie { get; init; } = DiceResult.DefaultRollDie;
+
     public async Task<GameTurn> ContinueTurn(DiceResult dResult, Dungeon dungeon)
     {
         switch(NextAction){
@@ -314,7 +317,7 @@ public class GameTurn
             Message = $"This unique room is already on this floor. Re-rolling (attempt {attempts}/{maxAttempts})...";
             
             // Re-roll dice
-            DiceResult newRoll = DiceResult.Roll2Dice();
+            DiceResult newRoll = DiceResult.Roll2Dice(RollDie);
             (int newRollValue, _) = ComputeRollAndSize(area, newRoll);
             
             // Fetch new room with re-rolled value

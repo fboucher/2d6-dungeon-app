@@ -15,6 +15,9 @@ internal sealed class FakeD6Service : ID6Service
 
     public List<(int Id, string Notes)> SavedAdventures { get; } = [];
 
+    /// <summary>What loading an adventure of this ID throws, in place of answering it.</summary>
+    public Dictionary<int, Exception> FailingAdventures { get; } = new();
+
     public static string NotesOf(int adventureId) => $"notes of {adventureId}";
 
     public static string AdventurerName(int adventurerId) => $"Hero {adventurerId}";
@@ -31,6 +34,11 @@ internal sealed class FakeD6Service : ID6Service
         if (held.TryGetValue(id, out var gate))
         {
             await gate.Task;
+        }
+
+        if (FailingAdventures.TryGetValue(id, out var failure))
+        {
+            throw failure;
         }
 
         var adventure = new Adventure { Id = id, Notes = NotesOf(id) };
@@ -58,11 +66,21 @@ internal sealed class FakeD6Service : ID6Service
     public Task<Adventurer> GetAdventurer(int id) =>
         Task.FromResult(new Adventurer(AdventurerName(id)) { Id = id });
 
-    public Task<AdventurerDTOList?> GetAdventurerPreviews() =>
-        Task.FromResult<AdventurerDTOList?>(new AdventurerDTOList { value = [] });
+    /// <summary>What the lists of saves hold; empty unless a test fills them.</summary>
+    public List<AdventurerDTO> AdventurerRows { get; } = [];
 
-    public Task<AdventureDTOList?> GetAdventurePreviews() =>
-        Task.FromResult<AdventureDTOList?>(new AdventureDTOList { value = [] });
+    public List<AdventureDTO> AdventureRows { get; } = [];
+
+    public int AdventurePreviewLoads { get; private set; }
+
+    public Task<AdventurerDTOList?> GetAdventurerPreviews() =>
+        Task.FromResult<AdventurerDTOList?>(new AdventurerDTOList { value = [.. AdventurerRows] });
+
+    public Task<AdventureDTOList?> GetAdventurePreviews()
+    {
+        AdventurePreviewLoads++;
+        return Task.FromResult<AdventureDTOList?>(new AdventureDTOList { value = [.. AdventureRows] });
+    }
 
     public Task<IQueryable<Creature>> GetCreatures() =>
         Task.FromResult(Enumerable.Empty<Creature>().AsQueryable());
