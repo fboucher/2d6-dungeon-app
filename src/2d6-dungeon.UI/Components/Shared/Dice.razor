@@ -3,7 +3,7 @@
 <span class="dice-container">
     <img    id="@DiceId"
             class="dice-image"
-            style="height: @((int)size)em;width: @((int)size)em;"  
+            style="height: @((int)size)em;width: @((int)size)em;@VisibilityStyle"  
             src="_content/2d6-dungeon.UI/dice/@(color.ToString())-dice@(displayFaceA).png" 
             alt="@displayFaceA"/>
 </span>
@@ -12,7 +12,7 @@
     <span class="dice-container">
         <img    id="@diceIdB"
                 class="dice-image"
-                style="height: @((int)size)em;width: @((int)size)em;"  
+                style="height: @((int)size)em;width: @((int)size)em;@VisibilityStyle"  
                 src="_content/2d6-dungeon.UI/dice/@(color.ToString())-dice@(displayFaceB).png" 
                 alt="@displayFaceB"/>
     </span>
@@ -37,6 +37,12 @@
 
     [Parameter]
     public AnimationType AnimateType {get; set;} = AnimationType.Roll;
+
+    /// <summary>Keeps the slot empty, for example while the die is being thrown.</summary>
+    [Parameter]
+    public bool Hidden {get; set;} = false;
+
+    private string VisibilityStyle => Hidden ? "visibility: hidden;" : string.Empty;
 
     [Parameter]
     public string? DoublesCelebrationPartnerId {get; set;} = null;
@@ -72,7 +78,8 @@
     public enum AnimationType
     {
         Roll,  // Full tumbling animation with random faces
-        Flip   // Single rotation for shift buttons
+        Flip,  // Single rotation for shift buttons
+        Throw  // The parent presents the value with DiceThrow, the die doesn't animate itself
     }
 
     private void Parse()
@@ -99,7 +106,7 @@
         // Animate when face value changes (indicates a new roll or shift)
         bool faceAChanged = faceA != previousFaceA;
         bool faceBChanged = faceB != previousFaceB;
-        bool shouldAnimate = Animate && (faceAChanged || faceBChanged) && faceA > 0;
+        bool shouldAnimate = Animate && AnimateType != AnimationType.Throw && (faceAChanged || faceBChanged) && faceA > 0;
         
         if (shouldAnimate)
         {

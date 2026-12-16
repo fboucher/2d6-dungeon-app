@@ -10,7 +10,7 @@ public partial class StaticAssetTests
     private const string AssetRoot = "_content/2d6-dungeon.UI/";
 
     private static IEnumerable<string> Referrers =>
-        UiSources.Files("2d6-dungeon.UI", ".razor", ".js", ".css")
+        UiSources.Files("2d6-dungeon.UI", ".razor", ".js", ".css", ".cs")
             .Concat(UiSources.Files("2d6-dungeon-web-client", ".razor"));
 
     [Fact]
@@ -29,12 +29,15 @@ public partial class StaticAssetTests
         var references = Referrers
             .SelectMany(file => AssetReference().Matches(File.ReadAllText(file)))
             .Select(match => match.Groups["path"].Value)
+            .Where(path => path.Length > 0)    // the root alone, held in a C# constant
             .Distinct()
             .ToList();
 
         Assert.Contains("app.css", references);
         Assert.Contains("scripts/canvasTools.js", references);
         Assert.Contains("scripts/diceAnimation.js", references);
+        Assert.Contains("scripts/diceThrow.js", references);
+        Assert.Contains("sounds/dice-throw.wav", references);
         Assert.DoesNotContain(references, path =>
             // A folder is a prefix completed at run time, for example the dice images.
             path.EndsWith('/') ? !assets.Any(asset => asset.StartsWith(path, StringComparison.Ordinal))
@@ -66,7 +69,7 @@ public partial class StaticAssetTests
     [GeneratedRegex(@"(?<![/\w])_content/2d6-dungeon\.UI/(?<path>[A-Za-z0-9_./-]*)")]
     private static partial Regex AssetReference();
 
-    // A quoted or template-literal URL that starts at a folder of the library's wwwroot.
-    [GeneratedRegex("""(?:(?:src|href)=["']|`)/?(?:app\.css|(?:images|dice|scripts)/)|(?:src|href)=["']/_content/""")]
+    // A quoted or template-literal URL that starts at a folder of the library's wwwroot, in markup, script or C#.
+    [GeneratedRegex("""(?:(?:src|href)=["']|`)/?(?:app\.css|(?:images|dice|scripts|sounds)/)|["']/?(?:images|dice|scripts|sounds)/|(?:src|href)=["']/_content/""")]
     private static partial Regex UnprefixedReference();
 }

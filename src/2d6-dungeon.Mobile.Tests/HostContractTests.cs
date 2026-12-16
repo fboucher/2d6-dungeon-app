@@ -117,6 +117,7 @@ public class HostContractTests
         foreach (var required in new[]
         {
             library + "app.css", library + "scripts/canvasTools.js", library + "scripts/diceAnimation.js",
+            library + "scripts/diceThrow.js",
             "2d6-dungeon.Mobile.styles.css", "_framework/blazor.webview.js",
             "_content/Microsoft.FluentUI.AspNetCore.Components/js/loading-theme.js",
         })

@@ -24,24 +24,21 @@ else{
             <ShiftButtons   rolledValue="@primaryDice"
                             shiftedValue="@primaryShiftedDice"  
                             ShiftLeft="@shiftLeft" 
-                            Disabled="combatEnded"
+                            Disabled="ControlsDisabled"
                             DiceShifted="PrimaryDiceShifted"></ShiftButtons>
             <FluentStack Orientation="Orientation.Vertical" VerticalGap="2" HorizontalGap="0" Width="145">
-                <span>
-                    <Dice @ref="primaryDiceRef" color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="primaryShiftedDice" Animate="true" AnimateType="diceAnimationType" />
-                    <Dice @ref="secondaryDiceRef" color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="secondaryShiftedDice" Animate="true" AnimateType="diceAnimationType" />
-                </span>
+                <ThrownDice @ref="combatDice" ShowBlank="true" />
                 @shiftLeft shift left
                 <span>
-                    <FluentButton   Appearance="Appearance.Accent" @onclick=Roll2Dice Disabled="combatEnded" IconStart="@(new Icons.Regular.Size16.Cube())">Roll</FluentButton>
-                    <FluentButton   Appearance="Appearance.Accent" @onclick=ResetDice Disabled="combatEnded" IconStart="@(new Icons.Regular.Size16.ArrowCounterclockwise())" 
+                    <FluentButton   Appearance="Appearance.Accent" @onclick=Roll2Dice Disabled="ControlsDisabled" IconStart="@(new Icons.Regular.Size16.Cube())">Roll</FluentButton>
+                    <FluentButton   Appearance="Appearance.Accent" @onclick=ResetDice Disabled="ControlsDisabled" IconStart="@(new Icons.Regular.Size16.ArrowCounterclockwise())" 
                                     Title="Resets the Dice before any shift adjustment" >Reset</FluentButton>
                 </span>
             </FluentStack>
             <ShiftButtons   rolledValue="@secondaryDice" 
                             shiftedValue="@secondaryShiftedDice" 
                             ShiftLeft="@shiftLeft" 
-                            Disabled="combatEnded"
+                            Disabled="ControlsDisabled"
                             DiceShifted="SecondaryDiceShifted"></ShiftButtons>
 
             <FluentSpacer Width="50"></FluentSpacer>
@@ -53,23 +50,19 @@ else{
 
                 <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Bottom">
                     <div>
-                        <FluentButton OnClick="@(() => RollDamageDice(1))" Appearance="Appearance.Accent">Roll 1D6</FluentButton>
-                        <FluentButton OnClick="@(() => RollDamageDice(2))" Appearance="Appearance.Accent">Roll 2D6</FluentButton>
+                        <FluentButton OnClick="@(() => RollDamageDice(1))" Disabled="IsThrowing" Appearance="Appearance.Accent">Roll 1D6</FluentButton>
+                        <FluentButton OnClick="@(() => RollDamageDice(2))" Disabled="IsThrowing" Appearance="Appearance.Accent">Roll 2D6</FluentButton>
                     </div>
 
                     <div style="padding-left:20px;">
-                        @if (damageDiceResult != null)
-                        {
-                            <Dice face="@damageDiceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                            <Dice face="@damageDiceResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
-                        }
+                        <ThrownDice @ref="damageDice" />
                     </div>
                 </FluentStack>
             </FluentCard>
 
             <FluentSpacer Width="50"></FluentSpacer>
 
-            <FluentButton Appearance="Appearance.Accent" @onclick=NextTurn Disabled="combatEnded" IconStart="@(new Icons.Regular.Size16.ArrowNext())">End Turn</FluentButton>
+            <FluentButton Appearance="Appearance.Accent" @onclick=NextTurn Disabled="ControlsDisabled" IconStart="@(new Icons.Regular.Size16.ArrowNext())">End Turn</FluentButton>
         </FluentStack>
 
 
@@ -116,11 +109,11 @@ else{
     private int primaryShiftedDice = 0;
     private int secondaryDice = 0;
     private int secondaryShiftedDice = 0;
-    private Dice.AnimationType diceAnimationType = Dice.AnimationType.Roll;
-    private Dice? primaryDiceRef;
-    private Dice? secondaryDiceRef;
+    private ThrownDice? combatDice;
+    private ThrownDice? damageDice;
 
-    private DiceResult? damageDiceResult = null;
+    private bool IsThrowing => combatDice?.IsThrowing == true || damageDice?.IsThrowing == true;
+    private bool ControlsDisabled => combatEnded || IsThrowing;
 
     private FighterType? currentFighter;
     private FighterType? firstFighter;
@@ -265,7 +258,8 @@ else{
 
     private async Task Roll2Dice()
     {
-        diceAnimationType = Dice.AnimationType.Roll;
+        if (IsThrowing || combatDice == null) return;
+
         var dice = originalDice = DiceResult.Roll2Dice();
         primaryDice = primaryShiftedDice = dice.PrimaryDice;
         secondaryDice = secondaryShiftedDice = dice.SecondaryDice;
@@ -274,14 +268,7 @@ else{
 
         shiftLeft = GetShiftLeftValue();
 
-        StateHasChanged();
-
-        // Celebrate doubles after a short delay for animations to start
-        if (primaryDice == secondaryDice && primaryDice > 0 && primaryDiceRef != null && secondaryDiceRef != null)
-        {
-            await Task.Delay(650); // Wait for roll animation to complete
-            await primaryDiceRef.CelebrateDoublesWith(secondaryDiceRef.DiceId);
-        }
+        await combatDice.ThrowAsync(dice);
     }
 
     private async Task NextTurn()
@@ -299,11 +286,17 @@ else{
 
         primaryDice = primaryShiftedDice = 0;
         secondaryDice = secondaryShiftedDice = 0;
-        damageDiceResult = null;
+        await ClearDice();
 
         CombatState.CombatActions.Add($"Start Turn {CombatState.TurnCounter}");
 
         StateHasChanged();
+    }
+
+    private async Task ClearDice()
+    {
+        if (combatDice != null) await combatDice.ClearAsync();
+        if (damageDice != null) await damageDice.ClearAsync();
     }
 
     private async Task CreatureUpdated(Creature selectedCreature)
@@ -362,6 +355,8 @@ else{
 
     private async Task StartNewFight()
     {
+        await ClearDice();
+
         // Reset combat state
         CombatState.Creature = null;
         CombatState.TurnCounter = 0;
@@ -407,7 +402,6 @@ else{
 
     private void PrimaryDiceShifted(ShiftButtons.ShiftDirection shift)
     {
-        diceAnimationType = Dice.AnimationType.Flip;
         int preValue = primaryShiftedDice;
         if (shift == ShiftButtons.ShiftDirection.Up)
         {
@@ -419,12 +413,12 @@ else{
         }
         CombatState.CombatActions.Add($"Primary dice Shifted from {preValue} to {primaryDice}");
         shiftLeft = GetShiftLeftValue();
+        combatDice?.Show(primaryShiftedDice, secondaryShiftedDice);
         StateHasChanged();
     }
 
     private void SecondaryDiceShifted(ShiftButtons.ShiftDirection shift)
     {
-        diceAnimationType = Dice.AnimationType.Flip;
         int preValue = secondaryShiftedDice;
         if (shift == ShiftButtons.ShiftDirection.Up)
         {
@@ -436,6 +430,7 @@ else{
         }
         CombatState.CombatActions.Add($"Secondary dice Shifted from {preValue} to {secondaryDice}");
         shiftLeft = GetShiftLeftValue();
+        combatDice?.Show(primaryShiftedDice, secondaryShiftedDice);
         StateHasChanged();
     }
 
@@ -454,20 +449,16 @@ else{
         primaryDice = primaryShiftedDice = originalDice?.PrimaryDice ?? 0;
         secondaryDice = secondaryShiftedDice = originalDice?.SecondaryDice ?? 0;
         shiftLeft = adjustedShift;
+        combatDice?.Show(primaryShiftedDice, secondaryShiftedDice);
         CombatState.CombatActions.Add($"Reset Dice");
         StateHasChanged();
     }
 
 
-    private void RollDamageDice(int numberOfDice)
+    private async Task RollDamageDice(int numberOfDice)
     {
-        if (numberOfDice == 1)
-        {
-            damageDiceResult = DiceResult.Roll1Dice();
-        }
-        else
-        {
-            damageDiceResult = DiceResult.Roll2Dice();
-        }
+        if (IsThrowing || damageDice == null) return;
+
+        await damageDice.ThrowAsync(numberOfDice == 1 ? DiceResult.Roll1Dice() : DiceResult.Roll2Dice());
     }
 }

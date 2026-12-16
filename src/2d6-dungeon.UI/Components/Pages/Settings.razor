@@ -46,6 +46,9 @@
 			</OptionTemplate>
 		</FluentSelect>
 	</FluentStack>
+	<div style="margin-top: 20px;">
+		<FluentSwitch Label="Sound effects" Value="@soundEffects" ValueChanged="SetSoundEffects" />
+	</div>
 </div>
 
 <div style="padding: 0 20px 20px;">
@@ -68,6 +71,14 @@
 
     private bool reachedBrowser;
     private bool isDisposed;
+    private bool soundEffects = true;
+
+    private async Task SetSoundEffects(bool enabled)
+    {
+        soundEffects = enabled;
+        await JSRuntime.InvokeVoidAsync("diceThrow.setSoundEnabled", enabled);
+    }
+
     private CustomThemeOption? _selectedCustomTheme;
     public CustomThemeOption? SelectedCustomTheme
     {
@@ -109,6 +120,9 @@
             }
             // Apply theme class on first render
             await ApplyThemeClassAsync();
+
+            soundEffects = await JSRuntime.InvokeAsync<bool>("diceThrow.isSoundEnabled");
+            StateHasChanged();
         }
     }
 
