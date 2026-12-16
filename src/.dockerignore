@@ -28,3 +28,6 @@ README.md
 !.git/config
 !.git/packed-refs
 !.git/refs/heads/**
+# The MAUI app is no part of any web image
+2d6-dungeon.Mobile
+2d6-dungeon.Mobile.Tests

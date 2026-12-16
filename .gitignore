@@ -495,3 +495,22 @@ REPOSITORY_DESIGN.md
 # New C# Dev Kit extension related files
 */*.lscache
 *.lscache
+# Squad: ignore runtime state (logs, inbox, sessions)
+# Note: .squad/casting/* is identity and MUST be committed to main, not ignored
+.squad/orchestration-log/
+.squad/log/
+.squad/decisions/inbox/
+.squad/sessions/
+.squad/.scratch/
+.squad/.cache/
+# Squad: SubSquad activation file (local to this machine)
+.squad-workstream
+# squad:claude
+.claude/worktrees/
+
+# Android signing keys never belong in the repository
+*.keystore
+*.jks
+
+# Backup written by the content refresh procedure (docs/content-refresh.md): holds player saves
+db2d6-backup.sql

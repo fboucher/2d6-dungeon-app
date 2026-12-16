@@ -1,0 +1,219 @@
+# Content IDs stored in saves: table|id|identifying values (ADR 0001).
+# Add a line when you append a content row. Never remove or renumber one.
+meta_table|1|art1
+meta_table|2|bst1
+meta_table|3|bt1
+meta_table|4|bt2
+meta_table|5|ct1
+meta_table|6|ct2
+meta_table|7|ect1
+meta_table|8|enp1
+meta_table|9|enp2
+meta_table|10|ext1
+meta_table|11|ext2
+meta_table|12|gct1
+meta_table|13|gmt1
+meta_table|14|got1
+meta_table|15|haoit1
+meta_table|16|hst1
+meta_table|17|iaut1
+meta_table|18|l1a
+meta_table|19|l1ce
+meta_table|20|l1d
+meta_table|21|l1f
+meta_table|22|l1g
+meta_table|23|l1m
+meta_table|24|l1p
+meta_table|25|l1r
+meta_table|26|l1s
+meta_table|27|l1w
+meta_table|28|l1wo
+meta_table|29|ma1
+meta_table|30|mi1
+meta_table|31|mit1
+meta_table|32|mit2
+meta_table|33|mr1
+meta_table|34|mw1
+meta_table|35|pot1
+meta_table|36|pot2
+meta_table|37|pt1
+meta_table|38|ratt1
+meta_table|39|rpt1
+meta_table|40|rpt2
+meta_table|41|rupt1
+meta_table|42|rune1
+meta_table|43|sct1
+meta_table|44|sct2
+meta_table|45|sect1
+meta_table|46|slt1
+meta_table|47|sst1
+meta_table|48|tat1
+meta_table|49|tct1
+meta_table|50|url1
+meta_table|51|wit1
+meta_table|52|wrt1
+armour_pieces|1|Jerkin
+armour_pieces|2|Padded Tunic
+armour_pieces|3|Quilted Coat
+armour_pieces|4|Hide doublet
+armour_pieces|5|Bishop's Mantle
+armour_pieces|6|Long Leather Jacket
+armour_pieces|7|Leather Breast Plate
+armour_pieces|8|Leather Bracers
+armour_pieces|9|Brigandine Overcoat
+armour_pieces|10|Studded Buckler
+armour_pieces|11|Steel Buckler
+armour_pieces|12|Wooden Shield
+armour_pieces|13|Banded Shield
+armour_pieces|14|Shoulder Platelets
+armour_pieces|15|Mail Coif
+armour_pieces|16|Metal Bracers
+armour_pieces|17|Helmet
+armour_pieces|18|Winged Helmet
+armour_pieces|19|Great Helm
+armour_pieces|20|Gauntlets
+armour_pieces|21|Long Gauntlets
+armour_pieces|22|Scale Jacket
+armour_pieces|23|Exquisite Scale Jacket
+armour_pieces|24|Chainmail Shirt
+armour_pieces|25|Metal Breast Plate
+armour_pieces|26|Reinforced Banded Mail
+armour_pieces|27|Full Plate
+magic_potions|1|CONSTANCY|+1 Precision and +1 Discipline for 1 dungeon level
+magic_potions|2|DEXTEROUS ACTIONS|-2 Shift from your opponent's Shift Points for 1 whole combat
+magic_potions|3|DIVINE SHIELD|-10 damage from each hit you take for 1 whole combat
+magic_potions|4|DOMINATION|+2 Discipline for 1 dungeon level
+magic_potions|5|EXAMINATION|Go to the treasure rolls in 1 room
+magic_potions|6|EXTRA HEALING|Heal up to 30 Health Points
+magic_potions|7|FIDELITY|+1 Precision for 1 dungeon level
+magic_potions|8|FINESSE|+2 Shift for 1 whole combat
+magic_potions|9|FURTHER HEALTH|Gain 25 Health Points (can exceed baseline level)
+magic_potions|10|GAIN HEALTH|Gain 15 Health Points (can exceed baseline level)
+magic_potions|11|HEALING|Heal up to 10 Health Points
+magic_potions|12|MIGHTY STRENGTH|+2 damage per hit for 1 whole combat
+magic_potions|13|PHASING|Phase through one locked door ignoring the locked status
+magic_potions|14|PROWESS|+1 Shift for 1 whole combat
+magic_potions|15|RANCID BREATH|Do an extra 5 points of damage per round for 1 whole combat
+magic_potions|16|REGENERATION|Heal up to 60 Health Points
+magic_potions|17|RESIST MAGIC|Ignore 1 successful enemy manoeuvre against you that is magic based
+magic_potions|18|SHIELD AURA|-1 Damage taken per round in 1 whole combat
+magic_potions|19|SPEED BLAST|+2 free attacks at the start of 1 combat
+magic_potions|20|STEADINESS|+2 Precision for 1 dungeon level
+magic_potions|21|STRENGTH|+1 damage per hit for 1 whole combat
+magic_potions|22|WILLPOWER|+1 Discipline for 1 dungeon level
+magic_scrolls|1|BALANCE
+magic_scrolls|2|BRUTE FORCE
+magic_scrolls|3|DEEP FOCUS
+magic_scrolls|4|DISTRACT
+magic_scrolls|5|FIREBALL
+magic_scrolls|6|FLAMING WEAPON
+magic_scrolls|7|FLEETING ACTION
+magic_scrolls|8|INSIGHTFUL COMBAT
+magic_scrolls|9|INVISIBILITY
+magic_scrolls|10|LIGHTNING STRIKE
+magic_scrolls|11|MELT METAL
+magic_scrolls|12|MENTAL WHIP
+magic_scrolls|13|PARALYSIS
+magic_scrolls|14|REFLEXES
+magic_scrolls|15|STEADY HAND
+magic_scrolls|16|SUNDER
+magic_scrolls|17|SURGING HEALTH
+magic_scrolls|18|SWAMP LUNG
+rooms|1|small|2|EMPTY SPACE
+rooms|2|small|3|STRANGE TEXT
+rooms|3|small|4|GRAKADA HOLY PLACE
+rooms|4|small|5|INTUNERIC ALTAR
+rooms|5|small|6|MADUVA SANCTUARY
+rooms|6|small|7|MURATAYNIE FONT
+rooms|7|small|8|NEVAZATOR SHRINE
+rooms|8|small|9|RADACINA RELIQUARY
+rooms|9|small|10|HEATED SPACE
+rooms|10|small|11|MUSHROOM FARM
+rooms|11|small|12|WALL BANNER
+rooms|12|regular|11|EMPTY SPACE
+rooms|13|regular|12|ABANDONED GUARD POST
+rooms|14|regular|13|GUARD POST
+rooms|15|regular|14|MASON'S WORKSHOP
+rooms|16|regular|15|STORAGE AREA
+rooms|17|regular|16|MEETING ROOM
+rooms|18|regular|21|BLACKSMITHS
+rooms|19|regular|22|SCUFFED UP SPACE
+rooms|20|regular|23|HOLDING CELL
+rooms|21|regular|24|WASH ROOM
+rooms|22|regular|25|FIRE PIT ROOM
+rooms|23|regular|26|KENNEL
+rooms|24|regular|31|SNAKE PIT
+rooms|25|regular|32|WEAPON DUMP
+rooms|26|regular|33|SHACKLE ROOM
+rooms|27|regular|34|PRAYER ROOM
+rooms|28|regular|35|EMPTY SPACE
+rooms|29|regular|36|INDOOR CAMP
+rooms|30|regular|41|SMALL SHRINE
+rooms|31|regular|42|ABANDONED GUARD POST
+rooms|32|regular|43|POOL ROOM
+rooms|33|regular|44|BARRACKS
+rooms|34|regular|45|STORAGE AREA
+rooms|35|regular|46|CANTEEN
+rooms|36|regular|51|MORGUE
+rooms|37|regular|52|SLEEPING QUARTERS
+rooms|38|regular|53|HOLDING CELL
+rooms|39|regular|54|TRAINING ROOM
+rooms|40|regular|55|ABATTOIR
+rooms|41|regular|56|DUMP
+rooms|42|regular|61|APOTHECARY
+rooms|43|regular|62|DAMP SPACE
+rooms|44|regular|63|JAIL
+rooms|45|regular|64|CHAPEL
+rooms|46|regular|65|EMPTY SPACE
+rooms|47|regular|66|STOVE ROOM
+rooms|48|large|2|STONE WORKSHOP
+rooms|49|large|3|MARBLE HALL
+rooms|50|large|4|OLD MESS HALL
+rooms|51|large|5|PENITENTIARY
+rooms|52|large|6|FOUNTAIN ROOM
+rooms|53|large|7|TEMPLE
+rooms|54|large|8|SPARRING CHAMBER
+rooms|55|large|9|CRATE STORE
+rooms|56|large|10|SLATE SHRINE
+rooms|57|large|11|DORMITORY
+rooms|58|large|12|LIBRARY
+weapons|1|LONGSWORD
+weapons|2|GREATAXE
+weapons|3|HEAVY MACE
+weapon_manoeuvres|1|1|1|1-2
+weapon_manoeuvres|2|1|1|5-2
+weapon_manoeuvres|3|1|1|3-2
+weapon_manoeuvres|4|2|1|1-2
+weapon_manoeuvres|5|2|1|5-2
+weapon_manoeuvres|6|2|1|3-2
+weapon_manoeuvres|7|3|1|1-2
+weapon_manoeuvres|8|3|1|5-2
+weapon_manoeuvres|9|3|1|3-2
+creatures|1|APOTHECARY
+creatures|2|ARTISAN
+creatures|3|BLACKSMITH
+creatures|4|CRAZED PREACHER
+creatures|5|CULTIST
+creatures|6|DARK CLERIC
+creatures|7|FUNGAL GEIST
+creatures|8|GIANT HORNED ANACONDA
+creatures|9|GUARD
+creatures|10|GUARD DOG
+creatures|11|HUGE INFECTED RAT
+creatures|12|HUGE RAT
+creatures|13|HUGE SPIDER
+creatures|14|INFERNAL MONK
+creatures|15|JAILOR
+creatures|16|LABOURER
+creatures|17|MEDIC
+creatures|18|MERCHANT
+creatures|19|MUSTY BLOATER
+creatures|20|SCARLET COBRA
+creatures|21|SCOUT
+creatures|22|SHARD ROCK PYTHON
+creatures|23|SLIMY GORGER
+creatures|24|THUG
+creatures|25|VETERAN
+creatures|26|WAR HOUND
+creatures|27|WARRIOR
+creatures|28|WORK DOG

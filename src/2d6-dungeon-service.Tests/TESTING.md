@@ -6,28 +6,29 @@ This test project (`2d6-dungeon-service.Tests`) uses xUnit to verify core game l
 
 ## Testing Patterns
 
-### 1. Mocking Static Delegates (DiceResult.RollDie)
+### 1. Injecting Dice (per call or per GameTurn)
 
 **Problem**: Dice rolls are random, making tests non-deterministic.
 
-**Solution**: `DiceResult.RollDie` is a static `Func<int>` that can be replaced with predictable implementations.
+**Solution**: Give your own die (a `Func<int>`) to the call or the object under test. Without one, both
+use the real die, `DiceResult.DefaultRollDie`.
 
 ```csharp
-// Example: Force a specific dice value
-try
+// One call
+var result = DiceResult.Roll2Dice(() => 6);   // also Roll1Dice(die)
+
+// The re-rolls made inside GameTurn
+var rolls = 0;
+var gameTurn = new GameTurn
 {
-    DiceResult.RollDie = () => 6;
-    var result = DiceResult.Roll2Dice();
-    Assert.Equal(6, result.PrimaryDice);
-    Assert.Equal(6, result.SecondaryDice);
-}
-finally
-{
-    ResetRollDie(); // Always reset to prevent side effects
-}
+    d6Service = mockService,
+    RollDie = () => ++rolls == 1 ? 5 : 2
+};
 ```
 
-**Important**: Always reset `RollDie` in a `finally` block to prevent affecting other tests.
+**Important**: Do not add a static or otherwise shared die. xUnit runs test classes in parallel, so one
+test would change another's rolls ([#302](https://github.com/fboucher/2d6-dungeon-app/issues/302)).
+Nothing needs resetting.
 
 ### 2. Dependency Injection via Interfaces (ID6Service)
 
@@ -66,7 +67,7 @@ public Task<WeaponList> GetWeapons()
 
 | Class | Purpose | Key Patterns |
 |-------|---------|--------------|
-| **DiceResultTests** | Dice rolling classification | Mocked RollDie delegate, try-finally cleanup |
+| **DiceResultTests** | Dice rolling classification | Die passed to each call |
 | **AdventurerTests** | Character initialization | Constructor overloads, serialization roundtrips |
 | **DungeonTests** | Room generation logic | Area threshold calculations |
 | **GameTurnTests** | Game state machine | ID6Service mocking, deterministic re-roll scenarios |
@@ -75,16 +76,16 @@ public Task<WeaponList> GetWeapons()
 ## Best Practices
 
 ✅ **DO:**
-- Use try-finally to reset mocks after each test
+- Keep mocks and dice local to the test that uses them
 - Name tests descriptively: `Method_Scenario_ExpectedBehavior`
 - Use Arrange-Act-Assert pattern
 - Test edge cases (area boundaries, re-roll limits)
 - Document why NotImplementedExceptions exist in MockD6Service
 
 ❌ **DON'T:**
-- Rely on IDisposable cleanup (favor try-finally for clarity)
+- Share mutable static state between tests
 - Test multiple scenarios in one test
-- Leave mocks in a modified state between tests
+- Disable xUnit parallelization to hide a race
 - Hard-code magic numbers—add explanatory comments
 
 ## Running Tests
@@ -100,11 +101,37 @@ dotnet test --filter "ClassName=GameTurnTests"
 dotnet test --verbosity normal
 ```
 
+## Game Content Tests
+
+Saves store content IDs, so rows in `database/scripts/2-data.sql` are append-only. When you append a row,
+add its line to `Snapshots/content-ids.txt` (the failing `ContentIdSnapshotTests` message gives the line).
+
+`SqlContentReader` accepts only the SQL the file uses. A content change that needs more must extend the
+reader in the same pull request.
+
+### MySQL parity
+
+`2d6-dungeon.Storage.Sql.ParityTests` compares the reader with MySQL 8.0. It is not part of the solution
+because it needs a server; the `Content parity` workflow runs it. To run it locally, from the repository
+root, in a POSIX shell:
+
+```sh
+docker run -d --name d6-parity -e MYSQL_ROOT_PASSWORD=parity -p 127.0.0.1:33306:3306 mysql:8.0
+# wait until this succeeds
+docker exec d6-parity mysqladmin ping -h 127.0.0.1 -uroot -pparity
+cat database/scripts/1-schema.sql database/scripts/2-data.sql | docker exec -i -e MYSQL_PWD=parity d6-parity mysql -uroot
+D6_PARITY_MYSQL="Server=127.0.0.1;Port=33306;User ID=root;Password=parity" \
+  dotnet test src/2d6-dungeon.Storage.Sql.ParityTests/2d6-dungeon.Storage.Sql.ParityTests.csproj
+docker rm -f -v d6-parity
+```
+
+Load the scripts into an empty server only: running `2-data.sql` again duplicates rows.
+
 ## Common Issues
 
 ### Tests Fail Intermittently
-**Cause**: RollDie wasn't reset in a finally block.  
-**Fix**: Wrap mock assignments in try-finally, use `ResetRollDie()`.
+**Cause**: Tests running in parallel share mutable state.  
+**Fix**: Move the state into the instance or call under test (see Injecting Dice).
 
 ### "Cannot modify sealed class" errors
 **Cause**: Trying to mock non-virtual methods or sealed classes.  
@@ -120,11 +147,10 @@ When adding a new test class:
 
 1. Add XML documentation explaining what it tests
 2. Follow the naming convention: `ClassName + Tests`
-3. Use try-finally for any RollDie modifications
+3. Pass dice in; do not add shared static state
 4. Add the class to the TestCases section in this README
 
 ## Future Enhancements
 
-- [ ] Create base test class for shared RollDie reset logic
 - [ ] Add integration tests for D6Service with test database
 - [ ] Add property-based tests using FsCheck for game mechanics
