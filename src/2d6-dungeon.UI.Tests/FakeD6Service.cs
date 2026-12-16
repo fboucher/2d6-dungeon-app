@@ -57,8 +57,16 @@ internal sealed class FakeD6Service : ID6Service
         return adventure;
     }
 
+    /// <summary>What saving an adventure throws while set, in place of writing it.</summary>
+    public Exception? SaveFailure { get; set; }
+
     public Task<Adventure> AdventureSave(Adventure game)
     {
+        if (SaveFailure is not null)
+        {
+            return Task.FromException<Adventure>(SaveFailure);
+        }
+
         SavedAdventures.Add((game.Id, game.Notes));
         return Task.FromResult(game);
     }

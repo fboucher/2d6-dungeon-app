@@ -1,4 +1,5 @@
 using c5m._2d6Dungeon.UI.Components.Pages;
+using Microsoft.FluentUI.AspNetCore.Components;
 
 namespace c5m._2d6Dungeon.UI.Tests;
 
@@ -49,5 +50,26 @@ public class PlaySaveTests
         await page.ClickFirstButton();
 
         Assert.Equal(1, Assert.Single(page.Data.SavedAdventures).Id);
+    }
+
+    [Fact]
+    public async Task A_failed_save_keeps_the_session_tells_the_player_and_can_be_tried_again()
+    {
+        await using var page = new ComponentHost<Play>();
+        await page.Render(AdventureId(1));
+
+        // What the HTTP provider throws when the write is refused or Data API Builder is down (#314).
+        page.Data.SaveFailure = new HttpRequestException("Response status code does not indicate success: 404 (Not Found).");
+        await page.ClickFirstButton();
+
+        Assert.Empty(page.Data.SavedAdventures);
+        Assert.Equal(ToastIntent.Error, Assert.Single(page.Toasts).Intent);
+        Assert.Contains("not saved", Assert.Single(page.Toasts).Text);
+
+        page.Data.SaveFailure = null;
+        await page.ClickFirstButton();
+
+        Assert.Equal(1, Assert.Single(page.Data.SavedAdventures).Id);
+        Assert.Equal(ToastIntent.Success, page.Toasts.Last().Intent);
     }
 }
