@@ -95,9 +95,20 @@
 
     private async Task AdventureDelete(int id)
     {
-        bool result = await D6Service.AdventureDelete(id);
-        if (result)
+        try
         {
+            bool deleted = await D6Service.AdventureDelete(id);
+            if (!deleted)
+                Console.WriteLine($"Adventure {id} was not deleted (it may no longer exist). Refreshing the list.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Oops! Could not delete adventure {id} --> " + ex.Message);
+        }
+        finally
+        {
+            // Always reload so the list never keeps a stale row,
+            // whether the delete succeeded, returned false, or failed.
             AdventurePreviews = null;
             await LoadAdventurePreviewsAsync();
             StateHasChanged();

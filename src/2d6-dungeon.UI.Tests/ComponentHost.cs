@@ -107,6 +107,13 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
             .Select(attributes => attributes["value"].AttributeValue?.ToString() ?? string.Empty)
             .ToList());
 
+    /// <summary>The value of one attribute of each element of a name that has it, in the order of the page.</summary>
+    public Task<List<string>> Attributes(string element, string attribute) => renderer.Dispatcher.InvokeAsync(() =>
+        Elements(element)
+            .Where(attributes => attributes.ContainsKey(attribute))
+            .Select(attributes => attributes[attribute].AttributeValue?.ToString() ?? string.Empty)
+            .ToList());
+
     /// <summary>How many elements of a name are on the screen.</summary>
     public Task<int> Count(string element) => renderer.Dispatcher.InvokeAsync(() => Elements(element).Count);
 
