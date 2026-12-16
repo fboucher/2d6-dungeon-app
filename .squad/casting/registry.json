@@ -1,0 +1,54 @@
+{
+  "schema": "squad-agent-provenance/v1",
+  "schema_version": 1,
+  "revision": 5,
+  "generated_at": "2026-11-26T13:20:49.106Z",
+  "agents": {
+    "lead": {
+      "display_name": "Lead",
+      "persistent_name": "Lead",
+      "role": "Lead / Architect",
+      "universe": "cli-cast",
+      "status": "active",
+      "created_at": "2026-11-26T13:20:44.696Z",
+      "updated_at": "2026-11-26T13:20:44.696Z"
+    },
+    "core": {
+      "display_name": "Core",
+      "persistent_name": "Core",
+      "role": ".NET Core & Data Engineer",
+      "universe": "cli-cast",
+      "status": "active",
+      "created_at": "2026-11-26T13:20:45.712Z",
+      "updated_at": "2026-11-26T13:20:45.712Z"
+    },
+    "ui": {
+      "display_name": "UI",
+      "persistent_name": "UI",
+      "role": "Blazor UI Engineer",
+      "universe": "cli-cast",
+      "status": "active",
+      "created_at": "2026-11-26T13:20:46.811Z",
+      "updated_at": "2026-11-26T13:20:46.811Z"
+    },
+    "mobile": {
+      "display_name": "Mobile",
+      "persistent_name": "Mobile",
+      "role": "MAUI Mobile Engineer",
+      "universe": "cli-cast",
+      "status": "active",
+      "created_at": "2026-11-26T13:20:47.904Z",
+      "updated_at": "2026-11-26T13:20:47.904Z"
+    },
+    "tester": {
+      "display_name": "Tester",
+      "persistent_name": "Tester",
+      "role": "Test Engineer",
+      "universe": "cli-cast",
+      "status": "active",
+      "created_at": "2026-11-26T13:20:49.106Z",
+      "updated_at": "2026-11-26T13:20:49.106Z"
+    }
+  },
+  "transaction_id": "a3b0a099-e211-4d9b-89a7-864ff0042e5b"
+}

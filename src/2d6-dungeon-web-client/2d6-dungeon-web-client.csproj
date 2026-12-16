@@ -6,26 +6,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>c5m._2d6Dungeon.web</RootNamespace>
     <AssemblyName>$(AssemblyName.Replace(' ', '_'))</AssemblyName>
-    <Version>0.6.5</Version>
+    <Version>0.7.0</Version>
     <InformationalVersion Condition="'$(GITHUB_RUN_NUMBER)' != ''">$(Version) (build $(GITHUB_RUN_NUMBER))</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" />
-    <PackageReference Include="Markdig" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\2d6-dungeon-service\2d6-dungeon-service.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Storage.Http\2d6-dungeon.Storage.Http.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.UI\2d6-dungeon.UI.csproj" />
     <ProjectReference Include="..\ServiceDefaults\ServiceDefaults.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="..\2d6-dungeon-service\data\**">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <LinkBase>data</LinkBase>
-    </Content>
   </ItemGroup>
 
 </Project>
