@@ -444,17 +444,10 @@
         Action showToast;
 
         var adventurer = Content.Adventure.Adventurer;
-        if (rationChoice == "use" && adventurer.Rations >= 1)
-        {
-            adventurer.Rations--;
-            int healed = adventurer.Heal(2);
-            patrolLog = $"Used 1 ration to rest (+{healed} HP). Rations left: {adventurer.Rations}. ";
-        }
-        else
-        {
-            adventurer.HealthPoints -= 2 * adventurer.Level;
-            patrolLog = $"Waited without rations. Suffered {2 * adventurer.Level} HP damage. ";
-        }
+        var wait = adventurer.WaitForPatrol(rationChoice == "use");
+        patrolLog = wait.UsedRation
+            ? $"Used 1 ration to rest (+{wait.Healed} HP). Rations left: {adventurer.Rations}. "
+            : $"Waited without rations. Suffered {wait.Damage} HP damage. ";
 
         var floorLevel = Content.Adventure.Dungeon.FloorLevel;
         string tableCode = $"l{floorLevel}p";
@@ -479,9 +472,9 @@
             creatureName = "";
         }
 
-        string journalLog = (rationChoice == "use" && adventurer.Rations >= 1) 
-            ? $"Waited at locked door to the {Content.Direction} using 1 ration to rest (+2 HP)." 
-            : $"Waited at locked door to the {Content.Direction} without rations (suffered {2 * adventurer.Level} HP damage).";
+        string journalLog = wait.UsedRation
+            ? $"Waited at locked door to the {Content.Direction} using 1 ration to rest (+{wait.Healed} HP)."
+            : $"Waited at locked door to the {Content.Direction} without rations (suffered {wait.Damage} HP damage).";
 
         if (isHostile)
         {
