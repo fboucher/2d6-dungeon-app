@@ -192,6 +192,26 @@ public class Adventurer
     }
 
     /// <summary>
+    /// Applies the cost of waiting for a patrol at a locked door: either eat one ration to rest
+    /// (heals up to 2 HP), or, without a ration, suffer 2 x Level HP damage.
+    /// </summary>
+    /// <param name="useRation">True when the player chose to use a ration.</param>
+    /// <returns>What happened, decided once before the ration is taken.</returns>
+    public PatrolWaitResult WaitForPatrol(bool useRation)
+    {
+        if (useRation && Rations >= 1)
+        {
+            Rations--;
+            int healed = Heal(2);
+            return new PatrolWaitResult(UsedRation: true, Healed: healed, Damage: 0);
+        }
+
+        int damage = 2 * Level;
+        HealthPoints -= damage;
+        return new PatrolWaitResult(UsedRation: false, Healed: 0, Damage: damage);
+    }
+
+    /// <summary>
     /// Checks that a new adventurer has everything the Core Rules require before it is saved:
     /// a name, a weapon, one or two manoeuvres, an armour piece and a magic scroll, with no empty entries.
     /// </summary>
