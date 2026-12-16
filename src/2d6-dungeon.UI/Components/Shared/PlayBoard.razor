@@ -839,10 +839,26 @@ else
     }
 
 
-    private async Task SaveAventure()
+    /// <summary>
+    /// Writes the adventure. A failed write must not end the session (#314): the adventure stays as it is on
+    /// the screen, the player is told it was not saved, and Save can be clicked again.
+    /// </summary>
+    private async Task<bool> SaveAventure()
     {
-        await d6Service.AdventureSave(currentAdventure!);
+        try
+        {
+            await d6Service.AdventureSave(currentAdventure!);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Save failed --> " + ex.Message);
+            ToastService.ShowToast(ToastIntent.Error,
+                "The adventure was not saved. Your progress is still on screen: click Save to try again.");
+            return false;
+        }
+
         ToastService.ShowToast(ToastIntent.Success, "Adventure saved!");
+        return true;
     }
 
     private async Task AppendJournalEntry(string entry)

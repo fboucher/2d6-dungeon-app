@@ -542,9 +542,20 @@
     }
     
 
+    /// <summary>
+    /// A failed write must not end the session (#314). The play board saves the adventure again when this dialog
+    /// closes and tells the player if that fails too, so a failure here is only logged.
+    /// </summary>
     private async Task SaveAdventure()
     {
-        await D6Service.AdventureSave(Content.Adventure);
+        try
+        {
+            await D6Service.AdventureSave(Content.Adventure);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Save failed in the locked door dialog --> " + ex.Message);
+        }
     }
 
     private async Task CloseDialog()

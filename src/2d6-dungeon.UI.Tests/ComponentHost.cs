@@ -44,7 +44,14 @@ internal sealed class ComponentHost<TComponent> : IAsyncDisposable where TCompon
             Dialogs.Add(parameters.Title);
             return Task.FromResult(dialog);
         };
+
+        // Stands for the toast provider of the layout: toasts are recorded.
+        var toasts = (ToastService)services.GetRequiredService<IToastService>();
+        toasts.OnShow += (_, parameters, _) => Toasts.Add((parameters.Intent, parameters.Title));
     }
+
+    /// <summary>The intent and text of the toasts the component showed.</summary>
+    public List<(ToastIntent? Intent, string? Text)> Toasts { get; } = [];
 
     /// <summary>The titles of the dialogs the component opened.</summary>
     public List<string?> Dialogs { get; } = [];
