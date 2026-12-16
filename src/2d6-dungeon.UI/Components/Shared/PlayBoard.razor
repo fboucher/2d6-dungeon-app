@@ -14,6 +14,8 @@
 @if (loadErrorMessage != null)
 {
     <FluentLabel Typo="Typography.Body" Color="@Color.Error" Style="margin: 20px;">@loadErrorMessage</FluentLabel>
+    @* Nothing on this board can be played, so the way out is to pick another adventure. *@
+    <FluentAnchor Href="theadventure/list" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size16.ArrowLeft())" Style="margin: 0 20px;">Choose another adventure</FluentAnchor>
 }
 else if (currentAdventure == null)
 {
@@ -329,6 +331,9 @@ else
 
     private Adventure? currentAdventure;
     private string? loadErrorMessage;
+
+    /// <summary>Shown when the adventure could not be read, whatever the reason.</summary>
+    public const string CouldNotLoadMessage = "This adventure could not be loaded. It may have been deleted, or the game data is not reachable right now.";
     MappedRoom? currentRoom = new MappedRoom();
     MappedRoom? nextRoom = null;
     private bool isEditingRoom = false;
@@ -376,7 +381,12 @@ else
             gameTurn = new GameTurn();
             gameTurn.d6Service = d6Service;
 
-            if(AdventureId > 0)
+            if (AdventureId <= 0)
+            {
+                // The route takes any number, but no adventure has an ID below 1: nothing would ever load.
+                loadErrorMessage = CouldNotLoadMessage;
+            }
+            else
             {
                 currentAdventure = await d6Service.GetAdventure(AdventureId);
                 currentAdventure.CombatState = new CombatState(currentAdventure.Adventurer);
@@ -393,7 +403,10 @@ else
         }
         catch (Exception ex)
         {
+            // An unknown ID or a data service that is down: either way there is no adventure to show.
             Console.WriteLine("Oops! --> " + ex.Message);
+            currentAdventure = null;
+            loadErrorMessage = CouldNotLoadMessage;
         }
     }
 

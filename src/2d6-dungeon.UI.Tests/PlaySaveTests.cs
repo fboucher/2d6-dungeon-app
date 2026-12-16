@@ -1,4 +1,5 @@
 using c5m._2d6Dungeon.UI.Components.Pages;
+using c5m._2d6Dungeon.UI.Components.Shared;
 
 namespace c5m._2d6Dungeon.UI.Tests;
 
@@ -49,5 +50,45 @@ public class PlaySaveTests
         await page.ClickFirstButton();
 
         Assert.Equal(1, Assert.Single(page.Data.SavedAdventures).Id);
+    }
+
+    [Theory]
+    [InlineData(404)] // No row with this ID: what both storage providers throw.
+    [InlineData(1)] // The data service is down.
+    public async Task A_failed_load_says_so_and_leads_back_to_the_adventures(int id)
+    {
+        await using var page = new ComponentHost<Play>();
+        page.Data.FailingAdventures[id] = id == 404
+            ? new InvalidOperationException("Sequence contains no elements")
+            : new HttpRequestException("Connection refused");
+
+        await page.Render(AdventureId(id));
+
+        var markup = await page.Markup();
+        Assert.Contains(PlayBoard.CouldNotLoadMessage, markup);
+        Assert.DoesNotContain("Loading adventure...", markup);
+        Assert.Equal(["theadventure/list"], await page.Attributes("fluent-anchor", "href"));
+    }
+
+    [Fact]
+    public async Task A_rejected_newer_save_also_leads_back_to_the_adventures()
+    {
+        await using var page = new ComponentHost<Play>();
+        page.Data.FailingAdventures[1] = new UnsupportedSaveVersionException(2, 1);
+
+        await page.Render(AdventureId(1));
+
+        Assert.Equal(["theadventure/list"], await page.Attributes("fluent-anchor", "href"));
+    }
+
+    [Fact]
+    public async Task An_adventure_ID_below_one_does_not_wait_forever()
+    {
+        await using var page = new ComponentHost<Play>();
+
+        await page.Render(AdventureId(0));
+
+        Assert.Contains(PlayBoard.CouldNotLoadMessage, await page.Markup());
+        Assert.Empty(page.Data.LoadedAdventures);
     }
 }
