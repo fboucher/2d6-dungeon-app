@@ -9,7 +9,7 @@ Run it when the notes of a release say so. A release that changes `database/scri
 | Your database was created (or last refreshed) by | Refresh needed |
 | --- | --- |
 | v0.5.2 or older | Yes. Content and content columns changed in v0.5.3. |
-| v0.5.3 to v0.6.5 | No. These releases have the same schema and data scripts. |
+| v0.5.3 to v0.7.0 | No. These releases have the same schema and data scripts. |
 
 If you are not sure, run it: running the procedure when it is not needed does no harm to your saves.
 
