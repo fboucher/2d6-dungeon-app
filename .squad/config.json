@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "clients": [
+    "copilot",
+    "claude",
+    "antigravity"
+  ]
+}

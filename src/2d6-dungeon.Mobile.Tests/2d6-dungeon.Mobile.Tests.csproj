@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Tests of the MAUI host that run without the MAUI workloads, so this project is in 2d6-dungeon-web.slnf
+    and runs in CI: its platform-free code and its pages are compiled in, and the rest is read as source.
+    Only a device or an emulator shows what the app does.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>c5m._2d6Dungeon.Mobile.Tests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Jint" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.Storage.Sql\2d6-dungeon.Storage.Sql.csproj" />
+    <ProjectReference Include="..\2d6-dungeon.UI\2d6-dungeon.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\2d6-dungeon.Mobile\OfflineServices.cs" Link="OfflineServices.cs" />
+    <RazorComponent Include="..\2d6-dungeon.Mobile\_Imports.razor" Link="_Imports.razor" />
+    <RazorComponent Include="..\2d6-dungeon.Mobile\Pages\About.razor" Link="Pages\About.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

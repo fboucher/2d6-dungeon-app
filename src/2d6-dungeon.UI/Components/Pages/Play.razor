@@ -1,0 +1,11 @@
+@page "/play/{AdventureId:int}"
+
+@* An interactive router keeps this page when only the adventure ID in the URL changes. A new board
+   per ID leaves nothing of the previous adventure behind: its state, its child components, or a
+   load still in flight. *@
+<PlayBoard @key="AdventureId" AdventureId="AdventureId" />
+
+@code {
+    [Parameter]
+    public int AdventureId { get; set; }
+}

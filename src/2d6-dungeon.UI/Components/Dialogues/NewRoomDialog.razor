@@ -1,0 +1,262 @@
+@implements IDialogContentComponent<NewRoomDialogData>
+@inject IJSRuntime JSRuntime 
+@inject ID6Service d6Service;
+
+
+
+
+<FluentWizard StepperPosition="StepperPosition.Left"
+              StepSequence="WizardStepSequence.Linear"
+              DisplayStepNumber="@(WizardStepStatus.Current | WizardStepStatus.Next)"
+              Border="WizardBorder.Outside"
+              StepTitleHiddenWhen="@GridItemHidden.XsAndDown"
+              Height="300px"
+              Class="new-room-wizard"
+              OnFinish="@OnFinishedAsync">
+
+    <Steps>
+        <FluentWizardStep   Label="Dimensions"
+                            Summary="Determine the dimension of the room"
+                          OnChange="@OnStepChange">
+            <FluentStack Orientation="Orientation.Vertical">
+                <p>@(gameTurn!.Message ?? string.Empty)</p>
+                <FluentButton @onclick=RollDiceForRoomDimensions Appearance="Appearance.Accent" disabled="@(isSizeSet || isRolling)">Roll 2D6 </FluentButton>
+
+                <div style="padding:20px;">
+                    <ThrownDice @ref="sizeDice" />
+                </div>
+            </FluentStack>
+        </FluentWizardStep>
+        <FluentWizardStep Label="Exits"
+                          Summary="Determines the number of exits in the room"
+                          OnChange="@OnStepChange">
+            <FluentStack Orientation="Orientation.Vertical">
+                <p>@(gameTurn!.Message ?? string.Empty)</p>
+                <FluentButton @onclick=RollDiceForExits Appearance="Appearance.Accent" disabled="@(isExitsSet || isRolling)">Roll 1D6</FluentButton>
+
+                <div style="padding:20px;">
+                    <ThrownDice @ref="exitsDice" Slots="1" />
+                </div>
+            </FluentStack>
+        </FluentWizardStep>
+        <FluentWizardStep Label="Description"
+                          Summary="Determine what is in the room"
+                          IconPrevious="@(new Icons.Filled.Size24.Star())"
+                          IconCurrent="@(new Icons.Filled.Size24.StarEmphasis())"
+                          IconNext="@(new Icons.Regular.Size24.Star())"
+                          DisplayStepNumber="false"
+                          OnChange="@OnStepChange"
+                          Disabled="@(isCorridor)">
+            <FluentStack Orientation="Orientation.Vertical">
+                <p>@(gameTurn!.Message ?? string.Empty)</p>
+                <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center" Gap="10">
+                    <FluentButton @onclick=RollDiceForDescription Appearance="Appearance.Accent" disabled="@(isDescriptionSet || isRolling)">Roll 2 Dice</FluentButton>
+                    @if (isDescriptionSet && gameTurn.CurrentRoom?.IsUnique == true)
+                    {
+                        <FluentBadge Style="background-color: #ECD5B0; color: #2A2420; font-weight: bold; border: 1px solid #2A2420;">✨ UNIQUE ROOM ✨</FluentBadge>
+                    }
+                </FluentStack>
+
+                <div style="padding:20px;">
+                    <ThrownDice @ref="descriptionDice" />
+                </div>
+            </FluentStack>
+        </FluentWizardStep>
+        <FluentWizardStep Label="Locks"
+                          Summary="Check for locked doors"
+                          OnChange="@OnStepChange"
+                          Disabled="@(isCorridor || hasNoExits || !GameTurn.IsDoorTypeLockable(gameTurn.CurrentRoom?.ExitsType))">
+            <FluentStack Orientation="Orientation.Vertical">
+                @if (hasNoExits)
+                {
+                    <p>There are no doors in this room, so there's nothing to lock.</p>
+                }
+                else if (!GameTurn.IsDoorTypeLockable(gameTurn.CurrentRoom?.ExitsType))
+                {
+                    <p>The doors in this room are @(gameTurn.CurrentRoom?.ExitsType?.ToLower() ?? "non-lockable types"), which cannot be locked.</p>
+                }
+                else
+                {
+                    <p>@(gameTurn!.Message ?? string.Empty)</p>
+                    <FluentButton @onclick=RollDiceForLocks Appearance="Appearance.Accent" disabled="@(isLocksSet || isRolling)">Roll 1D6</FluentButton>
+
+                    <div style="padding:20px;">
+                        <ThrownDice @ref="locksDice" Slots="1" />
+                    </div>
+                }
+            </FluentStack>
+        </FluentWizardStep>
+        <FluentWizardStep   Label="Summary"
+                            Summary="Summary of the new room"
+                            OnChange="@OnStepChange">
+            <div style="padding:20px;">
+            @if(isSizeSet && isExitsSet && isDescriptionSet && isLocksSet)
+            {
+                <p>The room is @gameTurn.CurrentRoom!.Width by @gameTurn.CurrentRoom.Height</p>
+                <p>Excluding the door you used to ge in, there @gameTurn.CurrentRoom.ExitsCount other door(s)</p>
+                if(!hasNoExits)
+                {
+                    <p>Door(s): @gameTurn.CurrentRoom.ExitsType?.ToLower()</p> 
+                }
+                <p>@gameTurn.CurrentRoom.Description</p>
+                @if (gameTurn.CurrentRoom.IsUnique)
+                {
+                    <p><FluentBadge Style="background-color: #ECD5B0; color: #2A2420; font-weight: bold; border: 1px solid #2A2420;">✨ UNIQUE ROOM ✨</FluentBadge></p>
+                }
+                <p>@(gameTurn!.Message ?? string.Empty)</p>
+            }
+            </div>
+        </FluentWizardStep>
+    </Steps>
+</FluentWizard>
+
+@code {
+
+    [Parameter]
+    public required NewRoomDialogData Content { get; set; } = default!;
+
+    [CascadingParameter]
+    public FluentDialog? Dialog { get; set; } = default!;
+
+    private GameTurn gameTurn = new GameTurn();
+
+
+    private bool isRolling = false;    // from the Roll until its outcome is shown
+    private bool isSizeSet = false;
+    private bool isExitsSet = false;
+    private bool isDescriptionSet = false;
+    private bool isLocksSet = false;
+    private bool isCorridor = false;
+    private bool hasNoExits = false;
+
+    private ThrownDice? sizeDice;
+    private ThrownDice? exitsDice;
+    private ThrownDice? descriptionDice;
+    private ThrownDice? locksDice;
+
+    protected override void OnInitialized()
+    {
+        gameTurn.d6Service = d6Service;
+        gameTurn.Message = "Roll 2D6 to determine the dimension of the room";
+        gameTurn.CurrentRoom = Content.Room;
+        
+        //await MapTools.RefreshCanvas(JSRuntime);
+    }
+
+    void OnStepChange(FluentWizardStepChangeEventArgs e)
+    {
+        Console.WriteLine($"Go to step {e.TargetLabel} (#{e.TargetIndex})");
+
+        if(isRolling)
+        {
+            e.IsCancelled = true;
+            return;
+        }
+
+        // The room needs its dimensions (including the second roll of a double) before anything else.
+        if(!isSizeSet && e.TargetLabel != "Dimensions")
+        {
+            e.IsCancelled = true;
+            gameTurn.Message = gameTurn.NextAction == ActionType.DoubleSizedRoom
+                ? "It's a double size room. Roll 2D6 again before moving on!"
+                : "Roll 2D6 to determine the dimension of the room before moving on.";
+            return;
+        }
+
+        switch(e.TargetLabel){
+            case "Dimensions":
+                gameTurn.Message = "Roll 2D6 to determine the dimension of the room";
+                break;
+            case "Exits":
+                gameTurn.Message = "Roll 1D6 to determines the number of exits in the room";
+                break;
+            case "Description":
+                gameTurn.Message = "Roll 2D6 to know what's in that room";
+                break;
+            case "Locks":
+                if(gameTurn.CurrentRoom!.ExitsCount > 0)
+                {
+                    gameTurn.Message = $"This room has {gameTurn.CurrentRoom!.ExitsType?.ToLower() ?? "doors"}. Roll 1D6 to check for locked doors.";
+                }
+                else
+                {
+                    gameTurn.Message = "Roll 1D6 to check for locked doors.";
+                }
+                break;
+        }
+    }
+
+    private async Task OnFinishedAsync()
+    {
+        if(!isSizeSet || isRolling)
+        {
+            return;
+        }
+        Content.Room = gameTurn.CurrentRoom!;
+        await Dialog!.CloseAsync(Content);
+    }
+
+    // Plays the turn only once the dice have landed, so nothing gives the result away before.
+    private async Task Roll(ThrownDice? dice, DiceResult roll, Action onTurnPlayed, ActionType? action = null)
+    {
+        if (isRolling || dice == null) return;
+
+        isRolling = true;
+        try
+        {
+            if (!await dice.ThrowAsync(roll)) return;
+
+            if (action != null)
+            {
+                gameTurn.NextAction = action.Value;
+            }
+            await gameTurn.ContinueTurn(roll, Content.Dungeon);
+            onTurnPlayed();
+        }
+        finally
+        {
+            isRolling = false;
+        }
+    }
+
+    private Task RollDiceForRoomDimensions() => Roll(sizeDice, DiceResult.Roll2Dice(), () =>
+    {
+        if(gameTurn.NextAction != ActionType.DoubleSizedRoom)
+        {
+            isSizeSet = true;
+            if(gameTurn.CurrentRoom!.IsCorridor)
+            {
+                gameTurn.CurrentRoom.Description = "You found a corridor";
+                isDescriptionSet = true;
+                isLocksSet = true;
+                isCorridor = true;
+            }
+        }
+    });
+
+    private Task RollDiceForExits() => Roll(exitsDice, DiceResult.Roll1Dice(), () =>
+    {
+        isExitsSet = true;
+
+        if (gameTurn.CurrentRoom!.ExitsCount == 0)
+        {
+            hasNoExits = true;
+            isLocksSet = true;
+            gameTurn.Message = "There are no doors in this room to lock.";
+        }
+    }, ActionType.RollForExits);
+
+    private Task RollDiceForDescription() => Roll(descriptionDice, DiceResult.Roll2Dice(), () =>
+    {
+        isDescriptionSet = true;
+
+        if (!GameTurn.IsDoorTypeLockable(gameTurn.CurrentRoom?.ExitsType))
+        {
+            isLocksSet = true;
+        }
+    }, ActionType.RollRoomDefinition);
+
+    private Task RollDiceForLocks() =>
+        Roll(locksDice, DiceResult.Roll1Dice(), () => isLocksSet = true, ActionType.RollForLocks);
+
+}

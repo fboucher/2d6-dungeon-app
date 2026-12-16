@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Pages, layouts, dialogs and static assets shared by the web host and the MAUI host
+    (docs/adr/0002-shared-ui-library.md). Keep it host-agnostic: no FrameworkReference to
+    Microsoft.AspNetCore.App, no ServiceDefaults, no Storage project, and no render mode or
+    [ExcludeFromInteractiveRouting] on any component.
+    Hosts load the assets from _content/2d6-dungeon.UI/, which follows the assembly name.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>c5m._2d6Dungeon.UI</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" />
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\2d6-dungeon.Core\2d6-dungeon.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Read by DocumentationContent. The files stay in wwwroot so relative images preview on GitHub. -->
+    <EmbeddedResource Include="wwwroot\documentation\*.md" LogicalName="documentation/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

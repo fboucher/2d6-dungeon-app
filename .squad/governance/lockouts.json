@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "subjects": [
+    {
+      "subject": "adr-0001",
+      "paths": [
+        "docs/adr/0001-offline-data-storage.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "lead",
+      "reason": "Seven required changes from Lead's review of #279: load-fix rules, JSON contract, provider contract, import path, content drift, mandatory parity check, library footprint. Clears when Lead approves a revision.",
+      "overrides": [],
+      "updatedAt": "2026-11-26T14:08:12.287Z",
+      "successor": "mobile"
+    },
+    {
+      "subject": "adr-0002",
+      "paths": [
+        "docs/adr/0002-shared-ui-library.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui",
+        "mobile"
+      ],
+      "reviewer": "lead",
+      "reason": "Journal tab overflow claim at 768 wide is not supported by evidence (Shell paragraph, FluentTabs rows). Separately, iOS WKWebView verification needs Frank's decision (ADR Q4). Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T12:58:52.518Z",
+      "successor": "tester"
+    },
+    {
+      "subject": "ios-setup-guide",
+      "paths": [
+        "docs/ios-setup-guide.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile"
+      ],
+      "reviewer": "lead",
+      "reason": "Label Android-first as the coordinator's reading (lines 12, 62); mark the borrow-an-iPad step at line 206 deferred and remove 'Now'. Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T13:38:16.442Z",
+      "successor": "tester"
+    },
+    {
+      "subject": "issue-281",
+      "paths": [
+        "src/2d6-dungeon-web-client/Components/**"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "lead",
+      "reason": "ADR 0001 versioning: the user must see the newer-save rejection message in Play, AdventurePicker and AdventurerPicker, with no unhandled circuit exception, verified in a browser. Clears when Lead approves.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T14:38:16.318Z",
+      "successor": "ui"
+    },
+    {
+      "subject": "issue-283",
+      "paths": [
+        "src/2d6-dungeon.UI/**",
+        "src/2d6-dungeon.UI.Tests/**",
+        "src/2d6-dungeon.Web/**"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui",
+        "mobile",
+        "core"
+      ],
+      "reviewer": "lead",
+      "reason": "Web regressions under the interactive router: (1) Play, TheAdventure and AdventureInit show stale state when only route parameters change; (2) Dungeon theme stays applied after leaving Settings. Clears when both match base 2c872ae, with regression tests and browser verification.",
+      "overrides": [],
+      "updatedAt": "2026-11-28T23:46:35.055Z",
+      "successor": "tester"
+    },
+    {
+      "subject": "issue-285",
+      "paths": [
+        "src/2d6-dungeon.UI/**",
+        "src/2d6-dungeon.UI.Tests/**"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui",
+        "mobile",
+        "core"
+      ],
+      "reviewer": "tester",
+      "reason": "Updated Agent Brief 7258565625 requires removing the room-preserving shrink behaviour. Clearing: a shrink repaints all shapes without moving or zooming the view (showRequestedRoom not named); or Frank decides to keep it and the room/door resize race is fixed or explicitly accepted",
+      "overrides": [],
+      "updatedAt": "2026-11-29T18:30:06.704Z",
+      "successor": "lead"
+    },
+    {
+      "subject": "issue-284",
+      "paths": [
+        "src/2d6-dungeon.Mobile/**",
+        "src/2d6-dungeon.Mobile.Tests/**",
+        "src/2d6-dungeon.UI/Components/Shared/AboutContent.razor"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile"
+      ],
+      "reviewer": "tester",
+      "reason": "682ca37: (1) tablet-profile Android criterion unmet; clears with a run on an API 31+ tablet AVD, Frank's Android 12 tablet, or Frank accepting the resized AVD. (2) ADR 0002 section 5 unverified WebView 84-123 item unresolved; clears with tests or an amendment/waiver by Frank or Lead. (3) mobile About text wrongly says uninstall removes saves; clears with corrected wording approved by Frank.",
+      "overrides": [],
+      "updatedAt": "2026-11-30T01:17:54.592Z",
+      "successor": "ui"
+    },
+    {
+      "subject": "issue-286",
+      "paths": [
+        "src/2d6-dungeon.UI/Components/Shared/SaveImportButton.razor",
+        "src/2d6-dungeon.UI.Tests/SaveTransferTests.cs"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui"
+      ],
+      "reviewer": "tester",
+      "reason": "At HEAD 7b72f02: in the browser a file over 20 MB is refused by Blazor OpenReadStream, not the reader, so the user sees a framework message ('exceeds the maximum of 20971521 bytes') instead of the designed 'The file is larger than 20 MB...Nothing was imported.' (design s1, s4 A2, reviewer checklist: messages verbatim). Clears when the web import path gives the reader's message for any size over the cap, with a test, a browser re-run at 21 MB and 30 MB, and exactly 20 MB still importing.",
+      "overrides": [],
+      "updatedAt": "2026-12-02T15:06:11.137Z",
+      "successor": "mobile"
+    },
+    {
+      "subject": "issue-300",
+      "paths": [
+        "src/2d6-dungeon.UI.Tests/PlaySaveTests.cs",
+        "src/2d6-dungeon.UI/Components/Shared/PlayBoard.razor",
+        "src/2d6-dungeon.UI.Tests/FakeD6Service.cs",
+        "src/2d6-dungeon.UI.Tests/ComponentHost.cs"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "ui"
+      ],
+      "reviewer": "tester",
+      "reason": "PlaySaveTests unknown-ID test fakes HttpRequestException; real provider throws InvalidOperationException (ADR 0001). Clears when the fake throws it, the comment is corrected, and narrowing the catch fails the test.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T17:46:57.514Z",
+      "successor": "core"
+    },
+    {
+      "subject": "issue-298",
+      "paths": [
+        "docs/content-refresh.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "core"
+      ],
+      "reviewer": "tester",
+      "reason": "Restore docs: Aspire restore commands do not work; restoring a v0.5.2-or-older backup leaves the new app on old content with no next step. Clears with working Aspire restore proven on a replaced container, and the next step stated.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T22:19:20.313Z",
+      "successor": "lead"
+    },
+    {
+      "subject": "issue-286-android-build",
+      "paths": [
+        "src/2d6-dungeon.Mobile.Tests/**",
+        ".github/workflows/build-android-apk.yml",
+        "src/2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj",
+        "docs/android-*.md"
+      ],
+      "state": "cleared",
+      "lockedAuthors": [
+        "mobile",
+        "core"
+      ],
+      "reviewer": "tester",
+      "reason": "Clearing condition not met at bc24805: the build-apk job condition (if: github.event_name != 'pull_request') is unguarded; removing, widening or narrowing it to workflow_dispatch leaves tests green. Clears when tests turn red for those three mutations, shown by mutation runs.",
+      "overrides": [],
+      "updatedAt": "2026-12-03T20:07:34.428Z",
+      "successor": "ui"
+    }
+  ]
+}
