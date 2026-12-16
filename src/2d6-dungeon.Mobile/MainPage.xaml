@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SafeAreaEdges="All" keeps the web view clear of the system bars and shrinks it above the keyboard.
+     "Container" would let the keyboard cover the Notes and Journal fields. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:web="clr-namespace:Microsoft.AspNetCore.Components.Web;assembly=Microsoft.AspNetCore.Components.Web"
+             xmlns:ui="clr-namespace:c5m._2d6Dungeon.UI.Components;assembly=2d6-dungeon.UI"
+             x:Class="c5m._2d6Dungeon.Mobile.MainPage"
+             SafeAreaEdges="All"
+             BackgroundColor="#231C16">
+
+    <BlazorWebView HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+            <!-- So PageTitle applies -->
+            <RootComponent Selector="head::after" ComponentType="{x:Type web:HeadOutlet}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>

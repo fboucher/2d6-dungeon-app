@@ -1,0 +1,207 @@
+name: Build Android APK
+
+# Pull requests: compile check only. v* tags and manual runs: a Release APK, kept on the run.
+# A pushed v* tag also attaches the APK to the GitHub Release. docs/android-release.md explains the signing key.
+on:
+  pull_request:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  PROJECT: 2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj
+
+jobs:
+  # Uses no secret, so it also runs for pull requests from forks.
+  compile-check:
+    name: Compile Android app
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # src/global.json takes any newer SDK; the app targets .NET 10.
+      - name: Keep to the .NET 10 SDK
+        run: echo '{ "sdk":{ "version":"10.0.100", "rollForward":"latestFeature" } }' > global.json
+
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Compile
+        run: dotnet build "$PROJECT" -f net10.0-android
+
+  build-apk:
+    name: Build Android Release APK
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      signing: ${{ steps.signing.outputs.mode }}
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # An APK signed with another key can only be installed after an uninstall, which erases the saves.
+      # So a tag never falls back to the debug key; a manual run without secrets gives a test-only APK.
+      - name: Choose the signing key
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_ALIAS ANDROID_KEYSTORE_PASSWORD; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          elif [ ${#missing[@]} -eq 3 ] && [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "mode=test" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Test-only APK::No signing secrets. The APK is signed with a throwaway debug key: for testing only, never to be shared or released."
+          else
+            echo "::error title=Android signing secrets missing::Not set: ${missing[*]}. See docs/android-release.md. Nothing was built or attached."
+            exit 1
+          fi
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Keep to the .NET 10 SDK
+        run: echo '{ "sdk":{ "version":"10.0.100", "rollForward":"latestFeature" } }' > global.json
+
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # <Version> in the project gives the version name and the version code (see the project file).
+      - name: Check the version
+        id: version
+        run: |
+          name=$(dotnet msbuild "$PROJECT" -getProperty:ApplicationDisplayVersion -p:TargetFramework=net10.0-android)
+          code=$(dotnet msbuild "$PROJECT" -getProperty:ApplicationVersion -p:TargetFramework=net10.0-android)
+          if ! [[ "$name" =~ ^[0-9]+(\.[0-9]{1,2}){1,2}$ ]]; then
+            echo "::error::<Version> '$name' must be major.minor or major.minor.patch, with minor and patch below 100."
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$name" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$name</Version> in src/$PROJECT. Without a new version, the APK is not a newer version of the app."
+            exit 1
+          fi
+          echo "Version name $name, version code $code"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Decode and check the keystore
+        if: steps.signing.outputs.mode == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if ! keytool -exportcert -keystore "$RUNNER_TEMP/release.keystore" -alias "$ANDROID_KEYSTORE_ALIAS" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -file "$RUNNER_TEMP/release.cer"; then
+            echo "::error::The keystore cannot be opened. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_ALIAS and ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+      # The project signs with the keystore when ANDROID_KEYSTORE_PATH is set, and with a debug key otherwise.
+      - name: Publish the APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.mode == 'release' && format('{0}/release.keystore', runner.temp) || '' }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: dotnet publish "$PROJECT" -f net10.0-android -c Release -p:AndroidPackageFormat=apk -o "$RUNNER_TEMP/publish"
+
+      - name: Check the signature and version code
+        env:
+          MODE: ${{ steps.signing.outputs.mode }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -o pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk=$(ls "$RUNNER_TEMP"/publish/*-Signed.apk)
+
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -E "^package:|native-code" "$RUNNER_TEMP/badging.txt"
+          if ! grep -qF "versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" "$RUNNER_TEMP/badging.txt"; then
+            echo "::error::The APK does not carry version $VERSION_NAME ($VERSION_CODE)."
+            exit 1
+          fi
+
+          label="v$VERSION_NAME"
+          if [ "$MODE" = "release" ]; then
+            expected=$(sha256sum "$RUNNER_TEMP/release.cer" | cut -d' ' -f1)
+            if ! grep -qF "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/certs.txt"; then
+              echo "::error::The APK is not signed with the release key."
+              exit 1
+            fi
+          else
+            label="$label-TEST-ONLY-debug-signed"
+          fi
+
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp "$apk" "$RUNNER_TEMP/apk/2d6-dungeon-$label.apk"
+          echo "APK_LABEL=$label" >> "$GITHUB_ENV"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/release.cer"
+
+      - name: Upload the APK to the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: 2d6-dungeon-android-${{ env.APK_LABEL }}
+          path: ${{ runner.temp }}/apk/*.apk
+          if-no-files-found: error
+          retention-days: ${{ steps.signing.outputs.mode == 'release' && 90 || 7 }}
+
+  # The only job that may write: it runs for a pushed v* tag with a release-signed APK.
+  release:
+    name: Attach the APK to the GitHub Release
+    needs: build-apk
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build-apk.outputs.signing == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the APK
+        uses: actions/download-artifact@v8
+        with:
+          name: 2d6-dungeon-android-${{ github.ref_name }}
+          path: apk
+
+      - name: Attach to the release, creating it if there is none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          gh release upload "$TAG" apk/*.apk --clobber

@@ -76,7 +76,7 @@ public class AdventurerCreationTests
         // Assert
         Assert.Empty(adventurer.GetCreationErrors());
         Assert.Equal(7, id);
-        Assert.Equal(1, handler.RequestCount);
+        Assert.Equal(2, handler.RequestCount); // insert the row, then write the blob holding its ID
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class AdventurerCreationTests
     }
 
     [Fact]
-    public void Constructor_WithSavedNullArmourPiece_ShouldDropIt()
+    public void FromDto_WithSavedNullArmourPiece_ShouldDropIt()
     {
         // Arrange
         var saved = CreateValidAdventurer();
@@ -101,7 +101,7 @@ public class AdventurerCreationTests
         var preview = new AdventurerDTO(saved);
 
         // Act
-        var loaded = new Adventurer(preview);
+        var loaded = Adventurer.FromDto(preview);
 
         // Assert
         Assert.NotNull(loaded.ArmourPieces);
