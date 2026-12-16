@@ -18,16 +18,12 @@
         </div>
 
         <div>
-            <FluentButton OnClick="@(() => RollDice(1))" Appearance="Appearance.Accent">Roll 1D6</FluentButton>
-            <FluentButton OnClick="@(() => RollDice(2))" Appearance="Appearance.Accent">Roll 2D6</FluentButton>
+            <FluentButton OnClick="@(() => RollDice(1))" Disabled="@(tableDice?.IsThrowing == true)" Appearance="Appearance.Accent">Roll 1D6</FluentButton>
+            <FluentButton OnClick="@(() => RollDice(2))" Disabled="@(tableDice?.IsThrowing == true)" Appearance="Appearance.Accent">Roll 2D6</FluentButton>
         </div>
 
         <div style="padding-left:20px;">
-            @if (showDice && diceResult is not null)
-            {
-                <Dice face="@diceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                <Dice face="@diceResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
-            }
+            <ThrownDice @ref="tableDice" />
         </div>
     </FluentStack>
     <div>
@@ -54,14 +50,12 @@
 @code {
     private MetaTables? selectedTable;
     IQueryable<MetaTables>? metatablesQueryable;
-    private DiceResult? diceResult = null;
+    private ThrownDice? tableDice;
     private SimpleTable2D6? selectedTableData = null;
     private IQueryable<SimpleTable2D6Row>? selectedTableDataRows = null;
     private readonly GridSort<SimpleTable2D6Row> rollSort = GridSort<SimpleTable2D6Row>.ByAscending(t => t.RollSortKey);
     private string secondColTitle = string.Empty;
     private string selectedTableName = string.Empty;
-
-    private bool showDice = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,23 +75,16 @@
         }
     }
 
-    private void RollDice(int numberOfDice)
+    private async Task RollDice(int numberOfDice)
     {
-        showDice = true;
-        if (numberOfDice == 1)
-        {
-            diceResult = DiceResult.Roll1Dice();
-        }
-        else
-        {
-            diceResult = DiceResult.Roll2Dice();
-        }
+        if (tableDice == null) return;
+
+        await tableDice.ThrowAsync(numberOfDice == 1 ? DiceResult.Roll1Dice() : DiceResult.Roll2Dice());
     }
 
     private async Task TableSelected(MetaTables? table)
     {
-        showDice = false;
-        diceResult = null;
+        if (tableDice != null) await tableDice.ClearAsync();
         selectedTableData = null;
         selectedTableName = table?.Name ?? string.Empty;
 

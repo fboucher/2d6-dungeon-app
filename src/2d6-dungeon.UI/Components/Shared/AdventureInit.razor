@@ -30,15 +30,11 @@
         <FluentHeader>Create a new Dungeon</FluentHeader>
         <FluentStack Orientation="Orientation.Vertical">
             <p id="message"></p>
-            <FluentButton @onclick=RollDice Appearance="Appearance.Accent" disabled="@(!isStartDisable)">@actionLabel
+            <FluentButton @onclick=RollDice Appearance="Appearance.Accent" disabled="@(!isStartDisable || entranceDice?.IsThrowing == true)">@actionLabel
             </FluentButton>
         </FluentStack>
         <div style="padding:20px;">
-            @if (dResult != null)
-            {
-                <Dice face="@dResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                <Dice face="@dResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
-            }
+            <ThrownDice @ref="entranceDice" />
         </div>
         <canvas id="dotCanvas" style="width: 300px; height: 300px;"></canvas>
     </FluentCard>
@@ -76,7 +72,7 @@
     private string adventureName = "";
     private bool isStartDisable = true;
     //private bool firstRender = true;
-    private DiceResult? dResult = null;
+    private ThrownDice? entranceDice;
     private string actionLabel = "Roll 2D6 to determine the Entrance of the dungeon";
     private MappedRoom? entryRoom;
     private int? autoSelectAdventurerId;
@@ -124,12 +120,14 @@
 
     private async Task RollDice()
     {
-        await MapTools.RefreshCanvas(JSRuntime);
-        dResult = DiceResult.Roll2Dice();
+        if (entranceDice == null || entranceDice.IsThrowing) return;
 
-        var startResult = Dungeon.StartDungeonLevel(dResult);
+        // The entrance has a minimum and a maximum size, so its dice can differ from the Roll.
+        var startResult = Dungeon.StartDungeonLevel(DiceResult.Roll2Dice());
+        if (!await entranceDice.ThrowAsync(startResult.Dice)) return;
+
+        await MapTools.RefreshCanvas(JSRuntime);
         entryRoom = startResult.Room;
-        dResult = startResult.Dice;
         entryRoom.IsLobby = true;
         entryRoom.YouAreHere = true;
 

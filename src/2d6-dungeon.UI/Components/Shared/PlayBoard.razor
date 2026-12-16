@@ -49,21 +49,13 @@ else
             </FluentAccordion>
 
             <FluentStack Orientation="Orientation.Horizontal">
-                <FluentButton @onclick=RollDice Appearance="Appearance.Accent" disabled="@(isRollDiceDisable)">Roll
+                <FluentButton @onclick=RollDice Appearance="Appearance.Accent" disabled="@(mapDice?.IsThrowing == true)">Roll
                     Dice</FluentButton>
                 <FluentButton @onclick=PickADoor Appearance="Appearance.Accent">Pick a Door</FluentButton>
             </FluentStack>
 
             <div style="padding:20px;">
-                @if (diceResult.PrimaryDice != 0)
-                {
-                    <Dice color="Dice.DiceColor.red" size="Dice.DiceSize.regular" face="@diceResult.PrimaryDice" Animate="true" />
-
-                }
-                @if (diceResult.SecondaryDice != 0)
-                {
-                    <Dice color="Dice.DiceColor.purple" size="Dice.DiceSize.regular" face="@diceResult.SecondaryDice" Animate="true" />
-                }
+                <ThrownDice @ref="mapDice" />
             </div>
 
             <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" Wrap="true">
@@ -343,9 +335,8 @@ else
     private MappedRoom? roomSnapshot = null;
     private Dictionary<int, Dictionary<Direction, Exit>?>? doorsSnapshot = null;
     private string? doorErrorMessage = null;
-    DiceResult diceResult = new DiceResult();
+    private ThrownDice? mapDice;
 
-    bool isRollDiceDisable = false;
     string? activeid = "tab-map";
     FluentTab? changedto;
     private bool hasInitializedCanvas = false;
@@ -423,9 +414,11 @@ else
     }
 
 
-    private void RollDice()
+    private async Task RollDice()
     {
-        var dResult = DiceResult.Roll2Dice();
+        if (mapDice == null) return;
+
+        await mapDice.ThrowAsync(DiceResult.Roll2Dice());
     }
 
     private async Task PickADoor()

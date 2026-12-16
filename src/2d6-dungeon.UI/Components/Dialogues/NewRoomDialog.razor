@@ -20,16 +20,10 @@
                           OnChange="@OnStepChange">
             <FluentStack Orientation="Orientation.Vertical">
                 <p>@(gameTurn!.Message ?? string.Empty)</p>
-                <FluentButton @onclick=RollDiceForRoomDimensions Appearance="Appearance.Accent" disabled="@(isSizeSet)">Roll 2D6 </FluentButton>
+                <FluentButton @onclick=RollDiceForRoomDimensions Appearance="Appearance.Accent" disabled="@(isSizeSet || isRolling)">Roll 2D6 </FluentButton>
 
                 <div style="padding:20px;">
-                    @* Keyed on the roll count so both dice roll again on a second roll, even when a die lands on the same face. *@
-                    <span style="@(sizeDiceResult.PrimaryDice == 0 ? "display:none" : "")">
-                        <Dice @ref="sizeDiceA" @key="sizeRollCount" face="@sizeDiceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                    </span>
-                    <span style="@(sizeDiceResult.SecondaryDice == 0 ? "display:none" : "")">
-                        <Dice @ref="sizeDiceB" @key="sizeRollCount" face="@sizeDiceResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
-                    </span>
+                    <ThrownDice @ref="sizeDice" />
                 </div>
             </FluentStack>
         </FluentWizardStep>
@@ -38,12 +32,10 @@
                           OnChange="@OnStepChange">
             <FluentStack Orientation="Orientation.Vertical">
                 <p>@(gameTurn!.Message ?? string.Empty)</p>
-                <FluentButton @onclick=RollDiceForExits Appearance="Appearance.Accent" disabled="@(isExitsSet)">Roll 1D6</FluentButton>
+                <FluentButton @onclick=RollDiceForExits Appearance="Appearance.Accent" disabled="@(isExitsSet || isRolling)">Roll 1D6</FluentButton>
 
                 <div style="padding:20px;">
-                    <span style="@(exitsDiceResult.PrimaryDice == 0 ? "display:none" : "")">
-                        <Dice  face="@exitsDiceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                    </span>
+                    <ThrownDice @ref="exitsDice" Slots="1" />
                 </div>
             </FluentStack>
         </FluentWizardStep>
@@ -58,7 +50,7 @@
             <FluentStack Orientation="Orientation.Vertical">
                 <p>@(gameTurn!.Message ?? string.Empty)</p>
                 <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center" Gap="10">
-                    <FluentButton @onclick=RollDiceForDescription Appearance="Appearance.Accent" disabled="@(isDescriptionSet)">Roll 2 Dice</FluentButton>
+                    <FluentButton @onclick=RollDiceForDescription Appearance="Appearance.Accent" disabled="@(isDescriptionSet || isRolling)">Roll 2 Dice</FluentButton>
                     @if (isDescriptionSet && gameTurn.CurrentRoom?.IsUnique == true)
                     {
                         <FluentBadge Style="background-color: #ECD5B0; color: #2A2420; font-weight: bold; border: 1px solid #2A2420;">✨ UNIQUE ROOM ✨</FluentBadge>
@@ -66,12 +58,7 @@
                 </FluentStack>
 
                 <div style="padding:20px;">
-                    <span style="@(DescriptionDiceResult.PrimaryDice == 0 ? "display:none" : "")">
-                        <Dice @ref="descDiceA" face="@DescriptionDiceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                    </span>
-                    <span style="@(DescriptionDiceResult.SecondaryDice == 0 ? "display:none" : "")">
-                        <Dice @ref="descDiceB" face="@DescriptionDiceResult.SecondaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.purple" Animate="true"></Dice>
-                    </span>
+                    <ThrownDice @ref="descriptionDice" />
                 </div>
             </FluentStack>
         </FluentWizardStep>
@@ -91,12 +78,10 @@
                 else
                 {
                     <p>@(gameTurn!.Message ?? string.Empty)</p>
-                    <FluentButton @onclick=RollDiceForLocks Appearance="Appearance.Accent" disabled="@(isLocksSet)">Roll 1D6</FluentButton>
+                    <FluentButton @onclick=RollDiceForLocks Appearance="Appearance.Accent" disabled="@(isLocksSet || isRolling)">Roll 1D6</FluentButton>
 
                     <div style="padding:20px;">
-                        <span style="@(locksDiceResult.PrimaryDice == 0 ? "display:none" : "")">
-                            <Dice face="@locksDiceResult.PrimaryDice" size="Dice.DiceSize.regular" color="Dice.DiceColor.red" Animate="true"></Dice>
-                        </span>
+                        <ThrownDice @ref="locksDice" Slots="1" />
                     </div>
                 }
             </FluentStack>
@@ -136,23 +121,18 @@
     private GameTurn gameTurn = new GameTurn();
 
 
-    private DiceResult sizeDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
-    private DiceResult exitsDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
-    private DiceResult DescriptionDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
-    private DiceResult locksDiceResult = new DiceResult { PrimaryDice = 0, SecondaryDice = 0 };
+    private bool isRolling = false;    // from the Roll until its outcome is shown
     private bool isSizeSet = false;
     private bool isExitsSet = false;
     private bool isDescriptionSet = false;
     private bool isLocksSet = false;
     private bool isCorridor = false;
     private bool hasNoExits = false;
-    private int sizeRollCount = 0;
-    
-    // Dice refs for doubles celebration
-    private Dice? sizeDiceA;
-    private Dice? sizeDiceB;
-    private Dice? descDiceA;
-    private Dice? descDiceB;
+
+    private ThrownDice? sizeDice;
+    private ThrownDice? exitsDice;
+    private ThrownDice? descriptionDice;
+    private ThrownDice? locksDice;
 
     protected override void OnInitialized()
     {
@@ -166,6 +146,12 @@
     void OnStepChange(FluentWizardStepChangeEventArgs e)
     {
         Console.WriteLine($"Go to step {e.TargetLabel} (#{e.TargetIndex})");
+
+        if(isRolling)
+        {
+            e.IsCancelled = true;
+            return;
+        }
 
         // The room needs its dimensions (including the second roll of a double) before anything else.
         if(!isSizeSet && e.TargetLabel != "Dimensions")
@@ -202,7 +188,7 @@
 
     private async Task OnFinishedAsync()
     {
-        if(!isSizeSet)
+        if(!isSizeSet || isRolling)
         {
             return;
         }
@@ -210,12 +196,31 @@
         await Dialog!.CloseAsync(Content);
     }
 
-    private async Task RollDiceForRoomDimensions()
+    // Plays the turn only once the dice have landed, so nothing gives the result away before.
+    private async Task Roll(ThrownDice? dice, DiceResult roll, Action onTurnPlayed, ActionType? action = null)
     {
-        sizeDiceResult = DiceResult.Roll2Dice();
-        sizeRollCount++;
-        
-        await gameTurn.ContinueTurn(sizeDiceResult, Content.Dungeon);
+        if (isRolling || dice == null) return;
+
+        isRolling = true;
+        try
+        {
+            if (!await dice.ThrowAsync(roll)) return;
+
+            if (action != null)
+            {
+                gameTurn.NextAction = action.Value;
+            }
+            await gameTurn.ContinueTurn(roll, Content.Dungeon);
+            onTurnPlayed();
+        }
+        finally
+        {
+            isRolling = false;
+        }
+    }
+
+    private Task RollDiceForRoomDimensions() => Roll(sizeDice, DiceResult.Roll2Dice(), () =>
+    {
         if(gameTurn.NextAction != ActionType.DoubleSizedRoom)
         {
             isSizeSet = true;
@@ -227,20 +232,10 @@
                 isCorridor = true;
             }
         }
-        
-        // Celebrate doubles
-        if (sizeDiceResult.PrimaryDice == sizeDiceResult.SecondaryDice && sizeDiceA != null && sizeDiceB != null)
-        {
-            await Task.Delay(650);
-            await sizeDiceA.CelebrateDoublesWith(sizeDiceB.DiceId);
-        }
-    }
+    });
 
-    private async Task RollDiceForExits()
+    private Task RollDiceForExits() => Roll(exitsDice, DiceResult.Roll1Dice(), () =>
     {
-        exitsDiceResult = DiceResult.Roll1Dice();
-        gameTurn.NextAction = ActionType.RollForExits;
-        await gameTurn.ContinueTurn(exitsDiceResult, Content.Dungeon);
         isExitsSet = true;
 
         if (gameTurn.CurrentRoom!.ExitsCount == 0)
@@ -249,34 +244,19 @@
             isLocksSet = true;
             gameTurn.Message = "There are no doors in this room to lock.";
         }
-    }
+    }, ActionType.RollForExits);
 
-    private async Task RollDiceForDescription()
+    private Task RollDiceForDescription() => Roll(descriptionDice, DiceResult.Roll2Dice(), () =>
     {
-        DescriptionDiceResult = DiceResult.Roll2Dice();
-        gameTurn.NextAction = ActionType.RollRoomDefinition;
-        await gameTurn.ContinueTurn(DescriptionDiceResult, Content.Dungeon);
         isDescriptionSet = true;
 
         if (!GameTurn.IsDoorTypeLockable(gameTurn.CurrentRoom?.ExitsType))
         {
             isLocksSet = true;
         }
-        
-        // Celebrate doubles
-        if (DescriptionDiceResult.PrimaryDice == DescriptionDiceResult.SecondaryDice && descDiceA != null && descDiceB != null)
-        {
-            await Task.Delay(650);
-            await descDiceA.CelebrateDoublesWith(descDiceB.DiceId);
-        }
-    }
+    }, ActionType.RollRoomDefinition);
 
-    private async Task RollDiceForLocks()
-    {
-        locksDiceResult = DiceResult.Roll1Dice();
-        gameTurn.NextAction = ActionType.RollForLocks;
-        await gameTurn.ContinueTurn(locksDiceResult, Content.Dungeon);
-        isLocksSet = true;
-    }
+    private Task RollDiceForLocks() =>
+        Roll(locksDice, DiceResult.Roll1Dice(), () => isLocksSet = true, ActionType.RollForLocks);
 
 }
