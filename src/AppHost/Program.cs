@@ -9,6 +9,7 @@ var db2d6 = mysql.AddDatabase("db2d6");
 mysql.WithInitFiles("../../database/scripts");
 
 var dab = builder.AddDataAPIBuilder("dab", ["../../database/dab-config.json"])
+                                .WithImageTag("1.6.77") // DAB 2.x health check does not support MySQL
                                 .WithReference(db2d6)
                                 .WithEnvironment(context =>
                                 {
