@@ -8,7 +8,7 @@ namespace _2d6_dungeon_service.Tests;
 ///
 /// Replays the NewRoomDialog flow with GameTurn: the dimensions roll, then the exits
 /// and description rolls (the dialog sets NextAction itself before each of those),
-/// then Dungeon.AddRoom as Play.razor does.
+/// then Dungeon.AddRoom as PlayBoard.razor does.
 /// </summary>
 public class NewRoomDimensionsTests
 {

@@ -14,10 +14,15 @@ services:
       - mysql_data:/var/lib/mysql
       - ../database/scripts:/docker-entrypoint-initdb.d:ro,Z
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
+      # Check over TCP, not the local socket. On a fresh volume the MySQL
+      # entrypoint runs the init scripts on a temporary server started with
+      # --skip-networking, so a socket ping passes too early and DAB then
+      # fails to connect. TCP only answers once the real server is up.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--protocol=tcp", "--silent"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 30
+      start_period: 30s
     networks:
       - dungeon-network
 
@@ -36,6 +41,7 @@ services:
     networks:
       - dungeon-network
     command: ["--ConfigFileName", "/App/dab-config.json"]
+    restart: on-failure
 
   webapp:
     build:

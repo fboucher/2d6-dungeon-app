@@ -1,0 +1,8 @@
+﻿@inject RouteAssemblies RouteAssemblies
+
+<Router AppAssembly="typeof(Routes).Assembly" AdditionalAssemblies="RouteAssemblies.Additional">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

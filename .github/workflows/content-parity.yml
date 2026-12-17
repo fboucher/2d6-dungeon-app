@@ -1,0 +1,50 @@
+# Game content has one source, database/scripts/2-data.sql. MySQL loads it; the offline provider reads it with
+# its own reader (src/2d6-dungeon.Storage.Sql). This job proves both see the same rows and IDs
+# (docs/adr/0001-offline-data-storage.md, "MySQL parity test, mandatory").
+name: Content parity
+
+on:
+  push:
+    branches: [ "main", "epic/**" ]
+  # Every pull request, whatever its base: epic and stacked feature branches included
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mysql-parity:
+
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          # A throwaway server that exists only for this job
+          MYSQL_ROOT_PASSWORD: parity
+        ports:
+          - 3306:3306
+        # Over TCP, so the temporary server MySQL runs while initializing does not count as ready
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pparity --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+    - name: Load the schema and the data into the empty server
+      run: |
+        for script in database/scripts/1-schema.sql database/scripts/2-data.sql; do
+          docker exec -i -e MYSQL_PWD=parity "${{ job.services.mysql.id }}" mysql -uroot < "$script"
+        done
+    - name: Compare MySQL with the SQL reader
+      env:
+        D6_PARITY_MYSQL: Server=127.0.0.1;Port=3306;User ID=root;Password=parity
+      run: dotnet test src/2d6-dungeon.Storage.Sql.ParityTests/2d6-dungeon.Storage.Sql.ParityTests.csproj --verbosity normal
