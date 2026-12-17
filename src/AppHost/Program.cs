@@ -17,7 +17,7 @@ var dab = builder.AddDataAPIBuilder("dab", ["../../database/dab-config.json"])
                                 })
                                 .WaitFor(db2d6);
 
-builder.AddProject<Projects._2d6_dungeon_web_client>("webapp")
+builder.AddDotnetProject("webapp", "../2d6-dungeon-web-client/2d6-dungeon-web-client.csproj")
         .WaitFor(dab)
         .WithReference(dab)
         .WithExternalHttpEndpoints();
