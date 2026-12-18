@@ -111,7 +111,7 @@ public class AndroidReleaseTests
     [Fact]
     public void Only_a_pushed_tag_or_published_release_signed_with_the_release_key_reaches_the_job_that_may_write()
     {
-        var release = Block(Workflow, "  release:");
+        var release = Block(Block(Workflow, "jobs:"), "  release:");
 
         Assert.Contains("\n    needs: build-apk\n", release);
         Assert.Contains("\n    if: (github.event_name == 'push' || github.event_name == 'release') "
