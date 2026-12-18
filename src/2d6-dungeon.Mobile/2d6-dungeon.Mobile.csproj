@@ -22,7 +22,7 @@
 
     <ApplicationTitle>2D6 Dungeon</ApplicationTitle>
     <ApplicationId>com.fboucher.dungeon2d6</ApplicationId>
-    <Version>0.7.0</Version>
+    <Version>0.7.1</Version>
     <InformationalVersion Condition="'$(GITHUB_RUN_NUMBER)' != ''">$(Version) (build $(GITHUB_RUN_NUMBER))</InformationalVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <!--
