@@ -12,11 +12,6 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      msbuild_args:
-        description: "Extra MSBuild arguments for a test build, e.g. -p:AndroidSupportedAbis=arm64-v8a. The APK is then labelled EXPERIMENT."
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -144,16 +139,13 @@ jobs:
           ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.mode == 'release' && format('{0}/release.keystore', runner.temp) || '' }}
           ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          EXTRA_MSBUILD_ARGS: ${{ github.event_name == 'workflow_dispatch' && inputs.msbuild_args || '' }}
-        # EXTRA_MSBUILD_ARGS is deliberately unquoted: it holds several arguments.
-        run: dotnet publish "$PROJECT" -f net10.0-android -c Release -p:AndroidPackageFormat=apk $EXTRA_MSBUILD_ARGS -o "$RUNNER_TEMP/publish"
+        run: dotnet publish "$PROJECT" -f net10.0-android -c Release -p:AndroidPackageFormat=apk -o "$RUNNER_TEMP/publish"
 
       - name: Check the signature and version code
         env:
           MODE: ${{ steps.signing.outputs.mode }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
-          EXTRA_MSBUILD_ARGS: ${{ github.event_name == 'workflow_dispatch' && inputs.msbuild_args || '' }}
         run: |
           set -o pipefail
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
@@ -168,7 +160,6 @@ jobs:
           fi
 
           label="v$VERSION_NAME"
-          if [ -n "$EXTRA_MSBUILD_ARGS" ] && [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then label="$label-EXPERIMENT"; fi
           if [ "$MODE" = "release" ]; then
             expected=$(sha256sum "$RUNNER_TEMP/release.cer" | cut -d' ' -f1)
             if ! grep -qF "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/certs.txt"; then
