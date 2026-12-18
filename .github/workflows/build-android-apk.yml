@@ -1,12 +1,16 @@
 name: Build Android APK
 
 # Pull requests: compile check only. v* tags and manual runs: a Release APK, kept on the run.
-# A pushed v* tag also attaches the APK to the GitHub Release. docs/android-release.md explains the signing key.
+# A pushed v* tag, or a GitHub Release published in the web page, also attaches the APK to the GitHub Release.
+# Creating a release with a new tag does not always fire the tag push, hence the release trigger.
+# docs/android-release.md explains the signing key.
 on:
   pull_request:
   push:
     tags:
       - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -182,11 +186,11 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ steps.signing.outputs.mode == 'release' && 90 || 7 }}
 
-  # The only job that may write: it runs for a pushed v* tag with a release-signed APK.
+  # The only job that may write: it runs for a pushed v* tag or a published release, with a release-signed APK.
   release:
     name: Attach the APK to the GitHub Release
     needs: build-apk
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build-apk.outputs.signing == 'release'
+    if: (github.event_name == 'push' || github.event_name == 'release') && startsWith(github.ref, 'refs/tags/v') && needs.build-apk.outputs.signing == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write

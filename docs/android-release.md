@@ -5,7 +5,7 @@ The **Build Android APK** workflow (`.github/workflows/build-android-apk.yml`) b
 | Trigger | What happens |
 |---|---|
 | Pull request | Compile check only. No secrets, no APK kept. |
-| Pushed `v*` tag | Release APK signed with your key, kept on the run and attached to the GitHub Release (created if there is none). Fails if a signing secret is missing. |
+| Pushed `v*` tag, or a published GitHub Release | Release APK signed with your key, kept on the run and attached to the GitHub Release (created if there is none). Fails if a signing secret is missing. |
 | Manual run | Release APK kept on the run, never attached. Without any signing secret it is a `TEST-ONLY-debug-signed` APK, kept 7 days. With only some of the secrets, the run fails. |
 
 The manual **Run workflow** button appears only once the workflow file is on the default branch (`main`).
@@ -43,18 +43,18 @@ Check the names with `gh secret list --repo fboucher/2d6-dungeon-app`.
 ## Publish a version
 
 1. Set `<Version>` in `src/2d6-dungeon.Mobile/2d6-dungeon.Mobile.csproj` (and in the web client project, which carries the same number). It must be higher than the last released version.
-2. Merge, then tag that commit `v<Version>`, for example `v0.7.0`. The workflow fails if the tag and `<Version>` differ.
+2. Merge, then tag that commit `v<Version>`, for example `v0.7.1`. The workflow fails if the tag and `<Version>` differ.
 
 The version name is `<Version>`. The Android version code is `major * 10000 + minor * 100 + patch` (0.6.5 is 605), so keep minor and patch below 100.
 
-**A `v*` tag also publishes the Docker images.** `publish-docker-images.yml` runs on every pushed tag and moves `latest`, whatever branch the tagged commit is on. If you publish a release in the GitHub web page with a new tag, that workflow runs twice (tag push and release published), as it did before.
+**A `v*` tag also publishes the Docker images.** `publish-docker-images.yml` runs on every pushed tag and moves `latest`, whatever branch the tagged commit is on. If you publish a release in the GitHub web page with a new tag, that workflow runs twice (tag push and release published), as it did before. The APK workflow also runs on `release: published`, because creating a release with a new tag does not always fire the tag push. If both fire, the second run replaces the same APK on the release.
 
 ## Check the signature of an APK
 
 `apksigner` is in the Android SDK's `build-tools` folder:
 
 ```powershell
-apksigner verify --print-certs 2d6-dungeon-v0.7.0.apk
+apksigner verify --print-certs 2d6-dungeon-v0.7.1.apk
 keytool -list -v -keystore "$HOME\2d6-dungeon-release.keystore" -alias dungeon2d6
 ```
 
