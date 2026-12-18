@@ -31,6 +31,10 @@ Android or Play Protect can show a warning because the app does not come from a 
 
 Afterwards, you can turn **Allow from this source** off again (search for **Install unknown apps** in the Android settings). The app keeps working.
 
+### If the install stays on "Installing..."
+
+On some tablets (seen on a Galaxy Tab S6 with Android 12), a Google Play Protect scan prompt flashes by and the installer then waits for minutes. The file is fine. Cancel, turn on **airplane mode** (Wi-Fi off), and tap the `.apk` again: it installs in seconds. Then turn airplane mode off. Turning off **Scan apps with Play Protect** in the Play Store settings (profile picture > **Play Protect** > gear icon) also works; turn it back on afterwards.
+
 ## Updating
 
 Download the newer `.apk` and install it over the app you have. **Do not uninstall first.** Your saves stay.
