@@ -802,3 +802,20 @@ fluent-dialog .fluent-wizard.new-room-wizard[position="left"] {
         min-height: 44px;
     }
 }
+
+/* Level-up dialog: before and after stats */
+.level-up-changes {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.level-up-changes th,
+.level-up-changes td {
+    padding: 4px 8px;
+    text-align: left;
+}
+
+.level-up-changes tr.changed td {
+    font-weight: 600;
+    color: var(--accent-fill-rest);
+}

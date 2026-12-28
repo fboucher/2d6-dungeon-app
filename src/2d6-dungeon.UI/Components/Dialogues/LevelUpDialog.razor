@@ -1,0 +1,163 @@
+@using c5m._2d6Dungeon
+@using c5m._2d6Dungeon.Game
+@inject ID6Service D6Service
+
+@implements IDialogContentComponent<LevelUpDialogData>
+
+<FluentStack Orientation="Orientation.Vertical" VerticalGap="12" Style="width: 100%;" id="level-up-dialog">
+    <FluentLabel Typo="Typography.Body">
+        <b>@Player.Name</b> becomes a level @to.Level <b>@to.Title</b> adventurer.
+    </FluentLabel>
+
+    <table class="level-up-changes">
+        <thead>
+            <tr><th></th><th>Now</th><th></th><th>After</th></tr>
+        </thead>
+        <tbody>
+            @Row("HP", Player.HealthPoints, Player.HealthPoints + AdventurerLevels.HpPerLevel)
+            @Row("Max HP", Player.MaxHealthPoints, Player.MaxHealthPoints + AdventurerLevels.HpPerLevel)
+            @Row("Shift", Player.Shift, Player.Shift + to.Shift - from.Shift)
+            @Row("Discipline", Player.Discipline, Player.Discipline + to.Discipline - from.Discipline)
+            @Row("Precision", Player.Precision, Player.Precision + to.Precision - from.Precision)
+            @Row("Manoeuvres", from.ManoeuvreCount, to.ManoeuvreCount)
+            @Row("Max manoeuvre level", from.MaxManoeuvreLevel, to.MaxManoeuvreLevel)
+        </tbody>
+    </table>
+
+    <FluentDivider />
+
+    @if (candidates is null)
+    {
+        <FluentProgressRing />
+    }
+    else if (mustLearn)
+    {
+        <FluentLabel Typo="Typography.Body"><b>Choose your new manoeuvre</b></FluentLabel>
+        @if (candidates.Count == 0)
+        {
+            <FluentMessageBar Intent="MessageIntent.Warning" AllowDismiss="false">
+                No manoeuvre is available for your weapon at this level yet. You can add one by hand later.
+            </FluentMessageBar>
+        }
+        else
+        {
+            <FluentListbox TOption="WeaponManoeuvre" Id="level-up-new-manoeuvre"
+                           Items="@candidates"
+                           OptionValue="@Key"
+                           OptionText="@Label"
+                           SelectedOptionChanged="@OnNewChanged"
+                           Width="100%" />
+        }
+    }
+    else
+    {
+        <FluentSwitch Id="level-up-swap" Label="Swap one manoeuvre (optional)" Value="@swap" ValueChanged="@OnSwapChanged" />
+        @if (swap)
+        {
+            @if (candidates.Count == 0)
+            {
+                <FluentMessageBar Intent="MessageIntent.Info" AllowDismiss="false">
+                    There is no other manoeuvre for your weapon at this level yet.
+                </FluentMessageBar>
+            }
+            else
+            {
+                <FluentLabel Typo="Typography.Body">Manoeuvre to drop</FluentLabel>
+                <FluentListbox TOption="WeaponManoeuvre" Id="level-up-drop-manoeuvre"
+                               Items="@(Player.WeaponManoeuvres ?? new List<WeaponManoeuvre>())"
+                               OptionValue="@Key"
+                               OptionText="@Label"
+                               SelectedOptionChanged="@OnDroppedChanged"
+                               Width="100%" />
+                <FluentLabel Typo="Typography.Body">Manoeuvre to learn</FluentLabel>
+                <FluentListbox TOption="WeaponManoeuvre" Id="level-up-new-manoeuvre"
+                               Items="@candidates"
+                               OptionValue="@Key"
+                               OptionText="@Label"
+                               SelectedOptionChanged="@OnNewChanged"
+                               Width="100%" />
+            }
+        }
+    }
+</FluentStack>
+
+@code {
+    [Parameter]
+    public required LevelUpDialogData Content { get; set; }
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = default!;
+
+    private Game.Adventurer Player => Content.Adventurer;
+    private AdventurerLevel from = default!;
+    private AdventurerLevel to = default!;
+    private bool mustLearn;
+    private bool swap;
+    private List<WeaponManoeuvre>? candidates;
+
+    protected override async Task OnInitializedAsync()
+    {
+        from = Player.LevelInfo;
+        to = AdventurerLevels.Get(Player.Level + 1);
+        mustLearn = Player.OpenManoeuvreSlotsAtNextLevel > 0;
+        UpdateConfirm();
+
+        var found = new List<WeaponManoeuvre>();
+        if (Player.Weapon is not null)
+        {
+            for (int level = 1; level <= to.MaxManoeuvreLevel; level++)
+            {
+                var list = await D6Service.GetWeaponManoeuvreList(Player.Weapon.Id, level);
+                found.AddRange(list?.value ?? new List<WeaponManoeuvre>());
+            }
+        }
+        candidates = found.Where(c => !(Player.WeaponManoeuvres ?? new List<WeaponManoeuvre>()).Any(m => Same(m, c))).ToList();
+        UpdateConfirm();
+    }
+
+    private void OnSwapChanged(bool value)
+    {
+        swap = value;
+        Content.NewManoeuvre = null;
+        Content.DroppedManoeuvre = null;
+        UpdateConfirm();
+    }
+
+    private void OnNewChanged(WeaponManoeuvre? manoeuvre)
+    {
+        Content.NewManoeuvre = manoeuvre;
+        UpdateConfirm();
+    }
+
+    private void OnDroppedChanged(WeaponManoeuvre? manoeuvre)
+    {
+        Content.DroppedManoeuvre = manoeuvre;
+        UpdateConfirm();
+    }
+
+    // Confirm needs a new manoeuvre when a slot opens (if any is on offer), and both halves of a swap when swapping.
+    private void UpdateConfirm()
+    {
+        bool ready = mustLearn
+            ? Content.NewManoeuvre is not null || candidates is { Count: 0 }
+            : !swap || candidates is { Count: 0 } || (Content.NewManoeuvre is not null && Content.DroppedManoeuvre is not null);
+        Dialog.TogglePrimaryActionButton(ready && candidates is not null);
+    }
+
+    private static string Key(WeaponManoeuvre m) => m.Id != 0 ? m.Id.ToString() : m.Description ?? string.Empty;
+
+    private static string Label(WeaponManoeuvre m) => $"{m.Description} | {m.Modifier} | {m.DiceSet} (level {m.Level})";
+
+    private static bool Same(WeaponManoeuvre a, WeaponManoeuvre b) =>
+        a.Id != 0 && b.Id != 0 ? a.Id == b.Id : string.Equals(a.Description, b.Description, StringComparison.OrdinalIgnoreCase);
+
+    private RenderFragment Row(string label, int now, int after) => __builder =>
+    {
+        <tr class="@(now != after ? "changed" : null)">
+            <td>@label</td>
+            <td>@now</td>
+            <td>→</td>
+            <td>@after</td>
+        </tr>
+    };
+}

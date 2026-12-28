@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.Json;
 using c5m._2d6Dungeon;
 using c5m._2d6Dungeon.Game;
@@ -32,7 +32,8 @@ public class LoadingRulesTests
         var sample = SaveSamples.FullAdventurer();
         var defaults = new Adventurer();
 
-        foreach (var property in typeof(Adventurer).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // Read-only members (such as LevelInfo or CanLevelUp) are worked out from the others and are not saved.
+        foreach (var property in typeof(Adventurer).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite))
         {
             Assert.True(
                 JsonSerializer.Serialize(property.GetValue(sample)) != JsonSerializer.Serialize(property.GetValue(defaults)),

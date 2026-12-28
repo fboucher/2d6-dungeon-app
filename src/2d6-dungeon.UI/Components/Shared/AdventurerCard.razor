@@ -1,4 +1,5 @@
-@using c5m._2d6Dungeon;
+﻿@using c5m._2d6Dungeon;
+@using c5m._2d6Dungeon.Game;
 @inject IDialogService DialogService;
 
 
@@ -10,7 +11,15 @@
         <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center" Width="100%">
             <FluentLabel Typo="Typography.H3">@Player.Name</FluentLabel>
             <FluentSpacer />
-            <FluentLabel Typo="Typography.Body"><b>Level:</b> @Player.Level</FluentLabel>
+            <FluentLabel Typo="Typography.Body"><b>Level:</b> @Player.Level · @Player.LevelInfo.Title</FluentLabel>
+            @if (Player.CanLevelUp)
+            {
+                <span @onclick:stopPropagation="true">
+                    <FluentButton Id="level-up-button" Appearance="Appearance.Accent" Title="Level up!"
+                                  aria-label="Level up" OnClick="@ShowLevelUp"
+                                  IconStart="@(new Icons.Filled.Size16.Add())" />
+                </span>
+            }
         </FluentStack>
 
         @if (!Extented)
@@ -337,6 +346,10 @@
     [Parameter]
     public EventCallback OnHealthDepleted { get; set; }
 
+    /// <summary>Receives a line for the Game Journal, such as a level-up.</summary>
+    [Parameter]
+    public EventCallback<string> OnJournalLog { get; set; }
+
     [Parameter]
     public bool Extented { get; set; } = false;
 
@@ -355,6 +368,42 @@
         Player.XP += _xpDelta;
         _xpDelta = 0;
         await PlayerChanged.InvokeAsync(Player);
+    }
+
+    private async Task ShowLevelUp()
+    {
+        if (!Player.CanLevelUp) return;
+
+        var next = AdventurerLevels.Get(Player.Level + 1);
+        var data = new LevelUpDialogData { Adventurer = Player };
+        var dialog = await DialogService.ShowDialogAsync<LevelUpDialog>(
+            data,
+            new DialogParameters()
+            {
+                Title = $"Level up: {Player.Level} → {next.Level}, {next.Title}",
+                PrimaryAction = "Level up",
+                SecondaryAction = "Cancel",
+                Width = "560px",
+                Modal = true,
+            });
+
+        var result = await dialog.Result;
+        if (result.Cancelled) return;
+
+        LevelUpResult levelUp;
+        try
+        {
+            levelUp = Player.LevelUp(data.NewManoeuvre, data.DroppedManoeuvre);
+        }
+        catch (ArgumentException ex)
+        {
+            await DialogService.ShowErrorAsync(ex.Message, "Cannot level up");
+            return;
+        }
+
+        await PlayerChanged.InvokeAsync(Player);
+        await OnJournalLog.InvokeAsync(levelUp.ToJournalText(Player.Name));
+        StateHasChanged();
     }
 
     private async Task CheckHealth()
