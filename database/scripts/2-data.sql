@@ -53,7 +53,8 @@ VALUES
 ('tct1', 'Tea Chest Table 1', 1),
 ('url1', 'Urn Loot Table 1', 1),
 ('wit1', 'Worship Items Table 1', 1),
-('wrt1', 'Wrecked Item Table 1', 1);
+('wrt1', 'Wrecked Item Table 1', 1),
+('art2', 'Armour Random Table 2', 1);
 
 
 

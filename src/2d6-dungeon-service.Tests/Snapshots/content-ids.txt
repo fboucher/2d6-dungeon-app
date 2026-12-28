@@ -52,6 +52,7 @@ meta_table|49|tct1
 meta_table|50|url1
 meta_table|51|wit1
 meta_table|52|wrt1
+meta_table|53|art2
 armour_pieces|1|Jerkin
 armour_pieces|2|Padded Tunic
 armour_pieces|3|Quilted Coat
