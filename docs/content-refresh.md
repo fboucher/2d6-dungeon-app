@@ -189,7 +189,7 @@ For the content of this version:
 
 | table_name | row_count |
 | --- | --- |
-| meta_table | 52 |
+| meta_table | 53 |
 | armour_pieces | 27 |
 | magic_potions | 22 |
 | magic_scrolls | 18 |
