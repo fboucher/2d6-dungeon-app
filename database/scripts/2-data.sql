@@ -311,6 +311,82 @@ INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id ,dice_set, description, mod
 INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id ,dice_set, description, modifier) VALUES(1, 3, '5-2', 'POMMEL THUMP', '6D +1');
 INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id ,dice_set, description, modifier) VALUES(1, 3, '3-2', 'CARVING HIT', '6D +1');
 
+-- weapon_manoeuvres (remaining levels 1-3, Weapon Manoeuvres Table 1)
+-- LONGSWORD (weapon_id = 1)
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '4-3', 'SWING', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '3-3', 'SLICE', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '4-2', 'HACK', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '2-4', 'STAB', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '4-1', 'CARVING BLOW', 'D6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '2-3', 'BITING STROKE', 'D6 +1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 1, '6-4', 'HEAVY SLASH', 'D6 +2');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '1-2', 'SUNDER', 'D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '2-6', 'VIOLENT CLEAVE', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '3-2', 'SWOOPING SPIN', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '4-4', 'SIDEWAYS SLICE', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '3-5', 'BRUTAL DRIVE', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '5-3', 'LUNGING THRUST', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '5-5', 'NIMBLE SWIPE', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 1, '6-5', 'SHARP PUMMEL', 'D6 +7');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '1-2', 'THUNDEROUS BLOW', '2D6 +9');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '2-3', 'TWISTING STAB', '2D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '4-3', 'SPINNING SLASH', 'D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '3-3', 'REPEATED JAB', 'D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '5-2', 'SAVAGE GLANCE', '2D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 1, '6-4', 'FEROCIOUS STRIKE', '2D6 +9');
+
+-- GREATAXE (weapon_id = 2)
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '4-3', 'CARVE', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '3-3', 'CHOP', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '4-2', 'CRACK', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '2-4', 'CLEAVE', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '4-1', 'SHARP SLASH', 'D6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '2-3', 'DIRECT JAB', 'D6 +1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 2, '6-4', 'INCISIVE HEFT', 'D6 +3');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '1-2', 'FLYING CLEFT', 'D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '2-6', 'BLADED BILLOW', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '3-2', 'DOUBLE HACK', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '4-4', 'HEW', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '3-5', 'SHEAR', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '5-3', 'REELING SLAM', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '5-5', 'GRAND ARC', 'D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 2, '6-5', 'PULSATING CRUNCH', 'D6 +7');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '1-2', 'FORKED AKIMBO', '2D6 +9');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '2-3', 'INTENDED MANGLE', '2D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '4-3', 'OSCILLATING DIVE', 'D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '3-3', 'VERTICAL FELL', 'D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '5-2', 'STORMING BROIL', '2D6 +8');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 2, '6-4', 'DIVARICATING STUN', '2D6 +9');
+
+-- HEAVY MACE (weapon_id = 3)
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '4-3', 'PUMMEL', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '3-3', 'BLUDGEON', 'D6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '4-2', 'BASH', 'D6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '2-4', 'BAT', 'D6 -1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '4-1', 'SWINGING CLUB', 'D6 +1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '2-3', 'SUDDEN WHOMP', 'D6 +1');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(1, 3, '6-4', 'DRUBBING', 'D6 +2');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '1-2', 'BEAT DOWN', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '2-6', 'BLUNT THRASH', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '3-2', 'BATTER', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '4-4', 'CLOBBER', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '3-5', 'BLINDSIDE STROKE', 'D6 +4');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '5-3', 'VIOLENT LAMBAST', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '5-5', 'CLUBBING MAUL', 'D6 +5');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(2, 3, '6-5', 'DEADLY CRUSH', 'D6 +7');
+
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '1-2', 'WAILING SLUG', '2D6 +8');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '2-3', 'BLISTERING SWING', '2D6 +6');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '4-3', 'WILD MAUL', 'D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '3-3', 'BUFFETING CUDGEL', 'D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '5-2', 'PULSATING STRIKES', '2D6 +7');
+INSERT INTO db2d6.weapon_manoeuvres(level, weapon_id, dice_set, description, modifier) VALUES(3, 3, '6-4', 'DIVINE BLOW', '2D6 +9');
+
 
 -- creatures
 INSERT INTO db2d6.creatures(name, level, creature_type, health_points, experience, shift_points, treasure, interrupt1, interrupt2, manoeuvre1, manoeuvre2, description, prime_attack_rolls, mishap_attack_rolls)

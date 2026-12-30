@@ -101,14 +101,20 @@ public class GameContentTests
     }
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(2, 1)]
-    [InlineData(3, 1)]
-    public async Task ManoeuvreList_IsFilteredByWeaponAndLevel(int weaponId, int level)
+    [InlineData(1, 1, 10)]
+    [InlineData(1, 2, 8)]
+    [InlineData(1, 3, 6)]
+    [InlineData(2, 1, 10)]
+    [InlineData(2, 2, 8)]
+    [InlineData(2, 3, 6)]
+    [InlineData(3, 1, 10)]
+    [InlineData(3, 2, 8)]
+    [InlineData(3, 3, 6)]
+    public async Task ManoeuvreList_IsFilteredByWeaponAndLevel(int weaponId, int level, int expectedCount)
     {
         var list = (await Service().GetWeaponManoeuvreList(weaponId, level))!.value;
 
-        Assert.NotEmpty(list);
+        Assert.Equal(expectedCount, list.Count);
         Assert.All(list, m => Assert.Equal((weaponId, level), (m.WeaponId, m.Level)));
         Assert.All(list, m => Assert.NotNull(m.DiceSet));
         Assert.Equal(Rows("weapon_manoeuvres")
