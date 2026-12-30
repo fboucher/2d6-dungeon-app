@@ -103,6 +103,7 @@ internal sealed class FakeD6Service : ID6Service
     public Task<Room> RollRoom(int roll, string size) => throw new NotSupportedException();
     public Task<WeaponList> GetWeapons() => throw new NotSupportedException();
     public Task<WeaponManoeuvreList?> GetWeaponManoeuvreList(int weaponId, int level) => throw new NotSupportedException();
+    public Task<WeaponManoeuvreList?> GetInitialWeaponManoeuvres(int weaponId) => throw new NotSupportedException();
     public Task<ArmourPieceList> GetArmourPieces() => throw new NotSupportedException();
     public Task<ArmourPieceList> GetInitialArmourPieces() => throw new NotSupportedException();
     public Task<MagicScrollList> GetMagicScrolls() => throw new NotSupportedException();

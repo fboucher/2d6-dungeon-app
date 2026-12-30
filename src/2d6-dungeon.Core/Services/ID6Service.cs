@@ -29,6 +29,7 @@ public interface ID6Service
     // WeaponManoeuvre
     Task<WeaponList> GetWeapons();
     Task<WeaponManoeuvreList?> GetWeaponManoeuvreList(int weaponId, int level);
+    Task<WeaponManoeuvreList?> GetInitialWeaponManoeuvres(int weaponId);
 
      // ArmourPieces
     Task<ArmourPieceList> GetArmourPieces();

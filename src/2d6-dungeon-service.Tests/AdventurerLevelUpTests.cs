@@ -132,6 +132,22 @@ public class AdventurerLevelUpTests
         Assert.Equal(1, a.Level);
     }
 
+    [Theory]
+    [InlineData(1, 2, 1)]
+    [InlineData(3, 2, 1)]
+    [InlineData(4, 2, 2)]
+    [InlineData(5, 2, 2)]
+    [InlineData(6, 3, 2)]
+    [InlineData(7, 3, 2)]
+    [InlineData(8, 3, 3)]
+    [InlineData(10, 3, 3)]
+    public void ManoeuvreCount_And_MaxManoeuvreLevel_FollowTheTable(int level, int expectedCount, int expectedMaxLevel)
+    {
+        var a = NewAdventurer(level);
+        Assert.Equal(expectedCount, a.ManoeuvreCount);
+        Assert.Equal(expectedMaxLevel, a.MaxManoeuvreLevel);
+    }
+
     [Fact]
     public void LevelInfo_IsNotWrittenToTheSave()
     {
@@ -139,5 +155,7 @@ public class AdventurerLevelUpTests
         Assert.DoesNotContain("LevelInfo", json);
         Assert.DoesNotContain("CanLevelUp", json);
         Assert.DoesNotContain("OpenManoeuvreSlots", json);
+        Assert.DoesNotContain("ManoeuvreCount", json);
+        Assert.DoesNotContain("MaxManoeuvreLevel", json);
     }
 }

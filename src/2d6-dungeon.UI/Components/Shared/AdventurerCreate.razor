@@ -162,9 +162,9 @@
             selectedWeapon = weapons?.value?.FirstOrDefault(w => w.Id == selectedWeaponId);
             if(selectedWeaponId > 0){
                 weaponName = weapons?.value?.Where(w => w!.Id == selectedWeaponId).Select(w => w.Name).FirstOrDefault()! ;
-                var manoeuvres = await D6Service.GetWeaponManoeuvreList(selectedWeaponId, 1);
+                var manoeuvres = await D6Service.GetInitialWeaponManoeuvres(selectedWeaponId);
                 manoeuvresQueryable = manoeuvres!.value.AsQueryable();
-                manoeuvrePlaceholder = "Select up to two manoeuvres";
+                manoeuvrePlaceholder = $"Select up to {ParentAdventurer?.ManoeuvreCount ?? 2} manoeuvres";
             }
         }
         catch(Exception ex){
@@ -175,12 +175,13 @@
     private async Task SelectManoeuvre(IEnumerable<WeaponManoeuvre> selManoeuvres)
     {
         selectedManoeuvres = selManoeuvres.ToList();
+        int maxManoeuvres = ParentAdventurer?.ManoeuvreCount ?? 2;
         if(selManoeuvres != null && selManoeuvres.Count() > 0){
             isSwitchWeaponPossible = true;
-            if(selManoeuvres.Count() == 2){
+            if(selManoeuvres.Count() == maxManoeuvres){
                 selectManoeuvreOpen = false;
             }
-            if(selManoeuvres.Count() > 2){
+            if(selManoeuvres.Count() > maxManoeuvres){
                 await ShowMaxManoeuvresReached();
             }
         }
