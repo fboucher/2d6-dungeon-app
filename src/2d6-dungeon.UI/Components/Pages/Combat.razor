@@ -1,4 +1,4 @@
-@using System.Threading.Tasks
+﻿@using System.Threading.Tasks
 @using c5m._2d6Dungeon;
 
 
@@ -72,7 +72,7 @@ else{
                 {
                     <FluentBadge Appearance="Appearance.Accent" Icon="@(new Icons.Regular.Size16.Clock())" Style="margin-bottom:6px;">Current turn</FluentBadge>
                 }
-                <AdventurerCard @ref="adventurerCardRef" Player="CombatState.Player" Extented=true Editable=true OnHealthDepleted="OnAdventurerDefeated" PlayerChanged="OnPlayerChanged"></AdventurerCard>
+                <AdventurerCard @ref="adventurerCardRef" Player="CombatState.Player" Extented=true Editable=true OnHealthDepleted="OnAdventurerDefeated" PlayerChanged="OnPlayerChanged" OnJournalLog="OnAdventurerJournalLog"></AdventurerCard>
             </FluentCard>
             <FluentCard Class="combat-reference" Width="350px">
                 <QuickReferenceCombatCard   TurnCounter="@CombatState.TurnCounter" 
@@ -311,6 +311,12 @@ else{
         CombatState.Player = updatedPlayer;
         await CombatStateChanged.InvokeAsync(CombatState);
         StateHasChanged();
+    }
+
+    private async Task OnAdventurerJournalLog(string entry)
+    {
+        CombatState.CombatActions.Add($"⭐ {entry}");
+        await OnJournalLog.InvokeAsync(entry);
     }
 
     private async Task OnAdventurerDefeated()
