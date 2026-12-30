@@ -803,6 +803,40 @@ fluent-dialog .fluent-wizard.new-room-wizard[position="left"] {
     }
 }
 
+/* Level-up button on the adventurer card: gold highlight so it stands out against the dungeon theme */
+fluent-button#level-up-button {
+    --accent-fill-rest: #e6a800;
+    --accent-fill-hover: #ffbe0b;
+    --accent-fill-active: #c98f00;
+    --accent-foreground-rest: #1f140a;
+    --foreground-on-accent-rest: #1f140a;
+    --foreground-on-accent-hover: #1f140a;
+    --foreground-on-accent-active: #1f140a;
+    --neutral-foreground-rest: #1f140a;
+    box-shadow: 0 0 8px rgba(255, 190, 11, 0.5);
+    border-radius: calc(var(--control-corner-radius) * 1px);
+}
+
+fluent-button#level-up-button::part(control) {
+    background: #e6a800;
+    color: #1f140a;
+    border: 1px solid #ffd166;
+}
+
+fluent-button#level-up-button:hover::part(control) {
+    background: #ffbe0b;
+    color: #1f140a;
+}
+
+fluent-button#level-up-button:active::part(control) {
+    background: #c98f00;
+    color: #1f140a;
+}
+
+fluent-button#level-up-button svg {
+    fill: #1f140a;
+}
+
 /* Level-up dialog: before and after stats */
 .level-up-changes {
     border-collapse: collapse;
