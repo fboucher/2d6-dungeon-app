@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS db2d6.weapon_manoeuvres (
   dice_set varchar(5) DEFAULT '1-1',
   description varchar(100) DEFAULT NULL,
   modifier varchar(50) DEFAULT NULL,
+  is_initial bool DEFAULT false,
   PRIMARY KEY (id),
   FOREIGN KEY (weapon_id)
         REFERENCES weapons(id)

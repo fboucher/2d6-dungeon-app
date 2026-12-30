@@ -84,15 +84,22 @@ public sealed class GameContent
 
     public List<WeaponManoeuvre> GetWeaponManoeuvres(int weaponId, int level) => Rows("weapon_manoeuvres")
         .Where(row => row.Integer("weapon_id") == weaponId && row.Integer("level") == level)
-        .Select(row => new WeaponManoeuvre
-        {
-            Id = row.Id,
-            Level = Number(row, "level"),
-            WeaponId = Number(row, "weapon_id"),
-            DiceSet = row.Text("dice_set"),
-            Description = row.Text("description"),
-            Modifier = row.Text("modifier")
-        }).ToList();
+        .Select(ToWeaponManoeuvre).ToList();
+
+    public List<WeaponManoeuvre> GetInitialWeaponManoeuvres(int weaponId) => Rows("weapon_manoeuvres")
+        .Where(row => row.Integer("weapon_id") == weaponId && IsInitial(row))
+        .Select(ToWeaponManoeuvre).ToList();
+
+    private static WeaponManoeuvre ToWeaponManoeuvre(ContentRow row) => new()
+    {
+        Id = row.Id,
+        Level = Number(row, "level"),
+        WeaponId = Number(row, "weapon_id"),
+        DiceSet = row.Text("dice_set"),
+        Description = row.Text("description"),
+        Modifier = row.Text("modifier"),
+        IsInitial = Flag(row, "is_initial")
+    };
 
     public List<Creature> GetCreatures() => Rows("creatures").Select(row => new Creature
     {

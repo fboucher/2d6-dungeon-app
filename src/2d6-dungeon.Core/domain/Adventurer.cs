@@ -161,6 +161,14 @@ public class Adventurer
     [JsonIgnore]
     public AdventurerLevel LevelInfo => AdventurerLevels.Get(Level);
 
+    /// <summary>How many manoeuvres the adventurer may hold at their current level.</summary>
+    [JsonIgnore]
+    public int ManoeuvreCount => LevelInfo.ManoeuvreCount;
+
+    /// <summary>The highest manoeuvre level the adventurer may choose at their current level.</summary>
+    [JsonIgnore]
+    public int MaxManoeuvreLevel => LevelInfo.MaxManoeuvreLevel;
+
     /// <summary>
     /// True when the adventurer has reached the "XP to Level Up" of their current level
     /// and is not yet at the last level. XP is a running total and is never reset.

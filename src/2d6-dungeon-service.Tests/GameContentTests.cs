@@ -128,6 +128,19 @@ public class GameContentTests
         Assert.Empty((await Service().GetWeaponManoeuvreList(99, 1))!.value);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task InitialWeaponManoeuvres_ReturnsOnlyTheThreeStarterRows(int weaponId)
+    {
+        var list = (await Service().GetInitialWeaponManoeuvres(weaponId))!.value;
+
+        Assert.Equal(3, list.Count);
+        Assert.All(list, m => Assert.Equal((weaponId, 1, true), (m.WeaponId, m.Level, m.IsInitial)));
+        Assert.Equal(new[] { "1-2", "5-2", "3-2" }, list.Select(m => m.DiceSet));
+    }
+
     [Fact]
     public async Task RollRoom_FindsEveryRoomByRollAndSize_IgnoringCase()
     {
