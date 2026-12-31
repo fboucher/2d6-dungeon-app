@@ -157,6 +157,97 @@ public class Adventurer
         return new PatrolWaitResult(UsedRation: false, Healed: 0, Damage: damage);
     }
 
+    /// <summary>The Adventurer Levels Table row for the current level.</summary>
+    [JsonIgnore]
+    public AdventurerLevel LevelInfo => AdventurerLevels.Get(Level);
+
+    /// <summary>How many manoeuvres the adventurer may hold at their current level.</summary>
+    [JsonIgnore]
+    public int ManoeuvreCount => LevelInfo.ManoeuvreCount;
+
+    /// <summary>The highest manoeuvre level the adventurer may choose at their current level.</summary>
+    [JsonIgnore]
+    public int MaxManoeuvreLevel => LevelInfo.MaxManoeuvreLevel;
+
+    /// <summary>
+    /// True when the adventurer has reached the "XP to Level Up" of their current level
+    /// and is not yet at the last level. XP is a running total and is never reset.
+    /// </summary>
+    [JsonIgnore]
+    public bool CanLevelUp =>
+        Level >= 1 && Level < AdventurerLevels.MaxLevel
+        && LevelInfo.XpToLevelUp is int needed && XP >= needed;
+
+    /// <summary>
+    /// How many manoeuvres the adventurer must add at the next level-up to fill the
+    /// table's manoeuvre count (for example 1 when going from level 5 to 6).
+    /// </summary>
+    [JsonIgnore]
+    public int OpenManoeuvreSlotsAtNextLevel =>
+        Level >= AdventurerLevels.MaxLevel
+            ? 0
+            : Math.Max(0, AdventurerLevels.Get(Level + 1).ManoeuvreCount - (WeaponManoeuvres?.Count ?? 0));
+
+    /// <summary>
+    /// Moves the adventurer up one level, following the Core Rules: gain 10 HP and 10 baseline HP,
+    /// raise Shift, Discipline and Precision by the table's increase (so manual bonuses are kept),
+    /// and optionally learn a manoeuvre, either into a free slot or in place of <paramref name="droppedManoeuvre"/>.
+    /// Nothing changes when an argument is refused.
+    /// </summary>
+    /// <param name="newManoeuvre">A manoeuvre to learn, at most the new level's max manoeuvre level.</param>
+    /// <param name="droppedManoeuvre">A known manoeuvre to give up for <paramref name="newManoeuvre"/>.</param>
+    /// <exception cref="InvalidOperationException">The adventurer does not have enough XP, or is at the last level.</exception>
+    /// <exception cref="ArgumentException">The manoeuvre choice breaks the rules.</exception>
+    public LevelUpResult LevelUp(WeaponManoeuvre? newManoeuvre = null, WeaponManoeuvre? droppedManoeuvre = null)
+    {
+        if (!CanLevelUp)
+            throw new InvalidOperationException("The adventurer cannot level up yet.");
+
+        var from = LevelInfo;
+        var to = AdventurerLevels.Get(Level + 1);
+        WeaponManoeuvres ??= new List<WeaponManoeuvre>();
+
+        WeaponManoeuvre? dropped = null;
+        if (droppedManoeuvre is not null)
+        {
+            if (newManoeuvre is null)
+                throw new ArgumentException("Choose the manoeuvre that replaces the one you drop.", nameof(newManoeuvre));
+            dropped = WeaponManoeuvres.FirstOrDefault(m => ReferenceEquals(m, droppedManoeuvre))
+                      ?? WeaponManoeuvres.FirstOrDefault(m => SameManoeuvre(m, droppedManoeuvre))
+                      ?? throw new ArgumentException("The adventurer does not know that manoeuvre.", nameof(droppedManoeuvre));
+        }
+
+        if (newManoeuvre is not null)
+        {
+            if (newManoeuvre.Level > to.MaxManoeuvreLevel)
+                throw new ArgumentException($"At level {to.Level} the highest manoeuvre level is {to.MaxManoeuvreLevel}.", nameof(newManoeuvre));
+            if (WeaponManoeuvres.Any(m => SameManoeuvre(m, newManoeuvre)))
+                throw new ArgumentException("The adventurer already knows that manoeuvre.", nameof(newManoeuvre));
+            if (dropped is null && WeaponManoeuvres.Count >= to.ManoeuvreCount)
+                throw new ArgumentException("No free manoeuvre slot: choose one to swap out.", nameof(droppedManoeuvre));
+        }
+
+        Shift += to.Shift - from.Shift;
+        Discipline += to.Discipline - from.Discipline;
+        Precision += to.Precision - from.Precision;
+        MaxHealthPoints += AdventurerLevels.HpPerLevel;
+        HealthPoints += AdventurerLevels.HpPerLevel;
+
+        if (dropped is not null)
+            WeaponManoeuvres.Remove(dropped);
+        if (newManoeuvre is not null)
+            WeaponManoeuvres.Add(newManoeuvre);
+
+        Level = to.Level;
+        return new LevelUpResult(from.Level, to.Level, to.Title, newManoeuvre, dropped);
+    }
+
+    // Older saves hold manoeuvres without an id, so fall back to the name when either id is missing.
+    private static bool SameManoeuvre(WeaponManoeuvre a, WeaponManoeuvre b) =>
+        a.Id != 0 && b.Id != 0
+            ? a.Id == b.Id
+            : string.Equals(a.Description, b.Description, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Checks that a new adventurer has everything the Core Rules require before it is saved:
     /// a name, a weapon, one or two manoeuvres, an armour piece and a magic scroll, with no empty entries.

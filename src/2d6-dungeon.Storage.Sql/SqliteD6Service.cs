@@ -253,6 +253,9 @@ public class SqliteD6Service : ID6Service, ISaveImporter
     public Task<WeaponManoeuvreList?> GetWeaponManoeuvreList(int weaponId, int level) =>
         FromContent<WeaponManoeuvreList?>(content => new WeaponManoeuvreList { value = content.GetWeaponManoeuvres(weaponId, level) });
 
+    public Task<WeaponManoeuvreList?> GetInitialWeaponManoeuvres(int weaponId) =>
+        FromContent<WeaponManoeuvreList?>(content => new WeaponManoeuvreList { value = content.GetInitialWeaponManoeuvres(weaponId) });
+
     public Task<ArmourPieceList> GetArmourPieces() =>
         FromContent(content => new ArmourPieceList { value = content.GetArmourPieces() });
 

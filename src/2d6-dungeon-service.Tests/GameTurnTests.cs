@@ -565,6 +565,7 @@ public class MockD6Service : ID6Service
     public Task<IQueryable<Creature>> GetCreatures() => throw new NotImplementedException();
     public Task<WeaponList> GetWeapons() => throw new NotImplementedException();
     public Task<WeaponManoeuvreList?> GetWeaponManoeuvreList(int weaponId, int level) => throw new NotImplementedException();
+    public Task<WeaponManoeuvreList?> GetInitialWeaponManoeuvres(int weaponId) => throw new NotImplementedException();
     public Task<ArmourPieceList> GetArmourPieces() => throw new NotImplementedException();
     public Task<ArmourPieceList> GetInitialArmourPieces() => throw new NotImplementedException();
     public Task<MagicScrollList> GetMagicScrolls() => throw new NotImplementedException();

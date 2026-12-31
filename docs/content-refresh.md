@@ -189,13 +189,13 @@ For the content of this version:
 
 | table_name | row_count |
 | --- | --- |
-| meta_table | 52 |
+| meta_table | 53 |
 | armour_pieces | 27 |
 | magic_potions | 22 |
 | magic_scrolls | 18 |
 | rooms | 58 |
 | weapons | 3 |
-| weapon_manoeuvres | 9 |
+| weapon_manoeuvres | 72 |
 | creatures | 28 |
 
 `adventurers` and `adventures` are your saves: their counts must be what they were before the refresh.

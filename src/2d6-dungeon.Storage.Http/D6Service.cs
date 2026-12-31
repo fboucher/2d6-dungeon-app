@@ -411,6 +411,12 @@ public class D6Service : ID6Service, ISaveImporter
         return await httpClient.GetFromJsonAsync<WeaponManoeuvreList>(q, options);
     }
 
+    public async Task<WeaponManoeuvreList?> GetInitialWeaponManoeuvres(int weaponId)
+    {
+        var q = $"api/weapon_manoeuvre?$filter=weapon_id eq {weaponId} and is_initial eq true";
+        return await httpClient.GetFromJsonAsync<WeaponManoeuvreList>(q, options);
+    }
+
     #endregion
 
 

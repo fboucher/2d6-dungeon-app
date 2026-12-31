@@ -1,4 +1,4 @@
-@using c5m._2d6Dungeon
+﻿@using c5m._2d6Dungeon
 @using c5m._2d6Dungeon.UI.Components.Pages
 @using c5m._2d6Dungeon.UI.Domain;
 @implements IDisposable
@@ -290,7 +290,7 @@ else
 
 
     <FluentTab Id="tab-adventurer" Label="Adventurer" Icon="@(new Icons.Regular.Size24.NotepadPerson())">
-        <AdventurerCard @bind-Player="currentAdventure!.Adventurer" Extented="true"></AdventurerCard>
+        <AdventurerCard @bind-Player="currentAdventure!.Adventurer" Extented="true" OnJournalLog="AppendJournalEntry"></AdventurerCard>
     </FluentTab>
 
 

@@ -98,7 +98,7 @@ public class Table2D6Tests
         var service = new D6Service(httpClient, NullLogger<D6Service>.Instance);
         var tableCodes = GameTables.GetTableCodes();
 
-        Assert.Equal(52, tableCodes.Count);
+        Assert.Equal(53, tableCodes.Count);
 
         SimpleTable2D6? plainNumberTable = null;
         SimpleTable2D6? combinationRollTable = null;
@@ -138,6 +138,18 @@ public class Table2D6Tests
         Assert.Equal("1-6", iautAscending[5]);
         Assert.Equal("2-1", iautAscending[6]);
         Assert.Equal("6-6", iautAscending.Last());
+
+        var krelasRow = Assert.Single(combinationRollTable.Rows, r => r.Roll == "5-2");
+        Assert.Contains("ART2", krelasRow.Description);
+        Assert.DoesNotContain("ARYT2", krelasRow.Description);
+
+        // Spot-check newly added ART2 table
+        var art2 = await service.GetTableData("art2");
+        Assert.NotNull(art2);
+        Assert.Equal(new[] { "Roll", "Item" }, art2.Headers);
+        Assert.Equal(6, art2.Rows.Count);
+        Assert.Equal("LEATHER BREAST PLATE", art2.Rows[0].Description);
+        Assert.Equal("WOODEN SHIELD", art2.Rows[5].Description);
     }
 
     [Theory]

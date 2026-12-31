@@ -15,6 +15,10 @@ public class WeaponManoeuvre
     public string? Description { get; set; }
     public string? Modifier { get; set; }
 
+    [JsonPropertyName("is_initial")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsInitial { get; set; }
+
     public static WeaponManoeuvre? Parse(string encodedString){
 
         if(string.IsNullOrEmpty(encodedString)) return null;

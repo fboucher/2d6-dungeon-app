@@ -77,7 +77,9 @@ public class SqlContentReaderTests
         var armour = Assert.Single(Rows(sql, "armour_pieces"));
         Assert.Equal("1", armour.Text("dice_set"));
         Assert.False(armour.Boolean("is_initial"));
-        Assert.Equal("1-1", Assert.Single(Rows(sql, "weapon_manoeuvres")).Text("dice_set"));
+        var manoeuvre = Assert.Single(Rows(sql, "weapon_manoeuvres"));
+        Assert.Equal("1-1", manoeuvre.Text("dice_set"));
+        Assert.False(manoeuvre.Boolean("is_initial"));
         var creature = Assert.Single(Rows(sql, "creatures"));
         Assert.Equal((1, 1, 0, 0), (creature.Integer("level"), creature.Integer("health_points"),
             creature.Integer("experience"), creature.Integer("shift_points")));
